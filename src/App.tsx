@@ -9,9 +9,14 @@ import Dashboard from "./pages/Dashboard";
 import Tickets from "./pages/Tickets";
 import Dispatchers from "./pages/Dispatchers";
 import Appointments from "./pages/Appointments";
+import Customers from "./pages/Customers";
 import CustomerAssets from "./pages/CustomerAssets";
 import SpareParts from "./pages/SpareParts";
 import BagInventory from "./pages/BagInventory";
+import CheckInCheckOut from "./pages/CheckInCheckOut";
+import AmcWarranty from "./pages/AmcWarranty";
+import Invoices from "./pages/Invoices";
+import Expenses from "./pages/Expenses";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
@@ -40,14 +45,14 @@ function ProtectedRoutes() {
         <Route path="/tickets" element={<Tickets />} />
         <Route path="/dispatchers" element={<Dispatchers />} />
         <Route path="/appointments" element={<Appointments />} />
-        <Route path="/customers" element={<PlaceholderPage />} />
+        <Route path="/customers" element={<Customers />} />
         <Route path="/assets" element={<CustomerAssets />} />
         <Route path="/spare-parts" element={<SpareParts />} />
         <Route path="/bag-inventory" element={<BagInventory />} />
-        <Route path="/checkin-checkout" element={<PlaceholderPage />} />
-        <Route path="/amc-warranty" element={<PlaceholderPage />} />
-        <Route path="/invoices" element={<PlaceholderPage />} />
-        <Route path="/expenses" element={<PlaceholderPage />} />
+        <Route path="/checkin-checkout" element={<CheckInCheckOut />} />
+        <Route path="/amc-warranty" element={<AmcWarranty />} />
+        <Route path="/invoices" element={<Invoices />} />
+        <Route path="/expenses" element={<Expenses />} />
         <Route path="/knowledge-base" element={<PlaceholderPage />} />
         <Route path="/feedback" element={<PlaceholderPage />} />
         <Route path="/case-closure" element={<PlaceholderPage />} />
