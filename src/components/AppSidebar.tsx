@@ -128,7 +128,7 @@ export default function AppSidebar({ onNavigate }: AppSidebarProps) {
       </nav>
 
       {/* Footer */}
-      <div className="border-t border-[hsl(var(--sidebar-border))] p-2">
+      <div className="border-t border-[hsl(var(--sidebar-border))] p-2 space-y-0.5">
         <NavLink
           to="/settings"
           onClick={onNavigate}
@@ -138,6 +138,14 @@ export default function AppSidebar({ onNavigate }: AppSidebarProps) {
           <Settings size={18} className="shrink-0" />
           {!collapsed && <span>Settings</span>}
         </NavLink>
+        <button
+          onClick={() => { signOut(); onNavigate?.(); }}
+          className="flex items-center gap-3 rounded-md px-2.5 py-2 text-sm hover:bg-[hsl(var(--sidebar-accent))] transition-colors w-full text-left text-[hsl(var(--sidebar-foreground))]"
+          title="Sign Out"
+        >
+          <LogOut size={18} className="shrink-0" />
+          {!collapsed && <span>Sign Out</span>}
+        </button>
       </div>
     </aside>
   );
