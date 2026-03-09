@@ -129,6 +129,7 @@ export default function AppSidebar({ onNavigate }: AppSidebarProps) {
       <div className="border-t border-[hsl(var(--sidebar-border))] p-2">
         <NavLink
           to="/settings"
+          onClick={onNavigate}
           className="flex items-center gap-3 rounded-md px-2.5 py-2 text-sm hover:bg-[hsl(var(--sidebar-accent))] transition-colors"
           title="Settings"
         >
