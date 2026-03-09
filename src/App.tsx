@@ -7,6 +7,7 @@ import AppLayout from "./components/AppLayout";
 import Dashboard from "./pages/Dashboard";
 import Tickets from "./pages/Tickets";
 import Dispatchers from "./pages/Dispatchers";
+import Appointments from "./pages/Appointments";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import NotFound from "./pages/NotFound";
 
