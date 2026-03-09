@@ -1,0 +1,136 @@
+import { NavLink, useLocation } from "react-router-dom";
+import {
+  LayoutDashboard, Ticket, Users, Calendar, Package, Wrench,
+  ClipboardList, BookOpen, MapPin, FileText, DollarSign, Star,
+  CheckCircle, AlertTriangle, Video, Layers, Settings, ChevronLeft,
+  ChevronRight, Briefcase, Shield, Box
+} from "lucide-react";
+import { useState } from "react";
+import { cn } from "@/lib/utils";
+
+const navGroups = [
+  {
+    label: "Overview",
+    items: [
+      { to: "/", icon: LayoutDashboard, label: "Dashboard" },
+      { to: "/tickets", icon: Ticket, label: "Service Tickets" },
+      { to: "/appointments", icon: Calendar, label: "Appointments" },
+    ],
+  },
+  {
+    label: "People",
+    items: [
+      { to: "/dispatchers", icon: Users, label: "Dispatchers" },
+      { to: "/customers", icon: Briefcase, label: "Customers" },
+    ],
+  },
+  {
+    label: "Operations",
+    items: [
+      { to: "/assets", icon: Package, label: "Customer Assets" },
+      { to: "/spare-parts", icon: Wrench, label: "Spare Parts" },
+      { to: "/bag-inventory", icon: Box, label: "Bag Inventory" },
+      { to: "/checkin-checkout", icon: MapPin, label: "Check In/Out" },
+    ],
+  },
+  {
+    label: "Contracts",
+    items: [
+      { to: "/amc-warranty", icon: Shield, label: "AMC & Warranty" },
+      { to: "/invoices", icon: FileText, label: "Invoices" },
+      { to: "/expenses", icon: DollarSign, label: "Expenses" },
+    ],
+  },
+  {
+    label: "Quality",
+    items: [
+      { to: "/knowledge-base", icon: BookOpen, label: "Knowledge Base" },
+      { to: "/feedback", icon: Star, label: "Feedback & Rating" },
+      { to: "/case-closure", icon: CheckCircle, label: "Case Closure" },
+      { to: "/defects", icon: AlertTriangle, label: "Defects & R&D" },
+    ],
+  },
+  {
+    label: "Support",
+    items: [
+      { to: "/escalation", icon: Layers, label: "L1/L2 Escalation" },
+      { to: "/video-call", icon: Video, label: "Expert Video Call" },
+    ],
+  },
+];
+
+export default function AppSidebar() {
+  const [collapsed, setCollapsed] = useState(false);
+  const location = useLocation();
+
+  return (
+    <aside
+      className={cn(
+        "flex flex-col h-screen bg-[hsl(var(--sidebar-background))] text-[hsl(var(--sidebar-foreground))] border-r border-[hsl(var(--sidebar-border))] transition-all duration-300 shrink-0",
+        collapsed ? "w-16" : "w-60"
+      )}
+    >
+      {/* Header */}
+      <div className="flex items-center h-14 px-4 border-b border-[hsl(var(--sidebar-border))]">
+        {!collapsed && (
+          <span className="text-base font-semibold text-[hsl(var(--sidebar-primary))] tracking-tight truncate">
+            FieldServ Pro
+          </span>
+        )}
+        <button
+          onClick={() => setCollapsed(!collapsed)}
+          className="ml-auto p-1 rounded hover:bg-[hsl(var(--sidebar-accent))] text-[hsl(var(--sidebar-foreground))] transition-colors"
+        >
+          {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+        </button>
+      </div>
+
+      {/* Nav */}
+      <nav className="flex-1 overflow-y-auto py-2 px-2 space-y-4">
+        {navGroups.map((group) => (
+          <div key={group.label}>
+            {!collapsed && (
+              <span className="block px-2 mb-1 text-[10px] font-semibold uppercase tracking-widest text-[hsl(var(--sidebar-muted))]">
+                {group.label}
+              </span>
+            )}
+            <ul className="space-y-0.5">
+              {group.items.map((item) => {
+                const isActive = location.pathname === item.to;
+                return (
+                  <li key={item.to}>
+                    <NavLink
+                      to={item.to}
+                      className={cn(
+                        "flex items-center gap-3 rounded-md px-2.5 py-2 text-sm transition-colors",
+                        isActive
+                          ? "bg-[hsl(var(--sidebar-accent))] text-[hsl(var(--sidebar-primary))] font-medium"
+                          : "hover:bg-[hsl(var(--sidebar-accent))] text-[hsl(var(--sidebar-foreground))]"
+                      )}
+                      title={item.label}
+                    >
+                      <item.icon size={18} className="shrink-0" />
+                      {!collapsed && <span className="truncate">{item.label}</span>}
+                    </NavLink>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      {/* Footer */}
+      <div className="border-t border-[hsl(var(--sidebar-border))] p-2">
+        <NavLink
+          to="/settings"
+          className="flex items-center gap-3 rounded-md px-2.5 py-2 text-sm hover:bg-[hsl(var(--sidebar-accent))] transition-colors"
+          title="Settings"
+        >
+          <Settings size={18} className="shrink-0" />
+          {!collapsed && <span>Settings</span>}
+        </NavLink>
+      </div>
+    </aside>
+  );
+}
