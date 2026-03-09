@@ -59,7 +59,11 @@ const navGroups = [
   },
 ];
 
-export default function AppSidebar() {
+interface AppSidebarProps {
+  onNavigate?: () => void;
+}
+
+export default function AppSidebar({ onNavigate }: AppSidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
 
@@ -101,6 +105,7 @@ export default function AppSidebar() {
                   <li key={item.to}>
                     <NavLink
                       to={item.to}
+                      onClick={onNavigate}
                       className={cn(
                         "flex items-center gap-3 rounded-md px-2.5 py-2 text-sm transition-colors",
                         isActive
@@ -124,6 +129,7 @@ export default function AppSidebar() {
       <div className="border-t border-[hsl(var(--sidebar-border))] p-2">
         <NavLink
           to="/settings"
+          onClick={onNavigate}
           className="flex items-center gap-3 rounded-md px-2.5 py-2 text-sm hover:bg-[hsl(var(--sidebar-accent))] transition-colors"
           title="Settings"
         >
