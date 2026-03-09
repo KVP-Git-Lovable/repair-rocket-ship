@@ -26,7 +26,7 @@ export default function Dispatchers() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {dispatchers.map((d) => (
-          <div key={d.name} className="bg-card rounded-lg border p-5 hover:shadow-md transition-shadow">
+          <div key={d.name} className="bg-card rounded-lg border p-4 md:p-5 hover:shadow-md transition-shadow">
             <div className="flex items-start gap-3 mb-4">
               <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-semibold text-sm">
                 {d.avatar}
