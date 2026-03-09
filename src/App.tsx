@@ -11,6 +11,7 @@ import Dispatchers from "./pages/Dispatchers";
 import Appointments from "./pages/Appointments";
 import CustomerAssets from "./pages/CustomerAssets";
 import SpareParts from "./pages/SpareParts";
+import BagInventory from "./pages/BagInventory";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
@@ -42,7 +43,7 @@ function ProtectedRoutes() {
         <Route path="/customers" element={<PlaceholderPage />} />
         <Route path="/assets" element={<CustomerAssets />} />
         <Route path="/spare-parts" element={<SpareParts />} />
-        <Route path="/bag-inventory" element={<PlaceholderPage />} />
+        <Route path="/bag-inventory" element={<BagInventory />} />
         <Route path="/checkin-checkout" element={<PlaceholderPage />} />
         <Route path="/amc-warranty" element={<PlaceholderPage />} />
         <Route path="/invoices" element={<PlaceholderPage />} />
