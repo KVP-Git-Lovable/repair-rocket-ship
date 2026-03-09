@@ -373,6 +373,7 @@ export type Database = {
       }
       tickets: {
         Row: {
+          asset_name: string | null
           created_at: string
           created_by: string | null
           customer_id: string | null
@@ -381,6 +382,9 @@ export type Database = {
           dispatcher_name: string | null
           id: string
           issue: string
+          latitude: number | null
+          location_address: string | null
+          longitude: number | null
           priority: string
           sla: string | null
           status: string
@@ -388,6 +392,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          asset_name?: string | null
           created_at?: string
           created_by?: string | null
           customer_id?: string | null
@@ -396,6 +401,9 @@ export type Database = {
           dispatcher_name?: string | null
           id?: string
           issue: string
+          latitude?: number | null
+          location_address?: string | null
+          longitude?: number | null
           priority?: string
           sla?: string | null
           status?: string
@@ -403,6 +411,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          asset_name?: string | null
           created_at?: string
           created_by?: string | null
           customer_id?: string | null
@@ -411,6 +420,9 @@ export type Database = {
           dispatcher_name?: string | null
           id?: string
           issue?: string
+          latitude?: number | null
+          location_address?: string | null
+          longitude?: number | null
           priority?: string
           sla?: string | null
           status?: string
