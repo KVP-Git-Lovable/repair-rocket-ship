@@ -166,6 +166,129 @@ export type Database = {
           },
         ]
       }
+      checkin_log: {
+        Row: {
+          check_in_time: string
+          check_out_time: string | null
+          created_at: string
+          customer_id: string | null
+          customer_name: string
+          dispatcher_id: string
+          dispatcher_name: string
+          id: string
+          notes: string | null
+          site_address: string | null
+          ticket_id: string | null
+          ticket_number: string | null
+        }
+        Insert: {
+          check_in_time?: string
+          check_out_time?: string | null
+          created_at?: string
+          customer_id?: string | null
+          customer_name: string
+          dispatcher_id: string
+          dispatcher_name: string
+          id?: string
+          notes?: string | null
+          site_address?: string | null
+          ticket_id?: string | null
+          ticket_number?: string | null
+        }
+        Update: {
+          check_in_time?: string
+          check_out_time?: string | null
+          created_at?: string
+          customer_id?: string | null
+          customer_name?: string
+          dispatcher_id?: string
+          dispatcher_name?: string
+          id?: string
+          notes?: string | null
+          site_address?: string | null
+          ticket_id?: string | null
+          ticket_number?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkin_log_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkin_log_dispatcher_id_fkey"
+            columns: ["dispatcher_id"]
+            isOneToOne: false
+            referencedRelation: "dispatchers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkin_log_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contracts: {
+        Row: {
+          asset_name: string | null
+          contract_number: string
+          contract_type: string
+          created_at: string
+          customer_id: string | null
+          customer_name: string
+          end_date: string
+          id: string
+          start_date: string
+          status: string
+          terms: string | null
+          updated_at: string
+          value: number | null
+        }
+        Insert: {
+          asset_name?: string | null
+          contract_number: string
+          contract_type?: string
+          created_at?: string
+          customer_id?: string | null
+          customer_name: string
+          end_date: string
+          id?: string
+          start_date: string
+          status?: string
+          terms?: string | null
+          updated_at?: string
+          value?: number | null
+        }
+        Update: {
+          asset_name?: string | null
+          contract_number?: string
+          contract_type?: string
+          created_at?: string
+          customer_id?: string | null
+          customer_name?: string
+          end_date?: string
+          id?: string
+          start_date?: string
+          status?: string
+          terms?: string | null
+          updated_at?: string
+          value?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contracts_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customers: {
         Row: {
           address: string | null
@@ -340,6 +463,147 @@ export type Database = {
             columns: ["dispatcher_id"]
             isOneToOne: false
             referencedRelation: "dispatchers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      expenses: {
+        Row: {
+          amount: number
+          approved_at: string | null
+          approved_by: string | null
+          category: string
+          created_at: string
+          description: string
+          dispatcher_id: string | null
+          dispatcher_name: string
+          id: string
+          receipt_url: string | null
+          status: string
+          submitted_at: string
+          ticket_id: string | null
+          ticket_number: string | null
+        }
+        Insert: {
+          amount?: number
+          approved_at?: string | null
+          approved_by?: string | null
+          category?: string
+          created_at?: string
+          description: string
+          dispatcher_id?: string | null
+          dispatcher_name: string
+          id?: string
+          receipt_url?: string | null
+          status?: string
+          submitted_at?: string
+          ticket_id?: string | null
+          ticket_number?: string | null
+        }
+        Update: {
+          amount?: number
+          approved_at?: string | null
+          approved_by?: string | null
+          category?: string
+          created_at?: string
+          description?: string
+          dispatcher_id?: string | null
+          dispatcher_name?: string
+          id?: string
+          receipt_url?: string | null
+          status?: string
+          submitted_at?: string
+          ticket_id?: string | null
+          ticket_number?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expenses_dispatcher_id_fkey"
+            columns: ["dispatcher_id"]
+            isOneToOne: false
+            referencedRelation: "dispatchers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoices: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          customer_id: string | null
+          customer_name: string
+          due_date: string | null
+          id: string
+          invoice_number: string
+          items: Json | null
+          notes: string | null
+          paid_date: string | null
+          status: string
+          tax: number | null
+          ticket_id: string | null
+          ticket_number: string | null
+          total: number
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string | null
+          customer_name: string
+          due_date?: string | null
+          id?: string
+          invoice_number: string
+          items?: Json | null
+          notes?: string | null
+          paid_date?: string | null
+          status?: string
+          tax?: number | null
+          ticket_id?: string | null
+          ticket_number?: string | null
+          total?: number
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string | null
+          customer_name?: string
+          due_date?: string | null
+          id?: string
+          invoice_number?: string
+          items?: Json | null
+          notes?: string | null
+          paid_date?: string | null
+          status?: string
+          tax?: number | null
+          ticket_id?: string | null
+          ticket_number?: string | null
+          total?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoices_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
             referencedColumns: ["id"]
           },
         ]
