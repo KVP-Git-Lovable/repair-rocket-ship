@@ -3,10 +3,11 @@ import {
   LayoutDashboard, Ticket, Users, Calendar, Package, Wrench,
   ClipboardList, BookOpen, MapPin, FileText, DollarSign, Star,
   CheckCircle, AlertTriangle, Video, Layers, Settings, ChevronLeft,
-  ChevronRight, Briefcase, Shield, Box
+  ChevronRight, Briefcase, Shield, Box, LogOut
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/AuthContext";
 
 const navGroups = [
   {
