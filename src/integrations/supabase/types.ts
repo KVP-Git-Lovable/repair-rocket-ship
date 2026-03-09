@@ -14,6 +14,158 @@ export type Database = {
   }
   public: {
     Tables: {
+      bag_inventory: {
+        Row: {
+          created_at: string
+          dispatcher_id: string
+          id: string
+          last_updated: string
+          min_quantity: number
+          part_name: string
+          quantity: number
+          sku: string | null
+        }
+        Insert: {
+          created_at?: string
+          dispatcher_id: string
+          id?: string
+          last_updated?: string
+          min_quantity?: number
+          part_name: string
+          quantity?: number
+          sku?: string | null
+        }
+        Update: {
+          created_at?: string
+          dispatcher_id?: string
+          id?: string
+          last_updated?: string
+          min_quantity?: number
+          part_name?: string
+          quantity?: number
+          sku?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bag_inventory_dispatcher_id_fkey"
+            columns: ["dispatcher_id"]
+            isOneToOne: false
+            referencedRelation: "dispatchers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bag_requisitions: {
+        Row: {
+          approved_by: string | null
+          created_at: string
+          dispatcher_id: string
+          id: string
+          notes: string | null
+          part_name: string
+          quantity_approved: number | null
+          quantity_requested: number
+          requested_by: string | null
+          sku: string | null
+          status: Database["public"]["Enums"]["requisition_status"]
+          updated_at: string
+        }
+        Insert: {
+          approved_by?: string | null
+          created_at?: string
+          dispatcher_id: string
+          id?: string
+          notes?: string | null
+          part_name: string
+          quantity_approved?: number | null
+          quantity_requested?: number
+          requested_by?: string | null
+          sku?: string | null
+          status?: Database["public"]["Enums"]["requisition_status"]
+          updated_at?: string
+        }
+        Update: {
+          approved_by?: string | null
+          created_at?: string
+          dispatcher_id?: string
+          id?: string
+          notes?: string | null
+          part_name?: string
+          quantity_approved?: number | null
+          quantity_requested?: number
+          requested_by?: string | null
+          sku?: string | null
+          status?: Database["public"]["Enums"]["requisition_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bag_requisitions_dispatcher_id_fkey"
+            columns: ["dispatcher_id"]
+            isOneToOne: false
+            referencedRelation: "dispatchers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bag_usage_log: {
+        Row: {
+          bag_inventory_id: string | null
+          customer_name: string | null
+          dispatcher_id: string
+          id: string
+          part_name: string
+          quantity_used: number
+          ticket_id: string | null
+          ticket_number: string | null
+          used_at: string
+        }
+        Insert: {
+          bag_inventory_id?: string | null
+          customer_name?: string | null
+          dispatcher_id: string
+          id?: string
+          part_name: string
+          quantity_used?: number
+          ticket_id?: string | null
+          ticket_number?: string | null
+          used_at?: string
+        }
+        Update: {
+          bag_inventory_id?: string | null
+          customer_name?: string | null
+          dispatcher_id?: string
+          id?: string
+          part_name?: string
+          quantity_used?: number
+          ticket_id?: string | null
+          ticket_number?: string | null
+          used_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bag_usage_log_bag_inventory_id_fkey"
+            columns: ["bag_inventory_id"]
+            isOneToOne: false
+            referencedRelation: "bag_inventory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bag_usage_log_dispatcher_id_fkey"
+            columns: ["dispatcher_id"]
+            isOneToOne: false
+            referencedRelation: "dispatchers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bag_usage_log_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customers: {
         Row: {
           address: string | null
@@ -100,6 +252,97 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: []
+      }
+      engineer_skills: {
+        Row: {
+          avg_resolution_hours: number | null
+          created_at: string
+          dispatcher_id: string
+          id: string
+          last_used: string | null
+          proficiency_level: number
+          skill_name: string
+          tickets_resolved: number
+          updated_at: string
+        }
+        Insert: {
+          avg_resolution_hours?: number | null
+          created_at?: string
+          dispatcher_id: string
+          id?: string
+          last_used?: string | null
+          proficiency_level?: number
+          skill_name: string
+          tickets_resolved?: number
+          updated_at?: string
+        }
+        Update: {
+          avg_resolution_hours?: number | null
+          created_at?: string
+          dispatcher_id?: string
+          id?: string
+          last_used?: string | null
+          proficiency_level?: number
+          skill_name?: string
+          tickets_resolved?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "engineer_skills_dispatcher_id_fkey"
+            columns: ["dispatcher_id"]
+            isOneToOne: false
+            referencedRelation: "dispatchers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      engineer_tools: {
+        Row: {
+          condition: string
+          created_at: string
+          dispatcher_id: string
+          id: string
+          notes: string | null
+          provisioned_date: string
+          return_date: string | null
+          serial_number: string | null
+          tool_category: string
+          tool_name: string
+        }
+        Insert: {
+          condition?: string
+          created_at?: string
+          dispatcher_id: string
+          id?: string
+          notes?: string | null
+          provisioned_date?: string
+          return_date?: string | null
+          serial_number?: string | null
+          tool_category?: string
+          tool_name: string
+        }
+        Update: {
+          condition?: string
+          created_at?: string
+          dispatcher_id?: string
+          id?: string
+          notes?: string | null
+          provisioned_date?: string
+          return_date?: string | null
+          serial_number?: string | null
+          tool_category?: string
+          tool_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "engineer_tools_dispatcher_id_fkey"
+            columns: ["dispatcher_id"]
+            isOneToOne: false
+            referencedRelation: "dispatchers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -224,6 +467,7 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "manager" | "technician"
+      requisition_status: "pending" | "approved" | "rejected" | "fulfilled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -352,6 +596,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "manager", "technician"],
+      requisition_status: ["pending", "approved", "rejected", "fulfilled"],
     },
   },
 } as const
