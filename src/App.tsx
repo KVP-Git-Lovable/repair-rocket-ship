@@ -8,6 +8,7 @@ import Dashboard from "./pages/Dashboard";
 import Tickets from "./pages/Tickets";
 import Dispatchers from "./pages/Dispatchers";
 import Appointments from "./pages/Appointments";
+import CustomerAssets from "./pages/CustomerAssets";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import NotFound from "./pages/NotFound";
 
@@ -26,7 +27,7 @@ const App = () => (
             <Route path="/dispatchers" element={<Dispatchers />} />
             <Route path="/appointments" element={<Appointments />} />
             <Route path="/customers" element={<PlaceholderPage />} />
-            <Route path="/assets" element={<PlaceholderPage />} />
+            <Route path="/assets" element={<CustomerAssets />} />
             <Route path="/spare-parts" element={<PlaceholderPage />} />
             <Route path="/bag-inventory" element={<PlaceholderPage />} />
             <Route path="/checkin-checkout" element={<PlaceholderPage />} />
