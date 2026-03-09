@@ -105,6 +105,7 @@ export default function AppSidebar({ onNavigate }: AppSidebarProps) {
                   <li key={item.to}>
                     <NavLink
                       to={item.to}
+                      onClick={onNavigate}
                       className={cn(
                         "flex items-center gap-3 rounded-md px-2.5 py-2 text-sm transition-colors",
                         isActive
