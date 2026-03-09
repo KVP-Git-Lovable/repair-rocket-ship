@@ -9,6 +9,7 @@ import Tickets from "./pages/Tickets";
 import Dispatchers from "./pages/Dispatchers";
 import Appointments from "./pages/Appointments";
 import CustomerAssets from "./pages/CustomerAssets";
+import SpareParts from "./pages/SpareParts";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import NotFound from "./pages/NotFound";
 
@@ -28,7 +29,7 @@ const App = () => (
             <Route path="/appointments" element={<Appointments />} />
             <Route path="/customers" element={<PlaceholderPage />} />
             <Route path="/assets" element={<CustomerAssets />} />
-            <Route path="/spare-parts" element={<PlaceholderPage />} />
+            <Route path="/spare-parts" element={<SpareParts />} />
             <Route path="/bag-inventory" element={<PlaceholderPage />} />
             <Route path="/checkin-checkout" element={<PlaceholderPage />} />
             <Route path="/amc-warranty" element={<PlaceholderPage />} />
