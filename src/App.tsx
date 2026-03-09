@@ -11,6 +11,7 @@ import Dispatchers from "./pages/Dispatchers";
 import Appointments from "./pages/Appointments";
 import CustomerAssets from "./pages/CustomerAssets";
 import SpareParts from "./pages/SpareParts";
+import BagInventory from "./pages/BagInventory";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
