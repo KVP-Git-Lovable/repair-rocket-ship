@@ -56,6 +56,9 @@ function ProtectedRoutes() {
         <Route path="/bag-inventory" element={<BagInventory />} />
         <Route path="/checkin-checkout" element={<CheckInCheckOut />} />
         <Route path="/amc-warranty" element={<AmcWarranty />} />
+        <Route path="/service-contracts" element={<ServiceContracts />} />
+        <Route path="/service-contracts/new" element={<CreateServiceContract />} />
+        <Route path="/service-contracts/:id" element={<ServiceContractDetail />} />
         <Route path="/invoices" element={<Invoices />} />
         <Route path="/expenses" element={<Expenses />} />
         <Route path="/knowledge-base" element={<PlaceholderPage />} />
