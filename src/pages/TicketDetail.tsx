@@ -1,0 +1,422 @@
+import { useState, useRef } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { ArrowLeft, Edit, Save, Trash2, Upload, FileText, X, Paperclip } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { format } from "date-fns";
+
+const priorityClass: Record<string, string> = { Critical: "status-critical", High: "status-critical", Medium: "status-progress", Low: "status-open" };
+const statusClass: Record<string, string> = { Open: "status-open", "In Progress": "status-progress", Escalated: "status-critical", Resolved: "status-resolved" };
+
+export default function TicketDetail() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [editing, setEditing] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [editData, setEditData] = useState<any>(null);
+
+  const { data: ticket, isLoading } = useQuery({
+    queryKey: ["ticket", id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("tickets").select("*").eq("id", id!).single();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!id,
+  });
+
+  const { data: dispatchers = [] } = useQuery({
+    queryKey: ["dispatchers"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("dispatchers").select("id, name").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: customers = [] } = useQuery({
+    queryKey: ["customers"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("customers").select("id, name, phone").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: attachments = [], refetch: refetchAttachments } = useQuery({
+    queryKey: ["ticket-attachments", id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("ticket_attachments").select("*").eq("ticket_id", id!).order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!id,
+  });
+
+  const updateTicket = useMutation({
+    mutationFn: async (updates: any) => {
+      const { error } = await supabase.from("tickets").update({ ...updates, updated_at: new Date().toISOString() }).eq("id", id!);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ticket", id] });
+      queryClient.invalidateQueries({ queryKey: ["tickets"] });
+      setEditing(false);
+      toast.success("Ticket updated");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const deleteTicket = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from("tickets").delete().eq("id", id!);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["tickets"] });
+      toast.success("Ticket deleted");
+      navigate("/tickets");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const uploadAttachment = useMutation({
+    mutationFn: async (file: File) => {
+      const filePath = `${id}/${Date.now()}_${file.name}`;
+      const { error: uploadError } = await supabase.storage.from("ticket-attachments").upload(filePath, file);
+      if (uploadError) throw uploadError;
+      const { data: urlData } = supabase.storage.from("ticket-attachments").getPublicUrl(filePath);
+      const { error: dbError } = await supabase.from("ticket_attachments").insert({
+        ticket_id: id!,
+        file_name: file.name,
+        file_url: urlData.publicUrl,
+        file_size: file.size,
+        file_type: file.type,
+      });
+      if (dbError) throw dbError;
+    },
+    onSuccess: () => {
+      refetchAttachments();
+      toast.success("File uploaded");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const deleteAttachment = useMutation({
+    mutationFn: async (attachment: any) => {
+      // Extract path from URL
+      const url = new URL(attachment.file_url);
+      const pathParts = url.pathname.split("/ticket-attachments/");
+      if (pathParts[1]) {
+        await supabase.storage.from("ticket-attachments").remove([decodeURIComponent(pathParts[1])]);
+      }
+      const { error } = await supabase.from("ticket_attachments").delete().eq("id", attachment.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      refetchAttachments();
+      toast.success("Attachment deleted");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files) {
+      Array.from(files).forEach((file) => uploadAttachment.mutate(file));
+    }
+    e.target.value = "";
+  };
+
+  const startEdit = () => {
+    setEditData({ ...ticket });
+    setEditing(true);
+  };
+
+  const saveEdit = () => {
+    if (!editData) return;
+    updateTicket.mutate({
+      customer_name: editData.customer_name,
+      issue: editData.issue,
+      description: editData.description,
+      priority: editData.priority,
+      status: editData.status,
+      source: editData.source,
+      sla: editData.sla,
+      dispatcher_name: editData.dispatcher_name,
+      location_address: editData.location_address,
+      asset_name: editData.asset_name,
+      contact_phone: editData.contact_phone,
+      resolution_notes: editData.resolution_notes,
+      scheduled_date: editData.scheduled_date,
+    });
+  };
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  if (isLoading) {
+    return <div className="bg-card rounded-lg border p-12 text-center text-sm text-muted-foreground">Loading ticket...</div>;
+  }
+
+  if (!ticket) {
+    return <div className="bg-card rounded-lg border p-12 text-center text-sm text-muted-foreground">Ticket not found</div>;
+  }
+
+  const data = editing ? editData : ticket;
+
+  return (
+    <div>
+      {/* Header */}
+      <div className="flex items-center gap-3 mb-6">
+        <button onClick={() => navigate("/tickets")} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
+          <ArrowLeft size={16} /> Back
+        </button>
+        <div className="flex-1" />
+        {!editing ? (
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={startEdit} className="gap-1.5">
+              <Edit size={14} /> Edit
+            </Button>
+            <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)} className="gap-1.5">
+              <Trash2 size={14} /> Delete
+            </Button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setEditing(false)}>Cancel</Button>
+            <Button size="sm" onClick={saveEdit} disabled={updateTicket.isPending} className="gap-1.5">
+              <Save size={14} /> {updateTicket.isPending ? "Saving..." : "Save"}
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* Ticket header info */}
+      <div className="bg-card rounded-lg border p-5 mb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
+          <span className="font-mono text-primary font-semibold text-lg">{ticket.ticket_number}</span>
+          <span className={`status-badge ${statusClass[data.status] || ""}`}>{data.status}</span>
+          <span className={`status-badge ${priorityClass[data.priority] || ""}`}>{data.priority}</span>
+          {data.source && <span className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded-full">{data.source}</span>}
+          <span className="text-xs text-muted-foreground sm:ml-auto">Created: {format(new Date(ticket.created_at), "MMM d, yyyy h:mm a")}</span>
+        </div>
+
+        {editing ? (
+          <Input value={editData.issue} onChange={(e) => setEditData({ ...editData, issue: e.target.value })} className="text-base font-semibold mb-2" />
+        ) : (
+          <h1 className="text-lg font-semibold text-foreground mb-2">{ticket.issue}</h1>
+        )}
+
+        {editing ? (
+          <Textarea value={editData.description || ""} onChange={(e) => setEditData({ ...editData, description: e.target.value })} placeholder="Detailed description..." rows={3} />
+        ) : (
+          ticket.description && <p className="text-sm text-muted-foreground">{ticket.description}</p>
+        )}
+      </div>
+
+      {/* Detail fields */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+        <div className="bg-card rounded-lg border p-5 space-y-4">
+          <h2 className="font-semibold text-sm text-foreground border-b pb-2">Customer & Location</h2>
+
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">Customer</Label>
+            {editing ? (
+              <Select value={editData.customer_name} onValueChange={(v) => setEditData({ ...editData, customer_name: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {customers.map((c: any) => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            ) : (
+              <p className="text-sm font-medium text-foreground">{ticket.customer_name}</p>
+            )}
+          </div>
+
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">Contact Phone</Label>
+            {editing ? (
+              <Input value={editData.contact_phone || ""} onChange={(e) => setEditData({ ...editData, contact_phone: e.target.value })} />
+            ) : (
+              <p className="text-sm text-foreground">{ticket.contact_phone || "—"}</p>
+            )}
+          </div>
+
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">Asset</Label>
+            {editing ? (
+              <Input value={editData.asset_name || ""} onChange={(e) => setEditData({ ...editData, asset_name: e.target.value })} />
+            ) : (
+              <p className="text-sm text-foreground">{ticket.asset_name || "—"}</p>
+            )}
+          </div>
+
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">Location / Site</Label>
+            {editing ? (
+              <Input value={editData.location_address || ""} onChange={(e) => setEditData({ ...editData, location_address: e.target.value })} />
+            ) : (
+              <p className="text-sm text-foreground">{ticket.location_address || "—"}</p>
+            )}
+          </div>
+        </div>
+
+        <div className="bg-card rounded-lg border p-5 space-y-4">
+          <h2 className="font-semibold text-sm text-foreground border-b pb-2">Assignment & SLA</h2>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">Priority</Label>
+              {editing ? (
+                <Select value={editData.priority} onValueChange={(v) => setEditData({ ...editData, priority: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {["Critical", "High", "Medium", "Low"].map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <p className="text-sm font-medium text-foreground">{ticket.priority}</p>
+              )}
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">Status</Label>
+              {editing ? (
+                <Select value={editData.status} onValueChange={(v) => setEditData({ ...editData, status: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {["Open", "In Progress", "Escalated", "Resolved"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <p className="text-sm font-medium text-foreground">{ticket.status}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">Source</Label>
+              {editing ? (
+                <Select value={editData.source || "Phone"} onValueChange={(v) => setEditData({ ...editData, source: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {["Phone", "Email", "Walk-in", "Portal", "WhatsApp", "Referral"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <p className="text-sm text-foreground">{ticket.source || "Phone"}</p>
+              )}
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">SLA</Label>
+              {editing ? (
+                <Input value={editData.sla || ""} onChange={(e) => setEditData({ ...editData, sla: e.target.value })} placeholder="e.g. 4h, 8h, 24h" />
+              ) : (
+                <p className={`text-sm font-medium ${ticket.sla === "Breached" ? "text-destructive" : "text-foreground"}`}>{ticket.sla || "—"}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">Assigned Engineer</Label>
+            {editing ? (
+              <Select value={editData.dispatcher_name || "Unassigned"} onValueChange={(v) => setEditData({ ...editData, dispatcher_name: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Unassigned">Unassigned</SelectItem>
+                  {dispatchers.map((d: any) => <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            ) : (
+              <p className="text-sm text-foreground">{ticket.dispatcher_name || "Unassigned"}</p>
+            )}
+          </div>
+
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">Scheduled Date</Label>
+            {editing ? (
+              <Input type="date" value={editData.scheduled_date || ""} onChange={(e) => setEditData({ ...editData, scheduled_date: e.target.value })} />
+            ) : (
+              <p className="text-sm text-foreground">{ticket.scheduled_date || "—"}</p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Resolution notes */}
+      <div className="bg-card rounded-lg border p-5 mb-4">
+        <h2 className="font-semibold text-sm text-foreground border-b pb-2 mb-3">Resolution Notes</h2>
+        {editing ? (
+          <Textarea value={editData.resolution_notes || ""} onChange={(e) => setEditData({ ...editData, resolution_notes: e.target.value })} placeholder="Notes on resolution, root cause, actions taken..." rows={3} />
+        ) : (
+          <p className="text-sm text-muted-foreground">{ticket.resolution_notes || "No resolution notes yet."}</p>
+        )}
+      </div>
+
+      {/* Attachments */}
+      <div className="bg-card rounded-lg border p-5">
+        <div className="flex items-center justify-between border-b pb-2 mb-3">
+          <h2 className="font-semibold text-sm text-foreground flex items-center gap-2">
+            <Paperclip size={14} /> Attachments ({attachments.length})
+          </h2>
+          <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} className="gap-1.5" disabled={uploadAttachment.isPending}>
+            <Upload size={14} /> {uploadAttachment.isPending ? "Uploading..." : "Upload"}
+          </Button>
+          <input ref={fileInputRef} type="file" multiple className="hidden" onChange={handleFileChange} />
+        </div>
+
+        {attachments.length === 0 ? (
+          <p className="text-sm text-muted-foreground text-center py-6">No attachments yet. Upload documents, images, or files.</p>
+        ) : (
+          <div className="space-y-2">
+            {attachments.map((att: any) => (
+              <div key={att.id} className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg group">
+                <FileText size={18} className="text-primary shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <a href={att.file_url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-foreground hover:text-primary truncate block">
+                    {att.file_name}
+                  </a>
+                  <div className="text-xs text-muted-foreground">
+                    {att.file_size ? formatFileSize(att.file_size) : "—"} · {format(new Date(att.created_at), "MMM d, yyyy")}
+                  </div>
+                </div>
+                <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => deleteAttachment.mutate(att)}>
+                  <X size={14} className="text-destructive" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Delete confirmation */}
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Delete Ticket?</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">This will permanently delete ticket <strong>{ticket.ticket_number}</strong> and all its attachments. This cannot be undone.</p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteOpen(false)}>Cancel</Button>
+            <Button variant="destructive" onClick={() => deleteTicket.mutate()} disabled={deleteTicket.isPending}>
+              {deleteTicket.isPending ? "Deleting..." : "Delete"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

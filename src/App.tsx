@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import AppLayout from "./components/AppLayout";
 import Dashboard from "./pages/Dashboard";
 import Tickets from "./pages/Tickets";
+import TicketDetail from "./pages/TicketDetail";
 import Dispatchers from "./pages/Dispatchers";
 import Appointments from "./pages/Appointments";
 import Customers from "./pages/Customers";
@@ -43,6 +44,7 @@ function ProtectedRoutes() {
       <Route element={<AppLayout />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/tickets" element={<Tickets />} />
+        <Route path="/tickets/:id" element={<TicketDetail />} />
         <Route path="/dispatchers" element={<Dispatchers />} />
         <Route path="/appointments" element={<Appointments />} />
         <Route path="/customers" element={<Customers />} />

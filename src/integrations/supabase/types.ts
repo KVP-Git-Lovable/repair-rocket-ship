@@ -289,6 +289,65 @@ export type Database = {
           },
         ]
       }
+      customer_assets: {
+        Row: {
+          amc_expiry: string | null
+          asset_name: string
+          category: string
+          created_at: string
+          customer_id: string
+          customer_name: string
+          id: string
+          install_date: string | null
+          model: string | null
+          serial_number: string | null
+          site_address: string | null
+          status: string
+          updated_at: string
+          warranty_expiry: string | null
+        }
+        Insert: {
+          amc_expiry?: string | null
+          asset_name: string
+          category?: string
+          created_at?: string
+          customer_id: string
+          customer_name: string
+          id?: string
+          install_date?: string | null
+          model?: string | null
+          serial_number?: string | null
+          site_address?: string | null
+          status?: string
+          updated_at?: string
+          warranty_expiry?: string | null
+        }
+        Update: {
+          amc_expiry?: string | null
+          asset_name?: string
+          category?: string
+          created_at?: string
+          customer_id?: string
+          customer_name?: string
+          id?: string
+          install_date?: string | null
+          model?: string | null
+          serial_number?: string | null
+          site_address?: string | null
+          status?: string
+          updated_at?: string
+          warranty_expiry?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_assets_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customers: {
         Row: {
           address: string | null
@@ -635,13 +694,56 @@ export type Database = {
         }
         Relationships: []
       }
+      ticket_attachments: {
+        Row: {
+          created_at: string
+          file_name: string
+          file_size: number | null
+          file_type: string | null
+          file_url: string
+          id: string
+          ticket_id: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          file_name: string
+          file_size?: number | null
+          file_type?: string | null
+          file_url: string
+          id?: string
+          ticket_id: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          file_size?: number | null
+          file_type?: string | null
+          file_url?: string
+          id?: string
+          ticket_id?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_attachments_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tickets: {
         Row: {
           asset_name: string | null
+          contact_phone: string | null
           created_at: string
           created_by: string | null
           customer_id: string | null
           customer_name: string
+          description: string | null
           dispatcher_id: string | null
           dispatcher_name: string | null
           id: string
@@ -650,17 +752,22 @@ export type Database = {
           location_address: string | null
           longitude: number | null
           priority: string
+          resolution_notes: string | null
+          scheduled_date: string | null
           sla: string | null
+          source: string | null
           status: string
           ticket_number: string
           updated_at: string
         }
         Insert: {
           asset_name?: string | null
+          contact_phone?: string | null
           created_at?: string
           created_by?: string | null
           customer_id?: string | null
           customer_name: string
+          description?: string | null
           dispatcher_id?: string | null
           dispatcher_name?: string | null
           id?: string
@@ -669,17 +776,22 @@ export type Database = {
           location_address?: string | null
           longitude?: number | null
           priority?: string
+          resolution_notes?: string | null
+          scheduled_date?: string | null
           sla?: string | null
+          source?: string | null
           status?: string
           ticket_number: string
           updated_at?: string
         }
         Update: {
           asset_name?: string | null
+          contact_phone?: string | null
           created_at?: string
           created_by?: string | null
           customer_id?: string | null
           customer_name?: string
+          description?: string | null
           dispatcher_id?: string | null
           dispatcher_name?: string | null
           id?: string
@@ -688,7 +800,10 @@ export type Database = {
           location_address?: string | null
           longitude?: number | null
           priority?: string
+          resolution_notes?: string | null
+          scheduled_date?: string | null
           sla?: string | null
+          source?: string | null
           status?: string
           ticket_number?: string
           updated_at?: string

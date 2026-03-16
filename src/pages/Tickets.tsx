@@ -1,20 +1,18 @@
 import { useState, useMemo } from "react";
-import { Plus, Filter, Search, List, LayoutGrid, MapPin, GripVertical, Calendar } from "lucide-react";
+import { Filter, Search, List, LayoutGrid, MapPin, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { format, isWithinInterval, startOfDay, endOfDay, subDays } from "date-fns";
 import { cn } from "@/lib/utils";
+import { useNavigate } from "react-router-dom";
 import TicketMap from "@/components/TicketMap";
+import CreateTicketDialog from "@/components/CreateTicketDialog";
 
 const priorityClass: Record<string, string> = { Critical: "status-critical", High: "status-critical", Medium: "status-progress", Low: "status-open" };
 const statusClass: Record<string, string> = { Open: "status-open", "In Progress": "status-progress", Escalated: "status-critical", Resolved: "status-resolved" };
@@ -38,7 +36,6 @@ const timeFilters = [
 export default function Tickets() {
   const [view, setView] = useState<"list" | "kanban" | "map">("list");
   const [search, setSearch] = useState("");
-  const [dialogOpen, setDialogOpen] = useState(false);
   const [filterDispatcher, setFilterDispatcher] = useState<string>("all");
   const [filterCustomer, setFilterCustomer] = useState<string>("all");
   const [filterAsset, setFilterAsset] = useState<string>("all");
@@ -46,11 +43,7 @@ export default function Tickets() {
   const [customDateRange, setCustomDateRange] = useState<{ from: Date | undefined; to: Date | undefined }>({ from: undefined, to: undefined });
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
-  const { user } = useAuth();
-
-  const [newTicket, setNewTicket] = useState({
-    customer_name: "", issue: "", priority: "Medium", dispatcher_name: "Unassigned", location_address: "", asset_name: "",
-  });
+  const navigate = useNavigate();
 
   const { data: tickets = [], isLoading } = useQuery({
     queryKey: ["tickets"],
@@ -59,41 +52,6 @@ export default function Tickets() {
       if (error) throw error;
       return data;
     },
-  });
-
-  const { data: dispatchers = [] } = useQuery({
-    queryKey: ["dispatchers"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("dispatchers").select("id, name").order("name");
-      if (error) throw error;
-      return data;
-    },
-  });
-
-  const createTicket = useMutation({
-    mutationFn: async () => {
-      const ticketNumber = `TKT-${String(tickets.length + 1001).padStart(4, "0")}`;
-      const { error } = await supabase.from("tickets").insert({
-        ticket_number: ticketNumber,
-        customer_name: newTicket.customer_name,
-        issue: newTicket.issue,
-        priority: newTicket.priority,
-        dispatcher_name: newTicket.dispatcher_name,
-        location_address: newTicket.location_address,
-        asset_name: newTicket.asset_name,
-        status: "Open",
-        sla: "8h left",
-        created_by: user?.id,
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tickets"] });
-      setDialogOpen(false);
-      setNewTicket({ customer_name: "", issue: "", priority: "Medium", dispatcher_name: "Unassigned", location_address: "", asset_name: "" });
-      toast.success("Ticket created");
-    },
-    onError: (e) => toast.error(e.message),
   });
 
   const updateTicketStatus = useMutation({
@@ -108,20 +66,18 @@ export default function Tickets() {
     onError: (e) => toast.error(e.message),
   });
 
-  // Extract unique filter values
   const uniqueDispatchers = useMemo(() => [...new Set(tickets.map((t: any) => t.dispatcher_name).filter(Boolean))], [tickets]);
   const uniqueCustomers = useMemo(() => [...new Set(tickets.map((t: any) => t.customer_name).filter(Boolean))], [tickets]);
   const uniqueAssets = useMemo(() => [...new Set(tickets.map((t: any) => t.asset_name).filter(Boolean))], [tickets]);
 
-  // Filter tickets
   const filtered = useMemo(() => {
     return tickets.filter((t: any) => {
-      const matchSearch = !search || 
-        t.issue?.toLowerCase().includes(search.toLowerCase()) || 
-        t.customer_name?.toLowerCase().includes(search.toLowerCase()) || 
+      const matchSearch = !search ||
+        t.issue?.toLowerCase().includes(search.toLowerCase()) ||
+        t.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
         t.ticket_number?.toLowerCase().includes(search.toLowerCase()) ||
         t.asset_name?.toLowerCase().includes(search.toLowerCase());
-      
+
       const matchDispatcher = filterDispatcher === "all" || t.dispatcher_name === filterDispatcher;
       const matchCustomer = filterCustomer === "all" || t.customer_name === filterCustomer;
       const matchAsset = filterAsset === "all" || t.asset_name === filterAsset;
@@ -145,7 +101,6 @@ export default function Tickets() {
     });
   }, [tickets, search, filterDispatcher, filterCustomer, filterAsset, filterTime, customDateRange]);
 
-  // Group tickets by status for Kanban
   const ticketsByStatus = useMemo(() => {
     const grouped: Record<string, any[]> = {};
     kanbanStatuses.forEach(s => grouped[s] = []);
@@ -159,6 +114,10 @@ export default function Tickets() {
     updateTicketStatus.mutate({ id: ticketId, status: newStatus });
   };
 
+  const openTicket = (ticketId: string) => {
+    navigate(`/tickets/${ticketId}`);
+  };
+
   return (
     <div>
       <div className="flex items-center justify-between page-header">
@@ -166,66 +125,12 @@ export default function Tickets() {
           <h1 className="page-title">Service Tickets</h1>
           <p className="page-subtitle">Manage and track all service requests</p>
         </div>
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogTrigger asChild>
-            <Button className="gap-2" size={isMobile ? "sm" : "default"}>
-              <Plus size={16} /> {!isMobile && "New Ticket"}
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-lg">
-            <DialogHeader><DialogTitle>Create New Ticket</DialogTitle></DialogHeader>
-            <div className="space-y-4 pt-2">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-2">
-                  <Label>Customer *</Label>
-                  <Input value={newTicket.customer_name} onChange={(e) => setNewTicket({ ...newTicket, customer_name: e.target.value })} placeholder="Customer name" />
-                </div>
-                <div className="space-y-2">
-                  <Label>Asset</Label>
-                  <Input value={newTicket.asset_name} onChange={(e) => setNewTicket({ ...newTicket, asset_name: e.target.value })} placeholder="Asset/Equipment" />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label>Issue *</Label>
-                <Input value={newTicket.issue} onChange={(e) => setNewTicket({ ...newTicket, issue: e.target.value })} placeholder="Describe the issue" />
-              </div>
-              <div className="space-y-2">
-                <Label>Location</Label>
-                <Input value={newTicket.location_address} onChange={(e) => setNewTicket({ ...newTicket, location_address: e.target.value })} placeholder="Site address" />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-2">
-                  <Label>Priority</Label>
-                  <Select value={newTicket.priority} onValueChange={(v) => setNewTicket({ ...newTicket, priority: v })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {["Critical", "High", "Medium", "Low"].map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label>Assign To</Label>
-                  <Select value={newTicket.dispatcher_name} onValueChange={(v) => setNewTicket({ ...newTicket, dispatcher_name: v })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Unassigned">Unassigned</SelectItem>
-                      {dispatchers.map((d: any) => <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <Button onClick={() => createTicket.mutate()} className="w-full" disabled={createTicket.isPending || !newTicket.customer_name || !newTicket.issue}>
-                {createTicket.isPending ? "Creating..." : "Create Ticket"}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+        <CreateTicketDialog ticketCount={tickets.length} />
       </div>
 
       {/* View Toggle & Filters */}
       <div className="flex flex-col gap-3 mb-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-          {/* View switcher */}
           <div className="flex bg-muted rounded-lg p-1 gap-0.5">
             <button onClick={() => setView("list")} className={`px-3 py-1.5 text-sm rounded-md transition-colors flex items-center gap-1.5 ${view === "list" ? "bg-card text-foreground font-medium shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
               <List size={14} /> List
@@ -282,7 +187,7 @@ export default function Tickets() {
               <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="h-8 text-xs gap-1">
                   <Calendar size={12} />
-                  {customDateRange.from && customDateRange.to 
+                  {customDateRange.from && customDateRange.to
                     ? `${format(customDateRange.from, "MMM d")} - ${format(customDateRange.to, "MMM d")}`
                     : "Pick dates"}
                 </Button>
@@ -305,7 +210,6 @@ export default function Tickets() {
       {isLoading ? (
         <div className="bg-card rounded-lg border p-12 text-center text-sm text-muted-foreground">Loading tickets...</div>
       ) : view === "list" ? (
-        /* LIST VIEW */
         filtered.length === 0 ? (
           <div className="bg-card rounded-lg border p-12 text-center text-sm text-muted-foreground">
             {tickets.length === 0 ? "No tickets yet. Create your first ticket!" : "No tickets match your filters."}
@@ -313,7 +217,7 @@ export default function Tickets() {
         ) : isMobile ? (
           <div className="space-y-3">
             {filtered.map((t: any) => (
-              <div key={t.id} className="bg-card rounded-lg border p-4 space-y-3">
+              <div key={t.id} onClick={() => openTicket(t.id)} className="bg-card rounded-lg border p-4 space-y-3 cursor-pointer hover:shadow-md transition-shadow">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-primary font-medium text-sm">{t.ticket_number}</span>
                   <span className={t.sla === "Breached" ? "text-destructive text-xs font-medium" : "text-muted-foreground text-xs"}>{t.sla}</span>
@@ -325,6 +229,7 @@ export default function Tickets() {
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className={`status-badge ${priorityClass[t.priority] || ""}`}>{t.priority}</span>
                   <span className={`status-badge ${statusClass[t.status] || ""}`}>{t.status}</span>
+                  {t.source && <span className="text-[10px] bg-muted text-muted-foreground px-1.5 py-0.5 rounded">{t.source}</span>}
                 </div>
                 <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t">
                   <span>{t.dispatcher_name}</span>
@@ -344,6 +249,7 @@ export default function Tickets() {
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">Asset</th>
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">Priority</th>
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">Status</th>
+                  <th className="text-left py-3 px-5 font-medium text-muted-foreground">Source</th>
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">Engineer</th>
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">Created</th>
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">SLA</th>
@@ -351,13 +257,14 @@ export default function Tickets() {
               </thead>
               <tbody>
                 {filtered.map((t: any) => (
-                  <tr key={t.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer">
+                  <tr key={t.id} onClick={() => openTicket(t.id)} className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer">
                     <td className="py-3 px-5 font-mono text-primary font-medium">{t.ticket_number}</td>
                     <td className="py-3 px-5">{t.customer_name}</td>
                     <td className="py-3 px-5">{t.issue}</td>
                     <td className="py-3 px-5 text-muted-foreground text-xs">{t.asset_name || "—"}</td>
                     <td className="py-3 px-5"><span className={`status-badge ${priorityClass[t.priority] || ""}`}>{t.priority}</span></td>
                     <td className="py-3 px-5"><span className={`status-badge ${statusClass[t.status] || ""}`}>{t.status}</span></td>
+                    <td className="py-3 px-5 text-muted-foreground text-xs">{t.source || "—"}</td>
                     <td className="py-3 px-5 text-muted-foreground">{t.dispatcher_name}</td>
                     <td className="py-3 px-5 text-muted-foreground">{new Date(t.created_at).toLocaleDateString()}</td>
                     <td className="py-3 px-5"><span className={t.sla === "Breached" ? "text-destructive font-medium" : "text-muted-foreground"}>{t.sla}</span></td>
@@ -368,7 +275,6 @@ export default function Tickets() {
           </div>
         )
       ) : view === "kanban" ? (
-        /* KANBAN VIEW */
         <div className="flex gap-4 overflow-x-auto pb-4">
           {kanbanStatuses.map((status) => (
             <div
@@ -393,6 +299,7 @@ export default function Tickets() {
                     key={t.id}
                     draggable
                     onDragStart={(e) => e.dataTransfer.setData("ticketId", t.id)}
+                    onClick={() => openTicket(t.id)}
                     className="bg-card rounded-lg border p-3 cursor-grab hover:shadow-md transition-shadow active:cursor-grabbing"
                   >
                     <div className="flex items-center justify-between mb-2">
@@ -413,7 +320,6 @@ export default function Tickets() {
           ))}
         </div>
       ) : (
-        /* MAP VIEW */
         <TicketMap tickets={filtered} />
       )}
     </div>
