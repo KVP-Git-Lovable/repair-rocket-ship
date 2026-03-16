@@ -14,6 +14,71 @@ export type Database = {
   }
   public: {
     Tables: {
+      appointments: {
+        Row: {
+          appointment_date: string
+          appointment_time: string
+          created_at: string
+          created_by: string | null
+          customer_name: string
+          dispatcher_name: string | null
+          duration: string | null
+          id: string
+          location: string | null
+          notes: string | null
+          status: string
+          ticket_id: string | null
+          ticket_number: string | null
+          title: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          appointment_date: string
+          appointment_time?: string
+          created_at?: string
+          created_by?: string | null
+          customer_name: string
+          dispatcher_name?: string | null
+          duration?: string | null
+          id?: string
+          location?: string | null
+          notes?: string | null
+          status?: string
+          ticket_id?: string | null
+          ticket_number?: string | null
+          title: string
+          type?: string
+          updated_at?: string
+        }
+        Update: {
+          appointment_date?: string
+          appointment_time?: string
+          created_at?: string
+          created_by?: string | null
+          customer_name?: string
+          dispatcher_name?: string | null
+          duration?: string | null
+          id?: string
+          location?: string | null
+          notes?: string | null
+          status?: string
+          ticket_id?: string | null
+          ticket_number?: string | null
+          title?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointments_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bag_inventory: {
         Row: {
           created_at: string
