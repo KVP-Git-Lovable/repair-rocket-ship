@@ -1,0 +1,248 @@
+import { useState, useMemo } from "react";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
+
+interface Props {
+  ticketCount: number;
+}
+
+export default function CreateTicketDialog({ ticketCount }: Props) {
+  const [open, setOpen] = useState(false);
+  const isMobile = useIsMobile();
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+
+  const [form, setForm] = useState({
+    customer_id: "",
+    customer_name: "",
+    asset_name: "",
+    location_address: "",
+    issue: "",
+    description: "",
+    priority: "Medium",
+    source: "Phone",
+    sla: "8h",
+    dispatcher_name: "Unassigned",
+    contact_phone: "",
+    scheduled_date: "",
+  });
+
+  const { data: customers = [] } = useQuery({
+    queryKey: ["customers"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("customers").select("id, name, phone").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: dispatchers = [] } = useQuery({
+    queryKey: ["dispatchers"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("dispatchers").select("id, name").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: customerAssets = [] } = useQuery({
+    queryKey: ["customer-assets", form.customer_id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("customer_assets").select("*").eq("customer_id", form.customer_id).order("asset_name");
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!form.customer_id,
+  });
+
+  // Unique site addresses from selected customer's assets
+  const siteOptions = useMemo(() => {
+    return [...new Set(customerAssets.map((a: any) => a.site_address).filter(Boolean))];
+  }, [customerAssets]);
+
+  const handleCustomerChange = (customerId: string) => {
+    const customer = customers.find((c: any) => c.id === customerId);
+    setForm({
+      ...form,
+      customer_id: customerId,
+      customer_name: customer?.name || "",
+      contact_phone: customer?.phone || "",
+      asset_name: "",
+      location_address: "",
+    });
+  };
+
+  const handleAssetChange = (assetName: string) => {
+    const asset = customerAssets.find((a: any) => a.asset_name === assetName);
+    setForm({
+      ...form,
+      asset_name: assetName,
+      location_address: asset?.site_address || form.location_address,
+    });
+  };
+
+  const createTicket = useMutation({
+    mutationFn: async () => {
+      const ticketNumber = `TKT-${String(ticketCount + 1001).padStart(4, "0")}`;
+      const { error } = await supabase.from("tickets").insert({
+        ticket_number: ticketNumber,
+        customer_name: form.customer_name,
+        issue: form.issue,
+        description: form.description || null,
+        priority: form.priority,
+        source: form.source,
+        sla: form.sla,
+        dispatcher_name: form.dispatcher_name,
+        location_address: form.location_address || null,
+        asset_name: form.asset_name || null,
+        contact_phone: form.contact_phone || null,
+        scheduled_date: form.scheduled_date || null,
+        status: "Open",
+        created_by: user?.id,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["tickets"] });
+      setOpen(false);
+      setForm({ customer_id: "", customer_name: "", asset_name: "", location_address: "", issue: "", description: "", priority: "Medium", source: "Phone", sla: "8h", dispatcher_name: "Unassigned", contact_phone: "", scheduled_date: "" });
+      toast.success("Ticket created");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button className="gap-2" size={isMobile ? "sm" : "default"}>
+          <Plus size={16} /> {!isMobile && "New Ticket"}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>Create New Service Ticket</DialogTitle></DialogHeader>
+        <div className="space-y-4 pt-2">
+          {/* Customer & Contact */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label>Customer *</Label>
+              <Select value={form.customer_id} onValueChange={handleCustomerChange}>
+                <SelectTrigger><SelectValue placeholder="Select customer" /></SelectTrigger>
+                <SelectContent>
+                  {customers.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Contact Phone</Label>
+              <Input value={form.contact_phone} onChange={(e) => setForm({ ...form, contact_phone: e.target.value })} placeholder="Phone number" />
+            </div>
+          </div>
+
+          {/* Asset & Location */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label>Asset / Equipment</Label>
+              {customerAssets.length > 0 ? (
+                <Select value={form.asset_name} onValueChange={handleAssetChange}>
+                  <SelectTrigger><SelectValue placeholder="Select asset" /></SelectTrigger>
+                  <SelectContent>
+                    {customerAssets.map((a: any) => <SelectItem key={a.id} value={a.asset_name}>{a.asset_name} ({a.model || a.category})</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <Input value={form.asset_name} onChange={(e) => setForm({ ...form, asset_name: e.target.value })} placeholder={form.customer_id ? "No assets found — type manually" : "Select customer first"} />
+              )}
+            </div>
+            <div className="space-y-2">
+              <Label>Site / Location</Label>
+              {siteOptions.length > 0 ? (
+                <Select value={form.location_address} onValueChange={(v) => setForm({ ...form, location_address: v })}>
+                  <SelectTrigger><SelectValue placeholder="Select site" /></SelectTrigger>
+                  <SelectContent>
+                    {siteOptions.map((s: any) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <Input value={form.location_address} onChange={(e) => setForm({ ...form, location_address: e.target.value })} placeholder="Site address" />
+              )}
+            </div>
+          </div>
+
+          {/* Issue */}
+          <div className="space-y-2">
+            <Label>Issue Summary *</Label>
+            <Input value={form.issue} onChange={(e) => setForm({ ...form, issue: e.target.value })} placeholder="Brief issue summary" />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Detailed Description</Label>
+            <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Describe the issue in detail..." rows={3} />
+          </div>
+
+          {/* Priority, Source, SLA */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="space-y-2">
+              <Label>Priority</Label>
+              <Select value={form.priority} onValueChange={(v) => setForm({ ...form, priority: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {["Critical", "High", "Medium", "Low"].map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Source</Label>
+              <Select value={form.source} onValueChange={(v) => setForm({ ...form, source: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {["Phone", "Email", "Walk-in", "Portal", "WhatsApp", "Referral"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>SLA</Label>
+              <Select value={form.sla} onValueChange={(v) => setForm({ ...form, sla: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {["2h", "4h", "8h", "12h", "24h", "48h", "72h"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {/* Assignment & Schedule */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label>Assign To</Label>
+              <Select value={form.dispatcher_name} onValueChange={(v) => setForm({ ...form, dispatcher_name: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Unassigned">Unassigned</SelectItem>
+                  {dispatchers.map((d: any) => <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Scheduled Date</Label>
+              <Input type="date" value={form.scheduled_date} onChange={(e) => setForm({ ...form, scheduled_date: e.target.value })} />
+            </div>
+          </div>
+
+          <Button onClick={() => createTicket.mutate()} className="w-full" disabled={createTicket.isPending || !form.customer_name || !form.issue}>
+            {createTicket.isPending ? "Creating..." : "Create Ticket"}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
