@@ -368,6 +368,9 @@ export default function TicketDetail() {
         )}
       </div>
 
+      {/* Appointments */}
+      <TicketAppointments ticketId={id!} navigate={navigate} />
+
       {/* Attachments */}
       <div className="bg-card rounded-lg border p-5">
         <div className="flex items-center justify-between border-b pb-2 mb-3">
