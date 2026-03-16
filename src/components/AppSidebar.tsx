@@ -37,6 +37,7 @@ const navGroups = [
   {
     label: "Contracts",
     items: [
+      { to: "/service-contracts", icon: Shield, label: "Service Contracts" },
       { to: "/amc-warranty", icon: Shield, label: "AMC & Warranty" },
       { to: "/invoices", icon: FileText, label: "Invoices" },
       { to: "/expenses", icon: DollarSign, label: "Expenses" },

@@ -233,51 +233,146 @@ export type Database = {
           },
         ]
       }
+      contract_covered_assets: {
+        Row: {
+          asset_category: string | null
+          asset_name: string
+          contract_id: string
+          coverage_notes: string | null
+          created_at: string
+          id: string
+          model: string | null
+          serial_number: string | null
+          site_address: string | null
+        }
+        Insert: {
+          asset_category?: string | null
+          asset_name: string
+          contract_id: string
+          coverage_notes?: string | null
+          created_at?: string
+          id?: string
+          model?: string | null
+          serial_number?: string | null
+          site_address?: string | null
+        }
+        Update: {
+          asset_category?: string | null
+          asset_name?: string
+          contract_id?: string
+          coverage_notes?: string | null
+          created_at?: string
+          id?: string
+          model?: string | null
+          serial_number?: string | null
+          site_address?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_covered_assets_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contracts: {
         Row: {
           asset_name: string | null
+          auto_renew: boolean | null
+          billing_frequency: string | null
+          contact_person: string | null
+          contact_phone: string | null
           contract_number: string
           contract_type: string
+          coverage_type: string | null
           created_at: string
           customer_id: string | null
           customer_name: string
           end_date: string
+          exclusions: string | null
           id: string
+          inclusions: string | null
+          max_breakdowns_per_year: number | null
+          penalty_clause: string | null
+          pm_frequency: string | null
+          pm_visits_per_year: number | null
+          sla_resolution_hours: number | null
+          sla_response_hours: number | null
+          spares_coverage_details: string | null
+          spares_included: boolean | null
           start_date: string
           status: string
           terms: string | null
           updated_at: string
           value: number | null
+          working_days: string | null
+          working_hours: string | null
         }
         Insert: {
           asset_name?: string | null
+          auto_renew?: boolean | null
+          billing_frequency?: string | null
+          contact_person?: string | null
+          contact_phone?: string | null
           contract_number: string
           contract_type?: string
+          coverage_type?: string | null
           created_at?: string
           customer_id?: string | null
           customer_name: string
           end_date: string
+          exclusions?: string | null
           id?: string
+          inclusions?: string | null
+          max_breakdowns_per_year?: number | null
+          penalty_clause?: string | null
+          pm_frequency?: string | null
+          pm_visits_per_year?: number | null
+          sla_resolution_hours?: number | null
+          sla_response_hours?: number | null
+          spares_coverage_details?: string | null
+          spares_included?: boolean | null
           start_date: string
           status?: string
           terms?: string | null
           updated_at?: string
           value?: number | null
+          working_days?: string | null
+          working_hours?: string | null
         }
         Update: {
           asset_name?: string | null
+          auto_renew?: boolean | null
+          billing_frequency?: string | null
+          contact_person?: string | null
+          contact_phone?: string | null
           contract_number?: string
           contract_type?: string
+          coverage_type?: string | null
           created_at?: string
           customer_id?: string | null
           customer_name?: string
           end_date?: string
+          exclusions?: string | null
           id?: string
+          inclusions?: string | null
+          max_breakdowns_per_year?: number | null
+          penalty_clause?: string | null
+          pm_frequency?: string | null
+          pm_visits_per_year?: number | null
+          sla_resolution_hours?: number | null
+          sla_response_hours?: number | null
+          spares_coverage_details?: string | null
+          spares_included?: boolean | null
           start_date?: string
           status?: string
           terms?: string | null
           updated_at?: string
           value?: number | null
+          working_days?: string | null
+          working_hours?: string | null
         }
         Relationships: [
           {

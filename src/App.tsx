@@ -16,6 +16,9 @@ import SpareParts from "./pages/SpareParts";
 import BagInventory from "./pages/BagInventory";
 import CheckInCheckOut from "./pages/CheckInCheckOut";
 import AmcWarranty from "./pages/AmcWarranty";
+import ServiceContracts from "./pages/ServiceContracts";
+import CreateServiceContract from "./pages/CreateServiceContract";
+import ServiceContractDetail from "./pages/ServiceContractDetail";
 import Invoices from "./pages/Invoices";
 import Expenses from "./pages/Expenses";
 import PlaceholderPage from "./pages/PlaceholderPage";
@@ -53,6 +56,9 @@ function ProtectedRoutes() {
         <Route path="/bag-inventory" element={<BagInventory />} />
         <Route path="/checkin-checkout" element={<CheckInCheckOut />} />
         <Route path="/amc-warranty" element={<AmcWarranty />} />
+        <Route path="/service-contracts" element={<ServiceContracts />} />
+        <Route path="/service-contracts/new" element={<CreateServiceContract />} />
+        <Route path="/service-contracts/:id" element={<ServiceContractDetail />} />
         <Route path="/invoices" element={<Invoices />} />
         <Route path="/expenses" element={<Expenses />} />
         <Route path="/knowledge-base" element={<PlaceholderPage />} />
