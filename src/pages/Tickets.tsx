@@ -240,16 +240,16 @@ export default function Tickets() {
           </div>
         ) : (
           <div className="bg-card rounded-lg border overflow-x-auto">
-            <table className="w-full text-sm">
+             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/50">
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">Ticket</th>
+                  <th className="text-left py-3 px-5 font-medium text-muted-foreground">Type</th>
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">Customer</th>
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">Issue</th>
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">Asset</th>
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">Priority</th>
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">Status</th>
-                  <th className="text-left py-3 px-5 font-medium text-muted-foreground">Source</th>
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">Engineer</th>
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">Created</th>
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">SLA</th>
@@ -259,12 +259,12 @@ export default function Tickets() {
                 {filtered.map((t: any) => (
                   <tr key={t.id} onClick={() => openTicket(t.id)} className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer">
                     <td className="py-3 px-5 font-mono text-primary font-medium">{t.ticket_number}</td>
+                    <td className="py-3 px-5"><span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${(t as any).ticket_type === 'Preventive Maintenance' ? 'bg-[hsl(var(--info))]/10 text-[hsl(var(--info))]' : 'bg-muted text-muted-foreground'}`}>{(t as any).ticket_type || 'Issue'}</span></td>
                     <td className="py-3 px-5">{t.customer_name}</td>
                     <td className="py-3 px-5">{t.issue}</td>
                     <td className="py-3 px-5 text-muted-foreground text-xs">{t.asset_name || "—"}</td>
                     <td className="py-3 px-5"><span className={`status-badge ${priorityClass[t.priority] || ""}`}>{t.priority}</span></td>
                     <td className="py-3 px-5"><span className={`status-badge ${statusClass[t.status] || ""}`}>{t.status}</span></td>
-                    <td className="py-3 px-5 text-muted-foreground text-xs">{t.source || "—"}</td>
                     <td className="py-3 px-5 text-muted-foreground">{t.dispatcher_name}</td>
                     <td className="py-3 px-5 text-muted-foreground">{new Date(t.created_at).toLocaleDateString()}</td>
                     <td className="py-3 px-5"><span className={t.sla === "Breached" ? "text-destructive font-medium" : "text-muted-foreground"}>{t.sla}</span></td>
