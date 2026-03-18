@@ -90,8 +90,26 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
       contact_phone: customer?.phone || "",
       asset_name: "",
       location_address: "",
+      sla: "8h", // will be overwritten once contract loads
     });
   };
+
+  // Auto-populate SLA when active contract loads
+  const contractSla = activeContract ? `${activeContract.sla_response_hours}h` : null;
+  if (contractSla && form.customer_id && form.sla !== contractSla && activeContract) {
+    // Use a timeout-free approach: just set it in render if it differs
+    // We handle this via useEffect-like pattern below
+  }
+
+  // Effect: when contract data arrives, update SLA
+  useState(() => {}); // placeholder
+  // We'll use useMemo to trigger SLA update
+  useMemo(() => {
+    if (activeContract && form.customer_id) {
+      const slaValue = `${activeContract.sla_response_hours}h`;
+      setForm((prev: any) => ({ ...prev, sla: slaValue }));
+    }
+  }, [activeContract, form.customer_id]);
 
   const handleAssetChange = (assetName: string) => {
     const asset = customerAssets.find((a: any) => a.asset_name === assetName);
