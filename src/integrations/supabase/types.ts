@@ -841,6 +841,53 @@ export type Database = {
         }
         Relationships: []
       }
+      engineer_certifications: {
+        Row: {
+          certification_name: string
+          certification_number: string | null
+          created_at: string
+          dispatcher_id: string
+          expiry_date: string | null
+          id: string
+          issue_date: string | null
+          issuing_authority: string | null
+          notes: string | null
+          status: string
+        }
+        Insert: {
+          certification_name: string
+          certification_number?: string | null
+          created_at?: string
+          dispatcher_id: string
+          expiry_date?: string | null
+          id?: string
+          issue_date?: string | null
+          issuing_authority?: string | null
+          notes?: string | null
+          status?: string
+        }
+        Update: {
+          certification_name?: string
+          certification_number?: string | null
+          created_at?: string
+          dispatcher_id?: string
+          expiry_date?: string | null
+          id?: string
+          issue_date?: string | null
+          issuing_authority?: string | null
+          notes?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "engineer_certifications_dispatcher_id_fkey"
+            columns: ["dispatcher_id"]
+            isOneToOne: false
+            referencedRelation: "dispatchers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       engineer_skills: {
         Row: {
           avg_resolution_hours: number | null
@@ -1610,6 +1657,8 @@ export type Database = {
           description: string | null
           dispatcher_id: string | null
           dispatcher_name: string | null
+          engineer_id: string | null
+          engineer_name: string | null
           id: string
           issue: string
           latitude: number | null
@@ -1634,6 +1683,8 @@ export type Database = {
           description?: string | null
           dispatcher_id?: string | null
           dispatcher_name?: string | null
+          engineer_id?: string | null
+          engineer_name?: string | null
           id?: string
           issue: string
           latitude?: number | null
@@ -1658,6 +1709,8 @@ export type Database = {
           description?: string | null
           dispatcher_id?: string | null
           dispatcher_name?: string | null
+          engineer_id?: string | null
+          engineer_name?: string | null
           id?: string
           issue?: string
           latitude?: number | null
@@ -1683,6 +1736,13 @@ export type Database = {
           {
             foreignKeyName: "tickets_dispatcher_id_fkey"
             columns: ["dispatcher_id"]
+            isOneToOne: false
+            referencedRelation: "dispatchers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_engineer_id_fkey"
+            columns: ["engineer_id"]
             isOneToOne: false
             referencedRelation: "dispatchers"
             referencedColumns: ["id"]
