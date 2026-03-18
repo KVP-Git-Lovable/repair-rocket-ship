@@ -96,16 +96,11 @@ export default function KBArticleEditor({ open, onOpenChange, article }: Props) 
       const tags = form.tagsInput.split(",").map((t) => t.trim()).filter(Boolean);
       const keywords = form.keywordsInput.split(",").map((k) => k.trim()).filter(Boolean);
       const payload = {
-        title: form.title,
-        content: form.content,
-        category: form.category,
-        video_url: form.video_url || null,
-        tags,
-        issue_keywords: keywords,
-        asset_types: selectedAssets,
-        service_types: selectedServices,
-        faqs: faqs as any,
-        author_name: profile?.full_name || "Unknown",
+        title: form.title, content: form.content, category: form.category,
+        video_url: form.video_url || null, tags, issue_keywords: keywords,
+        asset_types: selectedAssets, service_types: selectedServices,
+        faqs: faqs as any, author_name: profile?.full_name || "Unknown",
+        product_id: form.product_id || null, product_category_id: form.product_category_id || null,
         updated_at: new Date().toISOString(),
       };
       if (article) {
