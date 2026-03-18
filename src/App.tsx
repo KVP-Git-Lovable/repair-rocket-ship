@@ -23,6 +23,7 @@ import Invoices from "./pages/Invoices";
 import Expenses from "./pages/Expenses";
 import PreventiveMaintenance from "./pages/PreventiveMaintenance";
 import ChecklistTemplates from "./pages/ChecklistTemplates";
+import KnowledgeBase from "./pages/KnowledgeBase";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
