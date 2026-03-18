@@ -237,6 +237,11 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
                   {["2h", "4h", "8h", "12h", "24h", "48h", "72h"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                 </SelectContent>
               </Select>
+              {activeContract && (
+                <p className="text-[11px] text-[hsl(var(--success))]">
+                  Auto-set from contract {activeContract.contract_number} (Response: {activeContract.sla_response_hours}h, Resolution: {activeContract.sla_resolution_hours}h)
+                </p>
+              )}
             </div>
           </div>
 
