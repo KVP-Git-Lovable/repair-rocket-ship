@@ -104,7 +104,7 @@ export default function CustomerAssets() {
         install_date: form.install_date || null, warranty_expiry: form.warranty_expiry || null, amc_expiry: form.amc_expiry || null,
         status: form.status || "Operational", lifecycle_status: form.lifecycle_status || "Active",
         commissioning_date: form.commissioning_date || null, decommission_date: form.decommission_date || null,
-        notes: form.notes || null, updated_at: new Date().toISOString(),
+        notes: form.notes || null, product_id: form.product_id || null, updated_at: new Date().toISOString(),
       };
       if (form.id) {
         const { error } = await supabase.from("customer_assets").update(payload).eq("id", form.id);
