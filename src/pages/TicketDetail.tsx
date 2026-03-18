@@ -157,6 +157,7 @@ export default function TicketDetail() {
       source: editData.source,
       sla: editData.sla,
       dispatcher_name: editData.dispatcher_name,
+      engineer_name: editData.engineer_name,
       location_address: editData.location_address,
       asset_name: editData.asset_name,
       contact_phone: editData.contact_phone,
