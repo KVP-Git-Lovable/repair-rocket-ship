@@ -211,8 +211,23 @@ export default function ChecklistTemplates() {
                 </Select>
               </div>
             </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs">Product Category</Label>
+                <Select value={form.product_category_id} onValueChange={(v) => setForm({ ...form, product_category_id: v })}>
+                  <SelectTrigger><SelectValue placeholder="Select product category" /></SelectTrigger>
+                  <SelectContent>{productCategories.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs">Product</Label>
+                <Select value={form.product_id} onValueChange={(v) => setForm({ ...form, product_id: v })}>
+                  <SelectTrigger><SelectValue placeholder="Select product" /></SelectTrigger>
+                  <SelectContent>{products.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            </div>
             <div>
-              <Label className="text-xs">Description</Label>
               <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} placeholder="Optional description..." />
             </div>
 
