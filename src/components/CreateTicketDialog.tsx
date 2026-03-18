@@ -124,6 +124,7 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
         source: form.source,
         sla: form.sla,
         dispatcher_name: form.dispatcher_name,
+        engineer_name: form.engineer_name === "Unassigned" ? null : form.engineer_name,
         location_address: form.location_address || null,
         asset_name: form.asset_name || null,
         contact_phone: form.contact_phone || null,
