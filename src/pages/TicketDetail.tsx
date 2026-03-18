@@ -432,8 +432,7 @@ export default function TicketDetail() {
     </div>
   );
 }
-  const { data: appointments = [] } = useQuery({
-    queryKey: ["ticket-appointments", ticketId],
+
     queryFn: async () => {
       const { data, error } = await supabase.from("appointments").select("*").eq("ticket_id", ticketId).order("appointment_date", { ascending: false });
       if (error) throw error;
