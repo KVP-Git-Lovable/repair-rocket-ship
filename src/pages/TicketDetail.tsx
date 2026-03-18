@@ -432,10 +432,6 @@ export default function TicketDetail() {
     </div>
   );
 }
-
-
-
-function TicketAppointments({ ticketId, navigate }: { ticketId: string; navigate: (path: string) => void }) {
   const { data: appointments = [] } = useQuery({
     queryKey: ["ticket-appointments", ticketId],
     queryFn: async () => {
