@@ -71,11 +71,11 @@ function ProtectedRoutes() {
         <Route path="/invoices" element={<Invoices />} />
         <Route path="/expenses" element={<Expenses />} />
         <Route path="/knowledge-base" element={<KnowledgeBase />} />
-        <Route path="/feedback" element={<PlaceholderPage />} />
-        <Route path="/case-closure" element={<PlaceholderPage />} />
-        <Route path="/defects" element={<PlaceholderPage />} />
-        <Route path="/escalation" element={<PlaceholderPage />} />
-        <Route path="/video-call" element={<PlaceholderPage />} />
+        <Route path="/feedback" element={<Feedback />} />
+        <Route path="/case-closure" element={<CaseClosure />} />
+        <Route path="/defects" element={<Defects />} />
+        <Route path="/escalation" element={<Escalation />} />
+        <Route path="/video-call" element={<Escalation />} />
         <Route path="/settings" element={<PlaceholderPage />} />
       </Route>
       <Route path="*" element={<NotFound />} />
