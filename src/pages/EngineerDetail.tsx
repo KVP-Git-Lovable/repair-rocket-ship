@@ -370,6 +370,7 @@ export default function EngineerDetail() {
           <TabsTrigger value="tickets" className="gap-1.5"><FileText size={14} /> Tickets</TabsTrigger>
           <TabsTrigger value="feedback" className="gap-1.5"><Star size={14} /> Feedback</TabsTrigger>
           <TabsTrigger value="coverage" className="gap-1.5"><Users size={14} /> Coverage</TabsTrigger>
+          <TabsTrigger value="certifications" className="gap-1.5"><ShieldCheck size={14} /> Certifications</TabsTrigger>
           <TabsTrigger value="financials" className="gap-1.5"><DollarSign size={14} /> Financials</TabsTrigger>
         </TabsList>
 
