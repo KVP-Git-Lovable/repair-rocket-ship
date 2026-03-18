@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -65,6 +65,17 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
     enabled: !!form.customer_id,
   });
 
+  // Fetch active contract for selected customer to auto-populate SLA
+  const { data: activeContract } = useQuery({
+    queryKey: ["customer-active-contract", form.customer_id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("contracts").select("sla_response_hours, sla_resolution_hours, contract_number").eq("customer_id", form.customer_id).eq("status", "Active").order("end_date", { ascending: false }).limit(1).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!form.customer_id,
+  });
+
   // Unique site addresses from selected customer's assets
   const siteOptions = useMemo(() => {
     return [...new Set(customerAssets.map((a: any) => a.site_address).filter(Boolean))];
@@ -79,8 +90,17 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
       contact_phone: customer?.phone || "",
       asset_name: "",
       location_address: "",
+      sla: "8h", // will be overwritten once contract loads
     });
   };
+
+  // Auto-populate SLA when active contract loads
+  useEffect(() => {
+    if (activeContract && form.customer_id) {
+      const slaValue = `${activeContract.sla_response_hours}h`;
+      setForm((prev) => ({ ...prev, sla: slaValue }));
+    }
+  }, [activeContract, form.customer_id]);
 
   const handleAssetChange = (assetName: string) => {
     const asset = customerAssets.find((a: any) => a.asset_name === assetName);
@@ -217,6 +237,11 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
                   {["2h", "4h", "8h", "12h", "24h", "48h", "72h"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                 </SelectContent>
               </Select>
+              {activeContract && (
+                <p className="text-[11px] text-[hsl(var(--success))]">
+                  Auto-set from contract {activeContract.contract_number} (Response: {activeContract.sla_response_hours}h, Resolution: {activeContract.sla_resolution_hours}h)
+                </p>
+              )}
             </div>
           </div>
 
