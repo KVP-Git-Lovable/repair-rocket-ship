@@ -298,6 +298,77 @@ export type Database = {
           },
         ]
       }
+      checklist_template_items: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_required: boolean
+          item_order: number
+          template_id: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_required?: boolean
+          item_order?: number
+          template_id: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_required?: boolean
+          item_order?: number
+          template_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checklist_template_items_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "checklist_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      checklist_templates: {
+        Row: {
+          asset_category: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          name: string
+          service_type: string
+          updated_at: string
+        }
+        Insert: {
+          asset_category?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          service_type?: string
+          updated_at?: string
+        }
+        Update: {
+          asset_category?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          service_type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       contract_covered_assets: {
         Row: {
           asset_category: string | null
@@ -454,12 +525,18 @@ export type Database = {
           amc_expiry: string | null
           asset_name: string
           category: string
+          commissioning_date: string | null
           created_at: string
           customer_id: string
           customer_name: string
+          decommission_date: string | null
           id: string
           install_date: string | null
+          last_service_date: string | null
+          lifecycle_status: string
           model: string | null
+          next_pm_date: string | null
+          notes: string | null
           serial_number: string | null
           site_address: string | null
           status: string
@@ -470,12 +547,18 @@ export type Database = {
           amc_expiry?: string | null
           asset_name: string
           category?: string
+          commissioning_date?: string | null
           created_at?: string
           customer_id: string
           customer_name: string
+          decommission_date?: string | null
           id?: string
           install_date?: string | null
+          last_service_date?: string | null
+          lifecycle_status?: string
           model?: string | null
+          next_pm_date?: string | null
+          notes?: string | null
           serial_number?: string | null
           site_address?: string | null
           status?: string
@@ -486,12 +569,18 @@ export type Database = {
           amc_expiry?: string | null
           asset_name?: string
           category?: string
+          commissioning_date?: string | null
           created_at?: string
           customer_id?: string
           customer_name?: string
+          decommission_date?: string | null
           id?: string
           install_date?: string | null
+          last_service_date?: string | null
+          lifecycle_status?: string
           model?: string | null
+          next_pm_date?: string | null
+          notes?: string | null
           serial_number?: string | null
           site_address?: string | null
           status?: string
@@ -872,6 +961,108 @@ export type Database = {
         }
         Relationships: []
       }
+      pm_schedules: {
+        Row: {
+          asset_id: string | null
+          asset_name: string
+          completed_date: string | null
+          contract_id: string | null
+          created_at: string
+          customer_id: string | null
+          customer_name: string
+          dispatcher_id: string | null
+          dispatcher_name: string | null
+          id: string
+          notes: string | null
+          pm_type: string
+          recurrence_rule: string | null
+          scheduled_date: string
+          scheduled_time: string
+          site_address: string | null
+          status: string
+          ticket_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          asset_id?: string | null
+          asset_name: string
+          completed_date?: string | null
+          contract_id?: string | null
+          created_at?: string
+          customer_id?: string | null
+          customer_name: string
+          dispatcher_id?: string | null
+          dispatcher_name?: string | null
+          id?: string
+          notes?: string | null
+          pm_type?: string
+          recurrence_rule?: string | null
+          scheduled_date: string
+          scheduled_time?: string
+          site_address?: string | null
+          status?: string
+          ticket_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          asset_id?: string | null
+          asset_name?: string
+          completed_date?: string | null
+          contract_id?: string | null
+          created_at?: string
+          customer_id?: string | null
+          customer_name?: string
+          dispatcher_id?: string | null
+          dispatcher_name?: string | null
+          id?: string
+          notes?: string | null
+          pm_type?: string
+          recurrence_rule?: string | null
+          scheduled_date?: string
+          scheduled_time?: string
+          site_address?: string | null
+          status?: string
+          ticket_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pm_schedules_asset_id_fkey"
+            columns: ["asset_id"]
+            isOneToOne: false
+            referencedRelation: "customer_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pm_schedules_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pm_schedules_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pm_schedules_dispatcher_id_fkey"
+            columns: ["dispatcher_id"]
+            isOneToOne: false
+            referencedRelation: "dispatchers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pm_schedules_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -933,6 +1124,104 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "ticket_attachments_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ticket_checklist_items: {
+        Row: {
+          checklist_id: string
+          completed_at: string | null
+          created_at: string
+          description: string | null
+          id: string
+          is_required: boolean
+          item_order: number
+          notes: string | null
+          photo_urls: string[] | null
+          result: string | null
+          title: string
+        }
+        Insert: {
+          checklist_id: string
+          completed_at?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_required?: boolean
+          item_order?: number
+          notes?: string | null
+          photo_urls?: string[] | null
+          result?: string | null
+          title: string
+        }
+        Update: {
+          checklist_id?: string
+          completed_at?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_required?: boolean
+          item_order?: number
+          notes?: string | null
+          photo_urls?: string[] | null
+          result?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_checklist_items_checklist_id_fkey"
+            columns: ["checklist_id"]
+            isOneToOne: false
+            referencedRelation: "ticket_checklists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ticket_checklists: {
+        Row: {
+          completed_at: string | null
+          completed_by: string | null
+          created_at: string
+          id: string
+          status: string
+          template_id: string | null
+          template_name: string
+          ticket_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          completed_by?: string | null
+          created_at?: string
+          id?: string
+          status?: string
+          template_id?: string | null
+          template_name: string
+          ticket_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          completed_by?: string | null
+          created_at?: string
+          id?: string
+          status?: string
+          template_id?: string | null
+          template_name?: string
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_checklists_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "checklist_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ticket_checklists_ticket_id_fkey"
             columns: ["ticket_id"]
             isOneToOne: false
             referencedRelation: "tickets"
