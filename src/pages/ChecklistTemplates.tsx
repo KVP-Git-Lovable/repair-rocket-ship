@@ -106,7 +106,7 @@ export default function ChecklistTemplates() {
   const closeDialog = () => {
     setCreateOpen(false);
     setEditingTemplate(null);
-    setForm({ name: "", asset_category: "General", service_type: "Preventive Maintenance", description: "" });
+    setForm({ name: "", asset_category: "General", service_type: "Preventive Maintenance", description: "", product_id: "", product_category_id: "" });
     setItems([]);
   };
 
