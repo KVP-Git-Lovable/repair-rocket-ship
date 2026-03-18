@@ -433,10 +433,7 @@ export default function TicketDetail() {
   );
 }
 
-  Completed: "status-resolved",
-  Cancelled: "bg-muted text-muted-foreground",
-  "No Show": "status-critical",
-};
+
 
 function TicketAppointments({ ticketId, navigate }: { ticketId: string; navigate: (path: string) => void }) {
   const { data: appointments = [] } = useQuery({
