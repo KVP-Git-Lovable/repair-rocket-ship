@@ -68,12 +68,10 @@ export default function KBArticleEditor({ open, onOpenChange, article }: Props) 
   useEffect(() => {
     if (article) {
       setForm({
-        title: article.title,
-        content: article.content,
-        category: article.category,
-        video_url: article.video_url || "",
-        tagsInput: (article.tags || []).join(", "),
+        title: article.title, content: article.content, category: article.category,
+        video_url: article.video_url || "", tagsInput: (article.tags || []).join(", "),
         keywordsInput: (article.issue_keywords || []).join(", "),
+        product_id: article.product_id || "", product_category_id: article.product_category_id || "",
       });
       setSelectedAssets(article.asset_types || []);
       setSelectedServices(article.service_types || []);
