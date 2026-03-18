@@ -762,45 +762,78 @@ export type Database = {
       }
       dispatchers: {
         Row: {
+          aspiration: string | null
           avatar: string | null
+          bio: string | null
+          certifications: string[] | null
+          competency_level: string | null
+          competency_score: number | null
           created_at: string
+          date_of_joining: string | null
+          email: string | null
+          experience_years: number | null
           id: string
           location: string | null
           name: string
           phone: string | null
+          qualification: string | null
           rating: number | null
+          region: string | null
           role: string
           skills: string[] | null
+          specialization: string | null
           status: string
           tickets_resolved: number | null
           updated_at: string
           user_id: string | null
         }
         Insert: {
+          aspiration?: string | null
           avatar?: string | null
+          bio?: string | null
+          certifications?: string[] | null
+          competency_level?: string | null
+          competency_score?: number | null
           created_at?: string
+          date_of_joining?: string | null
+          email?: string | null
+          experience_years?: number | null
           id?: string
           location?: string | null
           name: string
           phone?: string | null
+          qualification?: string | null
           rating?: number | null
+          region?: string | null
           role?: string
           skills?: string[] | null
+          specialization?: string | null
           status?: string
           tickets_resolved?: number | null
           updated_at?: string
           user_id?: string | null
         }
         Update: {
+          aspiration?: string | null
           avatar?: string | null
+          bio?: string | null
+          certifications?: string[] | null
+          competency_level?: string | null
+          competency_score?: number | null
           created_at?: string
+          date_of_joining?: string | null
+          email?: string | null
+          experience_years?: number | null
           id?: string
           location?: string | null
           name?: string
           phone?: string | null
+          qualification?: string | null
           rating?: number | null
+          region?: string | null
           role?: string
           skills?: string[] | null
+          specialization?: string | null
           status?: string
           tickets_resolved?: number | null
           updated_at?: string
