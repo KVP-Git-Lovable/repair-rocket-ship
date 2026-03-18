@@ -157,6 +157,7 @@ export default function TicketDetail() {
       source: editData.source,
       sla: editData.sla,
       dispatcher_name: editData.dispatcher_name,
+      engineer_name: editData.engineer_name,
       location_address: editData.location_address,
       asset_name: editData.asset_name,
       contact_phone: editData.contact_phone,
@@ -337,7 +338,7 @@ export default function TicketDetail() {
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs text-muted-foreground">Assigned Engineer</Label>
+            <Label className="text-xs text-muted-foreground">Dispatcher (Coordinator)</Label>
             {editing ? (
               <Select value={editData.dispatcher_name || "Unassigned"} onValueChange={(v) => setEditData({ ...editData, dispatcher_name: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
@@ -348,6 +349,21 @@ export default function TicketDetail() {
               </Select>
             ) : (
               <p className="text-sm text-foreground">{ticket.dispatcher_name || "Unassigned"}</p>
+            )}
+          </div>
+
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">Service Engineer (Field)</Label>
+            {editing ? (
+              <Select value={editData.engineer_name || "Unassigned"} onValueChange={(v) => setEditData({ ...editData, engineer_name: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Unassigned">Unassigned</SelectItem>
+                  {dispatchers.map((d: any) => <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            ) : (
+              <p className="text-sm text-foreground">{(ticket as any).engineer_name || "Unassigned"}</p>
             )}
           </div>
 

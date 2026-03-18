@@ -33,6 +33,7 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
     source: "Phone",
     sla: "8h",
     dispatcher_name: "Unassigned",
+    engineer_name: "Unassigned",
     contact_phone: "",
     scheduled_date: "",
   });
@@ -123,6 +124,7 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
         source: form.source,
         sla: form.sla,
         dispatcher_name: form.dispatcher_name,
+        engineer_name: form.engineer_name === "Unassigned" ? null : form.engineer_name,
         location_address: form.location_address || null,
         asset_name: form.asset_name || null,
         contact_phone: form.contact_phone || null,
@@ -135,7 +137,7 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
       setOpen(false);
-      setForm({ customer_id: "", customer_name: "", asset_name: "", location_address: "", issue: "", description: "", priority: "Medium", source: "Phone", sla: "8h", dispatcher_name: "Unassigned", contact_phone: "", scheduled_date: "" });
+      setForm({ customer_id: "", customer_name: "", asset_name: "", location_address: "", issue: "", description: "", priority: "Medium", source: "Phone", sla: "8h", dispatcher_name: "Unassigned", engineer_name: "Unassigned", contact_phone: "", scheduled_date: "" });
       toast.success("Ticket created");
     },
     onError: (e) => toast.error(e.message),
@@ -246,10 +248,20 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
           </div>
 
           {/* Assignment & Schedule */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-2">
-              <Label>Assign To</Label>
+              <Label>Dispatcher (Coordinator)</Label>
               <Select value={form.dispatcher_name} onValueChange={(v) => setForm({ ...form, dispatcher_name: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Unassigned">Unassigned</SelectItem>
+                  {dispatchers.map((d: any) => <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Service Engineer (Field)</Label>
+              <Select value={form.engineer_name} onValueChange={(v) => setForm({ ...form, engineer_name: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Unassigned">Unassigned</SelectItem>

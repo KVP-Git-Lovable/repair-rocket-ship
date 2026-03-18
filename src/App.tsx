@@ -10,6 +10,7 @@ import Tickets from "./pages/Tickets";
 import TicketDetail from "./pages/TicketDetail";
 import Dispatchers from "./pages/Dispatchers";
 import EngineerDetail from "./pages/EngineerDetail";
+import Coordinators from "./pages/Coordinators";
 import Appointments from "./pages/Appointments";
 import Customers from "./pages/Customers";
 import CustomerAssets from "./pages/CustomerAssets";
@@ -58,6 +59,7 @@ function ProtectedRoutes() {
         <Route path="/tickets/:id" element={<TicketDetail />} />
         <Route path="/dispatchers" element={<Dispatchers />} />
         <Route path="/dispatchers/:id" element={<EngineerDetail />} />
+        <Route path="/coordinators" element={<Coordinators />} />
         <Route path="/appointments" element={<Appointments />} />
         <Route path="/customers" element={<Customers />} />
         <Route path="/assets" element={<CustomerAssets />} />

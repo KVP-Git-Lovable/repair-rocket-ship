@@ -3,7 +3,8 @@ import { useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft, Star, CircleDot, Wrench, TrendingUp, Clock, Award, MapPin, Phone,
   Mail, Calendar, GraduationCap, Target, Briefcase, Plus, Users, Package,
-  DollarSign, FileText, ThumbsUp, ThumbsDown, Layers, BarChart3, Edit, Save, X
+  DollarSign, FileText, ThumbsUp, ThumbsDown, Layers, BarChart3, Edit, Save, X,
+  ShieldCheck, AlertCircle, Trash2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -82,7 +83,9 @@ export default function EngineerDetail() {
   const { data: tickets = [] } = useQuery({
     queryKey: ["engineer-tickets", id],
     queryFn: async () => {
-      const { data, error } = await supabase.from("tickets").select("*").eq("dispatcher_name", engineer?.name).order("created_at", { ascending: false });
+      const { data, error } = await supabase.from("tickets").select("*")
+        .or(`dispatcher_name.eq.${engineer?.name},engineer_name.eq.${engineer?.name}`)
+        .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
     },
@@ -133,6 +136,48 @@ export default function EngineerDetail() {
       return data;
     },
     enabled: tickets.length > 0,
+  });
+  const { data: certifications = [] } = useQuery({
+    queryKey: ["engineer-certifications", id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("engineer_certifications").select("*").eq("dispatcher_id", id!).order("expiry_date", { ascending: true });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!id,
+  });
+
+  const [certDialogOpen, setCertDialogOpen] = useState(false);
+  const [newCert, setNewCert] = useState({ certification_name: "", issuing_authority: "", certification_number: "", issue_date: "", expiry_date: "", notes: "" });
+
+  const addCert = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from("engineer_certifications").insert({
+        dispatcher_id: id, certification_name: newCert.certification_name,
+        issuing_authority: newCert.issuing_authority || null,
+        certification_number: newCert.certification_number || null,
+        issue_date: newCert.issue_date || null, expiry_date: newCert.expiry_date || null,
+        notes: newCert.notes || null,
+        status: newCert.expiry_date && new Date(newCert.expiry_date) < new Date() ? "Expired" : "Active",
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["engineer-certifications", id] });
+      setCertDialogOpen(false);
+      setNewCert({ certification_name: "", issuing_authority: "", certification_number: "", issue_date: "", expiry_date: "", notes: "" });
+      toast.success("Certification added");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const deleteCert = useMutation({
+    mutationFn: async (certId: string) => {
+      const { error } = await supabase.from("engineer_certifications").delete().eq("id", certId);
+      if (error) throw error;
+    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["engineer-certifications", id] }); toast.success("Removed"); },
+    onError: (e) => toast.error(e.message),
   });
 
   const updateEngineer = useMutation({
@@ -325,6 +370,7 @@ export default function EngineerDetail() {
           <TabsTrigger value="tickets" className="gap-1.5"><FileText size={14} /> Tickets</TabsTrigger>
           <TabsTrigger value="feedback" className="gap-1.5"><Star size={14} /> Feedback</TabsTrigger>
           <TabsTrigger value="coverage" className="gap-1.5"><Users size={14} /> Coverage</TabsTrigger>
+          <TabsTrigger value="certifications" className="gap-1.5"><ShieldCheck size={14} /> Certifications</TabsTrigger>
           <TabsTrigger value="financials" className="gap-1.5"><DollarSign size={14} /> Financials</TabsTrigger>
         </TabsList>
 
@@ -472,7 +518,66 @@ export default function EngineerDetail() {
           </div>
         </TabsContent>
 
-        {/* Financials Tab */}
+        {/* Certifications Tab */}
+        <TabsContent value="certifications">
+          <div className="bg-card rounded-lg border">
+            <div className="flex items-center justify-between px-5 py-4 border-b">
+              <h2 className="font-semibold text-foreground flex items-center gap-2"><ShieldCheck size={16} /> Certifications</h2>
+              <Dialog open={certDialogOpen} onOpenChange={setCertDialogOpen}>
+                <DialogTrigger asChild><Button size="sm" className="gap-1.5"><Plus size={14} /> Add Certification</Button></DialogTrigger>
+                <DialogContent className="sm:max-w-md">
+                  <DialogHeader><DialogTitle>Add Certification</DialogTitle></DialogHeader>
+                  <div className="space-y-3 pt-2">
+                    <div className="space-y-1.5"><Label>Certification Name *</Label><Input value={newCert.certification_name} onChange={(e) => setNewCert({ ...newCert, certification_name: e.target.value })} placeholder="e.g. HVAC Level 3" /></div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5"><Label>Issuing Authority</Label><Input value={newCert.issuing_authority} onChange={(e) => setNewCert({ ...newCert, issuing_authority: e.target.value })} placeholder="e.g. ASHRAE" /></div>
+                      <div className="space-y-1.5"><Label>Cert Number</Label><Input value={newCert.certification_number} onChange={(e) => setNewCert({ ...newCert, certification_number: e.target.value })} /></div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5"><Label>Issue Date</Label><Input type="date" value={newCert.issue_date} onChange={(e) => setNewCert({ ...newCert, issue_date: e.target.value })} /></div>
+                      <div className="space-y-1.5"><Label>Expiry Date</Label><Input type="date" value={newCert.expiry_date} onChange={(e) => setNewCert({ ...newCert, expiry_date: e.target.value })} /></div>
+                    </div>
+                    <div className="space-y-1.5"><Label>Notes</Label><Input value={newCert.notes} onChange={(e) => setNewCert({ ...newCert, notes: e.target.value })} /></div>
+                    <Button onClick={() => addCert.mutate()} className="w-full" disabled={!newCert.certification_name || addCert.isPending}>{addCert.isPending ? "Adding..." : "Add Certification"}</Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </div>
+            {certifications.length === 0 ? (
+              <div className="p-8 text-center text-sm text-muted-foreground">No certifications added yet.</div>
+            ) : (
+              <div className="divide-y">
+                {certifications.map((cert: any) => {
+                  const isExpired = cert.expiry_date && new Date(cert.expiry_date) < new Date();
+                  const isExpiringSoon = cert.expiry_date && !isExpired && new Date(cert.expiry_date) < new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
+                  return (
+                    <div key={cert.id} className="px-5 py-4 flex items-start justify-between group">
+                      <div>
+                        <div className="font-medium text-sm text-foreground flex items-center gap-2">
+                          <ShieldCheck size={14} className={isExpired ? "text-destructive" : "text-[hsl(var(--success))]"} />
+                          {cert.certification_name}
+                          {isExpired && <span className="status-badge status-critical text-[10px]">Expired</span>}
+                          {isExpiringSoon && <span className="status-badge status-progress text-[10px]">Expiring Soon</span>}
+                        </div>
+                        <div className="text-xs text-muted-foreground mt-1 flex flex-wrap gap-x-3">
+                          {cert.issuing_authority && <span>Issued by: {cert.issuing_authority}</span>}
+                          {cert.certification_number && <span>#{cert.certification_number}</span>}
+                          {cert.issue_date && <span>From: {cert.issue_date}</span>}
+                          {cert.expiry_date && <span>Expires: {cert.expiry_date}</span>}
+                        </div>
+                        {cert.notes && <div className="text-xs text-muted-foreground mt-1">{cert.notes}</div>}
+                      </div>
+                      <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100" onClick={() => deleteCert.mutate(cert.id)}>
+                        <Trash2 size={14} className="text-destructive" />
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </TabsContent>
+
         <TabsContent value="financials">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
             <div className="stat-card">
