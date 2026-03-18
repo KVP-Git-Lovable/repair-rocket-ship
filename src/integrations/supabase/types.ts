@@ -231,6 +231,68 @@ export type Database = {
           },
         ]
       }
+      case_closures: {
+        Row: {
+          closed_at: string
+          closed_by: string | null
+          closure_type: string
+          created_at: string
+          customer_name: string
+          follow_up_date: string | null
+          follow_up_notes: string | null
+          follow_up_required: boolean | null
+          id: string
+          labor_hours: number | null
+          parts_used: string | null
+          resolution_summary: string | null
+          root_cause: string | null
+          ticket_id: string
+          ticket_number: string | null
+        }
+        Insert: {
+          closed_at?: string
+          closed_by?: string | null
+          closure_type?: string
+          created_at?: string
+          customer_name: string
+          follow_up_date?: string | null
+          follow_up_notes?: string | null
+          follow_up_required?: boolean | null
+          id?: string
+          labor_hours?: number | null
+          parts_used?: string | null
+          resolution_summary?: string | null
+          root_cause?: string | null
+          ticket_id: string
+          ticket_number?: string | null
+        }
+        Update: {
+          closed_at?: string
+          closed_by?: string | null
+          closure_type?: string
+          created_at?: string
+          customer_name?: string
+          follow_up_date?: string | null
+          follow_up_notes?: string | null
+          follow_up_required?: boolean | null
+          id?: string
+          labor_hours?: number | null
+          parts_used?: string | null
+          resolution_summary?: string | null
+          root_cause?: string | null
+          ticket_id?: string
+          ticket_number?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_closures_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       checkin_log: {
         Row: {
           check_in_time: string
@@ -636,6 +698,68 @@ export type Database = {
         }
         Relationships: []
       }
+      defect_reports: {
+        Row: {
+          asset_name: string | null
+          assigned_to: string | null
+          corrective_action: string | null
+          created_at: string
+          defect_type: string
+          description: string | null
+          id: string
+          reported_by: string | null
+          root_cause_analysis: string | null
+          severity: string
+          status: string
+          ticket_id: string | null
+          ticket_number: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          asset_name?: string | null
+          assigned_to?: string | null
+          corrective_action?: string | null
+          created_at?: string
+          defect_type?: string
+          description?: string | null
+          id?: string
+          reported_by?: string | null
+          root_cause_analysis?: string | null
+          severity?: string
+          status?: string
+          ticket_id?: string | null
+          ticket_number?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          asset_name?: string | null
+          assigned_to?: string | null
+          corrective_action?: string | null
+          created_at?: string
+          defect_type?: string
+          description?: string | null
+          id?: string
+          reported_by?: string | null
+          root_cause_analysis?: string | null
+          severity?: string
+          status?: string
+          ticket_id?: string | null
+          ticket_number?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "defect_reports_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dispatchers: {
         Row: {
           avatar: string | null
@@ -771,6 +895,71 @@ export type Database = {
             columns: ["dispatcher_id"]
             isOneToOne: false
             referencedRelation: "dispatchers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      escalations: {
+        Row: {
+          created_at: string
+          customer_name: string
+          description: string | null
+          escalated_by: string | null
+          escalated_to: string | null
+          escalation_level: string
+          id: string
+          reason: string
+          resolution_notes: string | null
+          status: string
+          ticket_id: string
+          ticket_number: string | null
+          updated_at: string
+          video_call_completed: boolean | null
+          video_call_scheduled_at: string | null
+          video_call_url: string | null
+        }
+        Insert: {
+          created_at?: string
+          customer_name: string
+          description?: string | null
+          escalated_by?: string | null
+          escalated_to?: string | null
+          escalation_level?: string
+          id?: string
+          reason: string
+          resolution_notes?: string | null
+          status?: string
+          ticket_id: string
+          ticket_number?: string | null
+          updated_at?: string
+          video_call_completed?: boolean | null
+          video_call_scheduled_at?: string | null
+          video_call_url?: string | null
+        }
+        Update: {
+          created_at?: string
+          customer_name?: string
+          description?: string | null
+          escalated_by?: string | null
+          escalated_to?: string | null
+          escalation_level?: string
+          id?: string
+          reason?: string
+          resolution_notes?: string | null
+          status?: string
+          ticket_id?: string
+          ticket_number?: string | null
+          updated_at?: string
+          video_call_completed?: boolean | null
+          video_call_scheduled_at?: string | null
+          video_call_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "escalations_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
             referencedColumns: ["id"]
           },
         ]
@@ -1143,6 +1332,57 @@ export type Database = {
         }
         Relationships: []
       }
+      spare_parts: {
+        Row: {
+          category: string
+          created_at: string
+          created_by: string | null
+          id: string
+          last_restocked: string | null
+          location: string | null
+          max_stock: number
+          min_stock: number
+          name: string
+          sku: string | null
+          stock_qty: number
+          supplier: string | null
+          unit_price: number
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          last_restocked?: string | null
+          location?: string | null
+          max_stock?: number
+          min_stock?: number
+          name: string
+          sku?: string | null
+          stock_qty?: number
+          supplier?: string | null
+          unit_price?: number
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          last_restocked?: string | null
+          location?: string | null
+          max_stock?: number
+          min_stock?: number
+          name?: string
+          sku?: string | null
+          stock_qty?: number
+          supplier?: string | null
+          unit_price?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       ticket_attachments: {
         Row: {
           created_at: string
@@ -1275,6 +1515,50 @@ export type Database = {
           },
           {
             foreignKeyName: "ticket_checklists_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ticket_feedback: {
+        Row: {
+          category: string
+          created_at: string
+          customer_name: string
+          feedback_text: string | null
+          id: string
+          rating: number
+          submitted_by: string | null
+          ticket_id: string
+          ticket_number: string | null
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          customer_name: string
+          feedback_text?: string | null
+          id?: string
+          rating?: number
+          submitted_by?: string | null
+          ticket_id: string
+          ticket_number?: string | null
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          customer_name?: string
+          feedback_text?: string | null
+          id?: string
+          rating?: number
+          submitted_by?: string | null
+          ticket_id?: string
+          ticket_number?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_feedback_ticket_id_fkey"
             columns: ["ticket_id"]
             isOneToOne: false
             referencedRelation: "tickets"
