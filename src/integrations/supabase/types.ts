@@ -919,47 +919,100 @@ export type Database = {
       knowledge_articles: {
         Row: {
           asset_types: string[] | null
+          author_name: string | null
           category: string
           content: string
           created_at: string
           created_by: string | null
+          dislike_count: number | null
+          faqs: Json | null
           helpful_count: number | null
           id: string
           issue_keywords: string[] | null
+          service_types: string[] | null
           tags: string[] | null
           title: string
           updated_at: string
+          video_url: string | null
           views: number | null
         }
         Insert: {
           asset_types?: string[] | null
+          author_name?: string | null
           category?: string
           content: string
           created_at?: string
           created_by?: string | null
+          dislike_count?: number | null
+          faqs?: Json | null
           helpful_count?: number | null
           id?: string
           issue_keywords?: string[] | null
+          service_types?: string[] | null
           tags?: string[] | null
           title: string
           updated_at?: string
+          video_url?: string | null
           views?: number | null
         }
         Update: {
           asset_types?: string[] | null
+          author_name?: string | null
           category?: string
           content?: string
           created_at?: string
           created_by?: string | null
+          dislike_count?: number | null
+          faqs?: Json | null
           helpful_count?: number | null
           id?: string
           issue_keywords?: string[] | null
+          service_types?: string[] | null
           tags?: string[] | null
           title?: string
           updated_at?: string
+          video_url?: string | null
           views?: number | null
         }
         Relationships: []
+      }
+      knowledge_comments: {
+        Row: {
+          article_id: string
+          author_name: string
+          content: string
+          created_at: string
+          id: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          article_id: string
+          author_name?: string
+          content: string
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          article_id?: string
+          author_name?: string
+          content?: string
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "knowledge_comments_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "knowledge_articles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       pm_schedules: {
         Row: {
