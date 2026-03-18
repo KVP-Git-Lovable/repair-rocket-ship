@@ -77,7 +77,7 @@ export default function KBArticleEditor({ open, onOpenChange, article }: Props) 
       setSelectedServices(article.service_types || []);
       setFaqs((article.faqs as FAQ[]) || []);
     } else {
-      setForm({ title: "", content: "", category: "General", video_url: "", tagsInput: "", keywordsInput: "" });
+      setForm({ title: "", content: "", category: "General", video_url: "", tagsInput: "", keywordsInput: "", product_id: "", product_category_id: "" });
       setSelectedAssets([]);
       setSelectedServices([]);
       setFaqs([]);
