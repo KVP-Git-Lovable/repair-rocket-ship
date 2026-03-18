@@ -32,11 +32,29 @@ export default function KBArticleEditor({ open, onOpenChange, article }: Props) 
   const { user } = useAuth();
   const [form, setForm] = useState({
     title: "", content: "", category: "General", video_url: "",
-    tagsInput: "", keywordsInput: "",
+    tagsInput: "", keywordsInput: "", product_id: "", product_category_id: "",
   });
   const [selectedAssets, setSelectedAssets] = useState<string[]>([]);
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [faqs, setFaqs] = useState<FAQ[]>([]);
+
+  const { data: products = [] } = useQuery({
+    queryKey: ["products"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("products").select("id, name, category_name").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: productCategories = [] } = useQuery({
+    queryKey: ["product-categories"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("product_categories").select("id, name").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
 
   const { data: profile } = useQuery({
     queryKey: ["profile", user?.id],
