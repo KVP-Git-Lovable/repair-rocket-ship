@@ -56,8 +56,8 @@ export default function KBArticleCard({ article, onClick }: Props) {
         <span className="flex items-center gap-1">
           <Eye size={11} /> {article.views || 0}
         </span>
-        {hasVideo && <Video size={11} className="text-primary" title="Has video" />}
-        {hasFaq && <HelpCircle size={11} className="text-primary" title="Has FAQ" />}
+        {hasVideo && <span title="Has video"><Video size={11} className="text-primary" /></span>}
+        {hasFaq && <span title="Has FAQ"><HelpCircle size={11} className="text-primary" /></span>}
         <span className="ml-auto">{format(new Date(article.updated_at), "MMM d, yyyy")}</span>
       </div>
     </div>
