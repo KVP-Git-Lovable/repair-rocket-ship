@@ -61,6 +61,15 @@ export default function CustomerAssets() {
     },
   });
 
+  const { data: products = [] } = useQuery({
+    queryKey: ["products"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("products").select("id, name, category_name, brand, model_number").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
   // Service history from tickets linked to this asset
   const { data: serviceHistory = [] } = useQuery({
     queryKey: ["asset-service-history", selectedAssetId],
@@ -95,7 +104,7 @@ export default function CustomerAssets() {
         install_date: form.install_date || null, warranty_expiry: form.warranty_expiry || null, amc_expiry: form.amc_expiry || null,
         status: form.status || "Operational", lifecycle_status: form.lifecycle_status || "Active",
         commissioning_date: form.commissioning_date || null, decommission_date: form.decommission_date || null,
-        notes: form.notes || null, updated_at: new Date().toISOString(),
+        notes: form.notes || null, product_id: form.product_id || null, updated_at: new Date().toISOString(),
       };
       if (form.id) {
         const { error } = await supabase.from("customer_assets").update(payload).eq("id", form.id);
@@ -336,6 +345,16 @@ export default function CustomerAssets() {
             <div className="grid grid-cols-2 gap-3">
               <div><Label className="text-xs">Model</Label><Input value={form.model || ""} onChange={(e) => setForm({ ...form, model: e.target.value })} /></div>
               <div><Label className="text-xs">Serial Number</Label><Input value={form.serial_number || ""} onChange={(e) => setForm({ ...form, serial_number: e.target.value })} /></div>
+            </div>
+            <div>
+              <Label className="text-xs">Product (from Product Master)</Label>
+              <Select value={form.product_id || ""} onValueChange={(v) => {
+                const prod = products.find((p: any) => p.id === v);
+                setForm({ ...form, product_id: v, model: prod?.model_number || form.model });
+              }}>
+                <SelectTrigger><SelectValue placeholder="Link to product" /></SelectTrigger>
+                <SelectContent>{products.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.name} {p.brand ? `(${p.brand})` : ""}</SelectItem>)}</SelectContent>
+              </Select>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div><Label className="text-xs">Customer</Label>

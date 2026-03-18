@@ -14,13 +14,33 @@ import { toast } from "sonner";
 const assetCategories = ["General", "HVAC", "Power", "Safety", "Elevator", "Plumbing", "Electrical", "Fire System"];
 const serviceTypes = ["Preventive Maintenance", "Breakdown Repair", "Installation", "Inspection", "Commissioning", "Annual Overhaul"];
 
+// Product/category lookups will be fetched from DB
+
 export default function ChecklistTemplates() {
   const queryClient = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<any>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", asset_category: "General", service_type: "Preventive Maintenance", description: "" });
+  const [form, setForm] = useState({ name: "", asset_category: "General", service_type: "Preventive Maintenance", description: "", product_id: "", product_category_id: "" });
   const [items, setItems] = useState<{ title: string; description: string; is_required: boolean }[]>([]);
+
+  const { data: products = [] } = useQuery({
+    queryKey: ["products"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("products").select("id, name, category_name").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: productCategories = [] } = useQuery({
+    queryKey: ["product-categories"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("product_categories").select("id, name").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
 
   const { data: templates = [], isLoading } = useQuery({
     queryKey: ["checklist-templates"],
@@ -36,7 +56,9 @@ export default function ChecklistTemplates() {
       if (editingTemplate) {
         // Update template
         const { error } = await supabase.from("checklist_templates").update({
-          name: form.name, asset_category: form.asset_category, service_type: form.service_type, description: form.description || null, updated_at: new Date().toISOString(),
+          name: form.name, asset_category: form.asset_category, service_type: form.service_type, description: form.description || null,
+          product_id: form.product_id || null, product_category_id: form.product_category_id || null,
+          updated_at: new Date().toISOString(),
         }).eq("id", editingTemplate.id);
         if (error) throw error;
         // Delete old items and re-insert
@@ -51,6 +73,7 @@ export default function ChecklistTemplates() {
         // Create template
         const { data: tmpl, error } = await supabase.from("checklist_templates").insert({
           name: form.name, asset_category: form.asset_category, service_type: form.service_type, description: form.description || null,
+          product_id: form.product_id || null, product_category_id: form.product_category_id || null,
         }).select().single();
         if (error) throw error;
         if (items.length > 0) {
@@ -83,13 +106,13 @@ export default function ChecklistTemplates() {
   const closeDialog = () => {
     setCreateOpen(false);
     setEditingTemplate(null);
-    setForm({ name: "", asset_category: "General", service_type: "Preventive Maintenance", description: "" });
+    setForm({ name: "", asset_category: "General", service_type: "Preventive Maintenance", description: "", product_id: "", product_category_id: "" });
     setItems([]);
   };
 
   const openEdit = (tmpl: any) => {
     setEditingTemplate(tmpl);
-    setForm({ name: tmpl.name, asset_category: tmpl.asset_category, service_type: tmpl.service_type, description: tmpl.description || "" });
+    setForm({ name: tmpl.name, asset_category: tmpl.asset_category, service_type: tmpl.service_type, description: tmpl.description || "", product_id: tmpl.product_id || "", product_category_id: tmpl.product_category_id || "" });
     const sorted = [...(tmpl.checklist_template_items || [])].sort((a: any, b: any) => a.item_order - b.item_order);
     setItems(sorted.map((i: any) => ({ title: i.title, description: i.description || "", is_required: i.is_required })));
     setCreateOpen(true);
@@ -188,8 +211,23 @@ export default function ChecklistTemplates() {
                 </Select>
               </div>
             </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs">Product Category</Label>
+                <Select value={form.product_category_id} onValueChange={(v) => setForm({ ...form, product_category_id: v })}>
+                  <SelectTrigger><SelectValue placeholder="Select product category" /></SelectTrigger>
+                  <SelectContent>{productCategories.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-xs">Product</Label>
+                <Select value={form.product_id} onValueChange={(v) => setForm({ ...form, product_id: v })}>
+                  <SelectTrigger><SelectValue placeholder="Select product" /></SelectTrigger>
+                  <SelectContent>{products.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            </div>
             <div>
-              <Label className="text-xs">Description</Label>
               <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} placeholder="Optional description..." />
             </div>
 

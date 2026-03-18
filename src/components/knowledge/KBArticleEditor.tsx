@@ -32,11 +32,29 @@ export default function KBArticleEditor({ open, onOpenChange, article }: Props) 
   const { user } = useAuth();
   const [form, setForm] = useState({
     title: "", content: "", category: "General", video_url: "",
-    tagsInput: "", keywordsInput: "",
+    tagsInput: "", keywordsInput: "", product_id: "", product_category_id: "",
   });
   const [selectedAssets, setSelectedAssets] = useState<string[]>([]);
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [faqs, setFaqs] = useState<FAQ[]>([]);
+
+  const { data: products = [] } = useQuery({
+    queryKey: ["products"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("products").select("id, name, category_name").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: productCategories = [] } = useQuery({
+    queryKey: ["product-categories"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("product_categories").select("id, name").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
 
   const { data: profile } = useQuery({
     queryKey: ["profile", user?.id],
@@ -50,18 +68,16 @@ export default function KBArticleEditor({ open, onOpenChange, article }: Props) 
   useEffect(() => {
     if (article) {
       setForm({
-        title: article.title,
-        content: article.content,
-        category: article.category,
-        video_url: article.video_url || "",
-        tagsInput: (article.tags || []).join(", "),
+        title: article.title, content: article.content, category: article.category,
+        video_url: article.video_url || "", tagsInput: (article.tags || []).join(", "),
         keywordsInput: (article.issue_keywords || []).join(", "),
+        product_id: article.product_id || "", product_category_id: article.product_category_id || "",
       });
       setSelectedAssets(article.asset_types || []);
       setSelectedServices(article.service_types || []);
       setFaqs((article.faqs as FAQ[]) || []);
     } else {
-      setForm({ title: "", content: "", category: "General", video_url: "", tagsInput: "", keywordsInput: "" });
+      setForm({ title: "", content: "", category: "General", video_url: "", tagsInput: "", keywordsInput: "", product_id: "", product_category_id: "" });
       setSelectedAssets([]);
       setSelectedServices([]);
       setFaqs([]);
@@ -80,16 +96,11 @@ export default function KBArticleEditor({ open, onOpenChange, article }: Props) 
       const tags = form.tagsInput.split(",").map((t) => t.trim()).filter(Boolean);
       const keywords = form.keywordsInput.split(",").map((k) => k.trim()).filter(Boolean);
       const payload = {
-        title: form.title,
-        content: form.content,
-        category: form.category,
-        video_url: form.video_url || null,
-        tags,
-        issue_keywords: keywords,
-        asset_types: selectedAssets,
-        service_types: selectedServices,
-        faqs: faqs as any,
-        author_name: profile?.full_name || "Unknown",
+        title: form.title, content: form.content, category: form.category,
+        video_url: form.video_url || null, tags, issue_keywords: keywords,
+        asset_types: selectedAssets, service_types: selectedServices,
+        faqs: faqs as any, author_name: profile?.full_name || "Unknown",
+        product_id: form.product_id || null, product_category_id: form.product_category_id || null,
         updated_at: new Date().toISOString(),
       };
       if (article) {
@@ -149,6 +160,24 @@ export default function KBArticleEditor({ open, onOpenChange, article }: Props) 
               placeholder="Write your article content here... Use line breaks for paragraphs."
               className="font-mono text-sm"
             />
+          </div>
+
+          {/* Product & Category */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label className="text-xs">Product Category</Label>
+              <Select value={form.product_category_id} onValueChange={(v) => setForm({ ...form, product_category_id: v })}>
+                <SelectTrigger><SelectValue placeholder="Select product category" /></SelectTrigger>
+                <SelectContent>{productCategories.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-xs">Product</Label>
+              <Select value={form.product_id} onValueChange={(v) => setForm({ ...form, product_id: v })}>
+                <SelectTrigger><SelectValue placeholder="Select product" /></SelectTrigger>
+                <SelectContent>{products.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
           </div>
 
           {/* Video URL */}
