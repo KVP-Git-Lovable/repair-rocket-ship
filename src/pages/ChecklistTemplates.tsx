@@ -56,7 +56,9 @@ export default function ChecklistTemplates() {
       if (editingTemplate) {
         // Update template
         const { error } = await supabase.from("checklist_templates").update({
-          name: form.name, asset_category: form.asset_category, service_type: form.service_type, description: form.description || null, updated_at: new Date().toISOString(),
+          name: form.name, asset_category: form.asset_category, service_type: form.service_type, description: form.description || null,
+          product_id: form.product_id || null, product_category_id: form.product_category_id || null,
+          updated_at: new Date().toISOString(),
         }).eq("id", editingTemplate.id);
         if (error) throw error;
         // Delete old items and re-insert
