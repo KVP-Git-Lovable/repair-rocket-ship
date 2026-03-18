@@ -180,8 +180,8 @@ export default function EngineerDetail() {
     onError: (e) => toast.error(e.message),
   });
 
-
-    const updateEngineer = useMutation({
+  const updateEngineer = useMutation({
+    mutationFn: async (updates: any) => {
       const { error } = await supabase.from("dispatchers").update({ ...updates, updated_at: new Date().toISOString() }).eq("id", id!);
       if (error) throw error;
     },
