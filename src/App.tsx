@@ -23,6 +23,7 @@ import Invoices from "./pages/Invoices";
 import Expenses from "./pages/Expenses";
 import PreventiveMaintenance from "./pages/PreventiveMaintenance";
 import ChecklistTemplates from "./pages/ChecklistTemplates";
+import KnowledgeBase from "./pages/KnowledgeBase";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
@@ -65,7 +66,7 @@ function ProtectedRoutes() {
         <Route path="/service-contracts/:id" element={<ServiceContractDetail />} />
         <Route path="/invoices" element={<Invoices />} />
         <Route path="/expenses" element={<Expenses />} />
-        <Route path="/knowledge-base" element={<PlaceholderPage />} />
+        <Route path="/knowledge-base" element={<KnowledgeBase />} />
         <Route path="/feedback" element={<PlaceholderPage />} />
         <Route path="/case-closure" element={<PlaceholderPage />} />
         <Route path="/defects" element={<PlaceholderPage />} />
