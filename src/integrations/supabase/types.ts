@@ -406,6 +406,8 @@ export type Database = {
           description: string | null
           id: string
           name: string
+          product_category_id: string | null
+          product_id: string | null
           service_type: string
           updated_at: string
         }
@@ -416,6 +418,8 @@ export type Database = {
           description?: string | null
           id?: string
           name: string
+          product_category_id?: string | null
+          product_id?: string | null
           service_type?: string
           updated_at?: string
         }
@@ -426,10 +430,27 @@ export type Database = {
           description?: string | null
           id?: string
           name?: string
+          product_category_id?: string | null
+          product_id?: string | null
           service_type?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "checklist_templates_product_category_id_fkey"
+            columns: ["product_category_id"]
+            isOneToOne: false
+            referencedRelation: "product_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checklist_templates_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       contract_covered_assets: {
         Row: {
@@ -599,6 +620,7 @@ export type Database = {
           model: string | null
           next_pm_date: string | null
           notes: string | null
+          product_id: string | null
           serial_number: string | null
           site_address: string | null
           status: string
@@ -621,6 +643,7 @@ export type Database = {
           model?: string | null
           next_pm_date?: string | null
           notes?: string | null
+          product_id?: string | null
           serial_number?: string | null
           site_address?: string | null
           status?: string
@@ -643,6 +666,7 @@ export type Database = {
           model?: string | null
           next_pm_date?: string | null
           notes?: string | null
+          product_id?: string | null
           serial_number?: string | null
           site_address?: string | null
           status?: string
@@ -655,6 +679,13 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_assets_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
             referencedColumns: ["id"]
           },
         ]
@@ -1198,6 +1229,8 @@ export type Database = {
           helpful_count: number | null
           id: string
           issue_keywords: string[] | null
+          product_category_id: string | null
+          product_id: string | null
           service_types: string[] | null
           tags: string[] | null
           title: string
@@ -1217,6 +1250,8 @@ export type Database = {
           helpful_count?: number | null
           id?: string
           issue_keywords?: string[] | null
+          product_category_id?: string | null
+          product_id?: string | null
           service_types?: string[] | null
           tags?: string[] | null
           title: string
@@ -1236,6 +1271,8 @@ export type Database = {
           helpful_count?: number | null
           id?: string
           issue_keywords?: string[] | null
+          product_category_id?: string | null
+          product_id?: string | null
           service_types?: string[] | null
           tags?: string[] | null
           title?: string
@@ -1243,7 +1280,22 @@ export type Database = {
           video_url?: string | null
           views?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "knowledge_articles_product_category_id_fkey"
+            columns: ["product_category_id"]
+            isOneToOne: false
+            referencedRelation: "product_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "knowledge_articles_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       knowledge_comments: {
         Row: {
@@ -1381,6 +1433,77 @@ export type Database = {
             columns: ["ticket_id"]
             isOneToOne: false
             referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_categories: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      products: {
+        Row: {
+          brand: string | null
+          category_id: string | null
+          category_name: string | null
+          created_at: string
+          description: string | null
+          id: string
+          model_number: string | null
+          name: string
+          specifications: string | null
+          updated_at: string
+        }
+        Insert: {
+          brand?: string | null
+          category_id?: string | null
+          category_name?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          model_number?: string | null
+          name: string
+          specifications?: string | null
+          updated_at?: string
+        }
+        Update: {
+          brand?: string | null
+          category_id?: string | null
+          category_name?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          model_number?: string | null
+          name?: string
+          specifications?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "product_categories"
             referencedColumns: ["id"]
           },
         ]
