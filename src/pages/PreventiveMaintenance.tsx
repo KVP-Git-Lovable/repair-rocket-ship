@@ -185,6 +185,17 @@ export default function PreventiveMaintenance() {
           <p className="page-subtitle">Plan and track scheduled service visits</p>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={async () => {
+            try {
+              toast.info("Generating PM tickets...");
+              const { data, error } = await supabase.functions.invoke("generate-pm-tickets");
+              if (error) throw error;
+              queryClient.invalidateQueries({ queryKey: ["pm-schedules"] });
+              toast.success(data?.message || "PM tickets generated");
+            } catch (e: any) { toast.error(e.message); }
+          }} className="gap-1.5">
+            <CalendarDays size={14} /> Create PM Tickets
+          </Button>
           <Button variant="outline" size="sm" onClick={() => setGenerateOpen(true)} className="gap-1.5">
             <RefreshCw size={14} /> Auto-Generate
           </Button>
