@@ -181,7 +181,7 @@ export default function EngineerDetail() {
   });
 
 
-    mutationFn: async (updates: any) => {
+    const updateEngineer = useMutation({
       const { error } = await supabase.from("dispatchers").update({ ...updates, updated_at: new Date().toISOString() }).eq("id", id!);
       if (error) throw error;
     },
