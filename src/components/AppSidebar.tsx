@@ -30,6 +30,7 @@ const navGroups = [
   {
     label: "Operations",
     items: [
+      { to: "/products", icon: Package, label: "Product Master" },
       { to: "/assets", icon: Package, label: "Asset Master" },
       { to: "/checklist-templates", icon: ClipboardList, label: "Checklists" },
       { to: "/spare-parts", icon: Wrench, label: "Spare Parts" },
