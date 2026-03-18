@@ -137,8 +137,50 @@ export default function EngineerDetail() {
     },
     enabled: tickets.length > 0,
   });
+  const { data: certifications = [] } = useQuery({
+    queryKey: ["engineer-certifications", id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("engineer_certifications").select("*").eq("dispatcher_id", id!).order("expiry_date", { ascending: true });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!id,
+  });
 
-  const updateEngineer = useMutation({
+  const [certDialogOpen, setCertDialogOpen] = useState(false);
+  const [newCert, setNewCert] = useState({ certification_name: "", issuing_authority: "", certification_number: "", issue_date: "", expiry_date: "", notes: "" });
+
+  const addCert = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from("engineer_certifications").insert({
+        dispatcher_id: id, certification_name: newCert.certification_name,
+        issuing_authority: newCert.issuing_authority || null,
+        certification_number: newCert.certification_number || null,
+        issue_date: newCert.issue_date || null, expiry_date: newCert.expiry_date || null,
+        notes: newCert.notes || null,
+        status: newCert.expiry_date && new Date(newCert.expiry_date) < new Date() ? "Expired" : "Active",
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["engineer-certifications", id] });
+      setCertDialogOpen(false);
+      setNewCert({ certification_name: "", issuing_authority: "", certification_number: "", issue_date: "", expiry_date: "", notes: "" });
+      toast.success("Certification added");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const deleteCert = useMutation({
+    mutationFn: async (certId: string) => {
+      const { error } = await supabase.from("engineer_certifications").delete().eq("id", certId);
+      if (error) throw error;
+    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["engineer-certifications", id] }); toast.success("Removed"); },
+    onError: (e) => toast.error(e.message),
+  });
+
+
     mutationFn: async (updates: any) => {
       const { error } = await supabase.from("dispatchers").update({ ...updates, updated_at: new Date().toISOString() }).eq("id", id!);
       if (error) throw error;
