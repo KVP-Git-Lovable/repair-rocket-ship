@@ -14,6 +14,7 @@ import { format } from "date-fns";
 import TicketAppointments from "@/components/ticket/TicketAppointments";
 import TicketSpareRequest from "@/components/ticket/TicketSpareRequest";
 import TicketKnowledgeArticles from "@/components/ticket/TicketKnowledgeArticles";
+import TicketChecklist from "@/components/ticket/TicketChecklist";
 
 const priorityClass: Record<string, string> = { Critical: "status-critical", High: "status-critical", Medium: "status-progress", Low: "status-open" };
 const statusClass: Record<string, string> = { Open: "status-open", "In Progress": "status-progress", Escalated: "status-critical", Resolved: "status-resolved" };
