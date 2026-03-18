@@ -30,6 +30,7 @@ import Feedback from "./pages/Feedback";
 import CaseClosure from "./pages/CaseClosure";
 import Defects from "./pages/Defects";
 import Escalation from "./pages/Escalation";
+import ProductMaster from "./pages/ProductMaster";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
