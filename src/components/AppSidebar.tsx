@@ -3,7 +3,7 @@ import {
   LayoutDashboard, Ticket, Users, Calendar, Package, Wrench,
   ClipboardList, BookOpen, MapPin, FileText, DollarSign, Star,
   CheckCircle, AlertTriangle, Video, Layers, Settings, ChevronLeft,
-  ChevronRight, Briefcase, Shield, Box, LogOut
+  ChevronRight, Briefcase, Shield, Box, LogOut, CalendarClock
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,7 @@ const navGroups = [
       { to: "/", icon: LayoutDashboard, label: "Dashboard" },
       { to: "/tickets", icon: Ticket, label: "Service Tickets" },
       { to: "/appointments", icon: Calendar, label: "Appointments" },
+      { to: "/preventive-maintenance", icon: CalendarClock, label: "PM Calendar" },
     ],
   },
   {
@@ -28,7 +29,8 @@ const navGroups = [
   {
     label: "Operations",
     items: [
-      { to: "/assets", icon: Package, label: "Customer Assets" },
+      { to: "/assets", icon: Package, label: "Asset Master" },
+      { to: "/checklist-templates", icon: ClipboardList, label: "Checklists" },
       { to: "/spare-parts", icon: Wrench, label: "Spare Parts" },
       { to: "/bag-inventory", icon: Box, label: "Bag Inventory" },
       { to: "/checkin-checkout", icon: MapPin, label: "Check In/Out" },

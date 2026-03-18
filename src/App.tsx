@@ -21,6 +21,8 @@ import CreateServiceContract from "./pages/CreateServiceContract";
 import ServiceContractDetail from "./pages/ServiceContractDetail";
 import Invoices from "./pages/Invoices";
 import Expenses from "./pages/Expenses";
+import PreventiveMaintenance from "./pages/PreventiveMaintenance";
+import ChecklistTemplates from "./pages/ChecklistTemplates";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
@@ -52,6 +54,8 @@ function ProtectedRoutes() {
         <Route path="/appointments" element={<Appointments />} />
         <Route path="/customers" element={<Customers />} />
         <Route path="/assets" element={<CustomerAssets />} />
+        <Route path="/preventive-maintenance" element={<PreventiveMaintenance />} />
+        <Route path="/checklist-templates" element={<ChecklistTemplates />} />
         <Route path="/spare-parts" element={<SpareParts />} />
         <Route path="/bag-inventory" element={<BagInventory />} />
         <Route path="/checkin-checkout" element={<CheckInCheckOut />} />
