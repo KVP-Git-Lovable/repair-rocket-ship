@@ -29,7 +29,8 @@ const navGroups = [
   {
     label: "Operations",
     items: [
-      { to: "/assets", icon: Package, label: "Customer Assets" },
+      { to: "/assets", icon: Package, label: "Asset Master" },
+      { to: "/checklist-templates", icon: ClipboardList, label: "Checklists" },
       { to: "/spare-parts", icon: Wrench, label: "Spare Parts" },
       { to: "/bag-inventory", icon: Box, label: "Bag Inventory" },
       { to: "/checkin-checkout", icon: MapPin, label: "Check In/Out" },

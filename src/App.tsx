@@ -54,6 +54,8 @@ function ProtectedRoutes() {
         <Route path="/appointments" element={<Appointments />} />
         <Route path="/customers" element={<Customers />} />
         <Route path="/assets" element={<CustomerAssets />} />
+        <Route path="/preventive-maintenance" element={<PreventiveMaintenance />} />
+        <Route path="/checklist-templates" element={<ChecklistTemplates />} />
         <Route path="/spare-parts" element={<SpareParts />} />
         <Route path="/bag-inventory" element={<BagInventory />} />
         <Route path="/checkin-checkout" element={<CheckInCheckOut />} />
