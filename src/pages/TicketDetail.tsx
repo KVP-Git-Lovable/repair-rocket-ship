@@ -378,6 +378,9 @@ export default function TicketDetail() {
       {/* Spare Parts Requests */}
       <TicketSpareRequest ticketId={id!} ticketNumber={ticket.ticket_number} />
 
+      {/* Service Checklists */}
+      <TicketChecklist ticketId={id!} assetName={ticket.asset_name} />
+
       {/* Knowledge Articles */}
       <TicketKnowledgeArticles issue={ticket.issue} assetName={ticket.asset_name} description={ticket.description} />
 
