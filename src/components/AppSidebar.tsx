@@ -22,7 +22,7 @@ const navGroups = [
   {
     label: "People",
     items: [
-      { to: "/dispatchers", icon: Users, label: "Dispatchers" },
+      { to: "/dispatchers", icon: Users, label: "Service Engineers" },
       { to: "/customers", icon: Briefcase, label: "Customers" },
     ],
   },
