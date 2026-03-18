@@ -3,7 +3,8 @@ import { useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft, Star, CircleDot, Wrench, TrendingUp, Clock, Award, MapPin, Phone,
   Mail, Calendar, GraduationCap, Target, Briefcase, Plus, Users, Package,
-  DollarSign, FileText, ThumbsUp, ThumbsDown, Layers, BarChart3, Edit, Save, X
+  DollarSign, FileText, ThumbsUp, ThumbsDown, Layers, BarChart3, Edit, Save, X,
+  ShieldCheck, AlertCircle, Trash2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
