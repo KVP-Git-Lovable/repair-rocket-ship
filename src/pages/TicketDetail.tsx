@@ -433,7 +433,6 @@ export default function TicketDetail() {
   );
 }
 
-const statusBadgeClassMap: Record<string, string> = {
   Scheduled: "status-open",
   "In Progress": "status-progress",
   Completed: "status-resolved",
