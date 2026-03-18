@@ -14,6 +14,8 @@ import { toast } from "sonner";
 const assetCategories = ["General", "HVAC", "Power", "Safety", "Elevator", "Plumbing", "Electrical", "Fire System"];
 const serviceTypes = ["Preventive Maintenance", "Breakdown Repair", "Installation", "Inspection", "Commissioning", "Annual Overhaul"];
 
+// Product/category lookups will be fetched from DB
+
 export default function ChecklistTemplates() {
   const queryClient = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
