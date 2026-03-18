@@ -61,6 +61,15 @@ export default function CustomerAssets() {
     },
   });
 
+  const { data: products = [] } = useQuery({
+    queryKey: ["products"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("products").select("id, name, category_name, brand, model_number").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
   // Service history from tickets linked to this asset
   const { data: serviceHistory = [] } = useQuery({
     queryKey: ["asset-service-history", selectedAssetId],
