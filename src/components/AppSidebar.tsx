@@ -16,6 +16,7 @@ const navGroups = [
       { to: "/", icon: LayoutDashboard, label: "Dashboard" },
       { to: "/tickets", icon: Ticket, label: "Service Tickets" },
       { to: "/appointments", icon: Calendar, label: "Appointments" },
+      { to: "/preventive-maintenance", icon: CalendarClock, label: "PM Calendar" },
     ],
   },
   {
