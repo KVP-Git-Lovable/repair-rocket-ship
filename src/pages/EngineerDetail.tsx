@@ -83,7 +83,9 @@ export default function EngineerDetail() {
   const { data: tickets = [] } = useQuery({
     queryKey: ["engineer-tickets", id],
     queryFn: async () => {
-      const { data, error } = await supabase.from("tickets").select("*").eq("dispatcher_name", engineer?.name).order("created_at", { ascending: false });
+      const { data, error } = await supabase.from("tickets").select("*")
+        .or(`dispatcher_name.eq.${engineer?.name},engineer_name.eq.${engineer?.name}`)
+        .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
     },
