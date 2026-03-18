@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Phone, MapPin, CircleDot, Plus, Users, Headphones } from "lucide-react";
+import { Phone, MapPin, CircleDot, Plus, Users, Headphones, UserPlus, X, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -19,10 +19,11 @@ export default function Coordinators() {
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [linkDialogOpen, setLinkDialogOpen] = useState<string | null>(null);
+  const [selectedEngineerId, setSelectedEngineerId] = useState("");
   const [search, setSearch] = useState("");
   const [form, setForm] = useState({ name: "", phone: "", email: "", location: "Head Office" });
 
-  // Dispatchers are coordinators — role contains "Dispatcher" or "Coordinator"
   const { data: coordinators = [], isLoading } = useQuery({
     queryKey: ["coordinators"],
     queryFn: async () => {
@@ -34,7 +35,28 @@ export default function Coordinators() {
     },
   });
 
-  // Count tickets assigned by each dispatcher
+  // All service engineers (field technicians)
+  const { data: allEngineers = [] } = useQuery({
+    queryKey: ["all-engineers"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("dispatchers").select("id, name, role, avatar, specialization, status")
+        .not("role", "in", "(Dispatcher,Coordinator,Service Coordinator)")
+        .order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Linked engineers per dispatcher
+  const { data: links = [] } = useQuery({
+    queryKey: ["dispatcher-engineer-links"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("dispatcher_engineers").select("*");
+      if (error) throw error;
+      return data;
+    },
+  });
+
   const { data: ticketStats = {} } = useQuery({
     queryKey: ["coordinator-ticket-stats"],
     queryFn: async () => {
@@ -69,6 +91,46 @@ export default function Coordinators() {
     },
     onError: (e) => toast.error(e.message),
   });
+
+  const linkEngineer = useMutation({
+    mutationFn: async ({ dispatcherId, engineerId }: { dispatcherId: string; engineerId: string }) => {
+      const { error } = await supabase.from("dispatcher_engineers").insert({
+        dispatcher_id: dispatcherId, engineer_id: engineerId,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["dispatcher-engineer-links"] });
+      setSelectedEngineerId("");
+      toast.success("Engineer linked");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const unlinkEngineer = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("dispatcher_engineers").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["dispatcher-engineer-links"] });
+      toast.success("Engineer unlinked");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const getLinkedEngineers = (dispatcherId: string) => {
+    const linkedIds = links.filter((l: any) => l.dispatcher_id === dispatcherId);
+    return linkedIds.map((l: any) => ({
+      ...l,
+      engineer: allEngineers.find((e: any) => e.id === l.engineer_id),
+    }));
+  };
+
+  const getAvailableEngineers = (dispatcherId: string) => {
+    const linkedIds = new Set(links.filter((l: any) => l.dispatcher_id === dispatcherId).map((l: any) => l.engineer_id));
+    return allEngineers.filter((e: any) => !linkedIds.has(e.id));
+  };
 
   const filtered = coordinators.filter((c: any) =>
     !search || c.name.toLowerCase().includes(search.toLowerCase())
@@ -116,6 +178,7 @@ export default function Coordinators() {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filtered.map((c: any) => {
             const stats = (ticketStats as any)[c.name] || { total: 0, open: 0 };
+            const linked = getLinkedEngineers(c.id);
             return (
               <div key={c.id} className="bg-card rounded-lg border p-5 hover:shadow-md transition-shadow">
                 <div className="flex items-start gap-3 mb-3">
@@ -134,6 +197,51 @@ export default function Coordinators() {
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground mb-3">
                   {c.phone && <span className="flex items-center gap-1"><Phone size={12} /> {c.phone}</span>}
                   {c.location && <span className="flex items-center gap-1"><MapPin size={12} /> {c.location}</span>}
+                </div>
+
+                {/* Linked Engineers */}
+                <div className="mb-3">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="text-xs font-medium text-muted-foreground flex items-center gap-1"><Wrench size={12} /> Team ({linked.length})</span>
+                    <Dialog open={linkDialogOpen === c.id} onOpenChange={(open) => { setLinkDialogOpen(open ? c.id : null); setSelectedEngineerId(""); }}>
+                      <DialogTrigger asChild>
+                        <Button variant="ghost" size="sm" className="h-6 px-1.5 text-xs gap-1"><UserPlus size={12} /> Link</Button>
+                      </DialogTrigger>
+                      <DialogContent className="sm:max-w-sm">
+                        <DialogHeader><DialogTitle>Link Service Engineer to {c.name}</DialogTitle></DialogHeader>
+                        <div className="space-y-3 pt-2">
+                          <Select value={selectedEngineerId} onValueChange={setSelectedEngineerId}>
+                            <SelectTrigger><SelectValue placeholder="Select an engineer..." /></SelectTrigger>
+                            <SelectContent>
+                              {getAvailableEngineers(c.id).map((eng: any) => (
+                                <SelectItem key={eng.id} value={eng.id}>{eng.name} · {eng.role}{eng.specialization ? ` · ${eng.specialization}` : ""}</SelectItem>
+                              ))}
+                              {getAvailableEngineers(c.id).length === 0 && (
+                                <div className="px-3 py-2 text-xs text-muted-foreground">All engineers already linked</div>
+                              )}
+                            </SelectContent>
+                          </Select>
+                          <Button onClick={() => linkEngineer.mutate({ dispatcherId: c.id, engineerId: selectedEngineerId })} className="w-full" disabled={!selectedEngineerId || linkEngineer.isPending}>
+                            {linkEngineer.isPending ? "Linking..." : "Link Engineer"}
+                          </Button>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
+                  </div>
+                  {linked.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {linked.map((l: any) => (
+                        <span key={l.id} className="inline-flex items-center gap-1 bg-primary/10 text-primary text-[10px] font-medium px-2 py-0.5 rounded-full">
+                          {l.engineer?.name || "Unknown"}
+                          <button onClick={(e) => { e.stopPropagation(); unlinkEngineer.mutate(l.id); }} className="hover:text-destructive">
+                            <X size={10} />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-[10px] text-muted-foreground italic">No engineers linked yet</p>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-between pt-3 border-t text-xs text-muted-foreground">

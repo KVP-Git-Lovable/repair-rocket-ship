@@ -791,6 +791,45 @@ export type Database = {
           },
         ]
       }
+      dispatcher_engineers: {
+        Row: {
+          assigned_at: string
+          dispatcher_id: string
+          engineer_id: string
+          id: string
+          notes: string | null
+        }
+        Insert: {
+          assigned_at?: string
+          dispatcher_id: string
+          engineer_id: string
+          id?: string
+          notes?: string | null
+        }
+        Update: {
+          assigned_at?: string
+          dispatcher_id?: string
+          engineer_id?: string
+          id?: string
+          notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dispatcher_engineers_dispatcher_id_fkey"
+            columns: ["dispatcher_id"]
+            isOneToOne: false
+            referencedRelation: "dispatchers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dispatcher_engineers_engineer_id_fkey"
+            columns: ["engineer_id"]
+            isOneToOne: false
+            referencedRelation: "dispatchers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dispatchers: {
         Row: {
           aspiration: string | null
