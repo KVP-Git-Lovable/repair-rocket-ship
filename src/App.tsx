@@ -9,6 +9,7 @@ import Dashboard from "./pages/Dashboard";
 import Tickets from "./pages/Tickets";
 import TicketDetail from "./pages/TicketDetail";
 import Dispatchers from "./pages/Dispatchers";
+import EngineerDetail from "./pages/EngineerDetail";
 import Appointments from "./pages/Appointments";
 import Customers from "./pages/Customers";
 import CustomerAssets from "./pages/CustomerAssets";
