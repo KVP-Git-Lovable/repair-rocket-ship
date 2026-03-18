@@ -213,10 +213,41 @@ export default function TicketDetail() {
       <div className="bg-card rounded-lg border p-5 mb-4">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
           <span className="font-mono text-primary font-semibold text-lg">{ticket.ticket_number}</span>
+          <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${(ticket as any).ticket_type === 'Preventive Maintenance' ? 'bg-[hsl(var(--info))]/10 text-[hsl(var(--info))]' : 'bg-muted text-muted-foreground'}`}>{(ticket as any).ticket_type || 'Issue'}</span>
           <span className={`status-badge ${statusClass[data.status] || ""}`}>{data.status}</span>
           <span className={`status-badge ${priorityClass[data.priority] || ""}`}>{data.priority}</span>
           {data.source && <span className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded-full">{data.source}</span>}
           <span className="text-xs text-muted-foreground sm:ml-auto">Created: {format(new Date(ticket.created_at), "MMM d, yyyy h:mm a")}</span>
+        </div>
+
+        {/* Ticket Lifecycle */}
+        <div className="flex items-center gap-4 mb-4 p-3 rounded-md bg-muted/50 border">
+          <Timer size={16} className="text-muted-foreground" />
+          <div className="flex-1">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs">
+              <span><span className="text-muted-foreground">Opened:</span> <span className="font-medium text-foreground">{format(new Date(ticket.created_at), "MMM d, yyyy h:mm a")}</span></span>
+              {(ticket as any).closed_at ? (
+                <>
+                  <span><span className="text-muted-foreground">Closed:</span> <span className="font-medium text-foreground">{format(new Date((ticket as any).closed_at), "MMM d, yyyy h:mm a")}</span></span>
+                  <span><span className="text-muted-foreground">Duration:</span> <span className="font-medium text-[hsl(var(--success))]">{(() => {
+                    const ms = new Date((ticket as any).closed_at).getTime() - new Date(ticket.created_at).getTime();
+                    const hours = Math.floor(ms / 3600000);
+                    const days = Math.floor(hours / 24);
+                    const remHours = hours % 24;
+                    return days > 0 ? `${days}d ${remHours}h` : `${hours}h ${Math.floor((ms % 3600000) / 60000)}m`;
+                  })()}</span></span>
+                </>
+              ) : (
+                <span><span className="text-muted-foreground">Age:</span> <span className="font-medium text-foreground">{(() => {
+                  const ms = Date.now() - new Date(ticket.created_at).getTime();
+                  const hours = Math.floor(ms / 3600000);
+                  const days = Math.floor(hours / 24);
+                  const remHours = hours % 24;
+                  return days > 0 ? `${days}d ${remHours}h` : `${hours}h ${Math.floor((ms % 3600000) / 60000)}m`;
+                })()}</span></span>
+              )}
+            </div>
+          </div>
         </div>
 
         {editing ? (

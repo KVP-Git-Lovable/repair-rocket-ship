@@ -259,12 +259,12 @@ export default function Tickets() {
                 {filtered.map((t: any) => (
                   <tr key={t.id} onClick={() => openTicket(t.id)} className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer">
                     <td className="py-3 px-5 font-mono text-primary font-medium">{t.ticket_number}</td>
+                    <td className="py-3 px-5"><span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${(t as any).ticket_type === 'Preventive Maintenance' ? 'bg-[hsl(var(--info))]/10 text-[hsl(var(--info))]' : 'bg-muted text-muted-foreground'}`}>{(t as any).ticket_type || 'Issue'}</span></td>
                     <td className="py-3 px-5">{t.customer_name}</td>
                     <td className="py-3 px-5">{t.issue}</td>
                     <td className="py-3 px-5 text-muted-foreground text-xs">{t.asset_name || "—"}</td>
                     <td className="py-3 px-5"><span className={`status-badge ${priorityClass[t.priority] || ""}`}>{t.priority}</span></td>
                     <td className="py-3 px-5"><span className={`status-badge ${statusClass[t.status] || ""}`}>{t.status}</span></td>
-                    <td className="py-3 px-5 text-muted-foreground text-xs">{t.source || "—"}</td>
                     <td className="py-3 px-5 text-muted-foreground">{t.dispatcher_name}</td>
                     <td className="py-3 px-5 text-muted-foreground">{new Date(t.created_at).toLocaleDateString()}</td>
                     <td className="py-3 px-5"><span className={t.sla === "Breached" ? "text-destructive font-medium" : "text-muted-foreground"}>{t.sla}</span></td>
