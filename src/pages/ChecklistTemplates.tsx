@@ -112,7 +112,7 @@ export default function ChecklistTemplates() {
 
   const openEdit = (tmpl: any) => {
     setEditingTemplate(tmpl);
-    setForm({ name: tmpl.name, asset_category: tmpl.asset_category, service_type: tmpl.service_type, description: tmpl.description || "" });
+    setForm({ name: tmpl.name, asset_category: tmpl.asset_category, service_type: tmpl.service_type, description: tmpl.description || "", product_id: tmpl.product_id || "", product_category_id: tmpl.product_category_id || "" });
     const sorted = [...(tmpl.checklist_template_items || [])].sort((a: any, b: any) => a.item_order - b.item_order);
     setItems(sorted.map((i: any) => ({ title: i.title, description: i.description || "", is_required: i.is_required })));
     setCreateOpen(true);
