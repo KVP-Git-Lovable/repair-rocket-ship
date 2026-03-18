@@ -33,6 +33,7 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
     source: "Phone",
     sla: "8h",
     dispatcher_name: "Unassigned",
+    engineer_name: "Unassigned",
     contact_phone: "",
     scheduled_date: "",
   });
