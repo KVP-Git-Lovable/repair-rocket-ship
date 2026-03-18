@@ -432,8 +432,6 @@ export default function TicketDetail() {
     </div>
   );
 }
-
-  Scheduled: "status-open",
   "In Progress": "status-progress",
   Completed: "status-resolved",
   Cancelled: "bg-muted text-muted-foreground",
