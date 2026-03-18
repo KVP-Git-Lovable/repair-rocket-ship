@@ -240,16 +240,16 @@ export default function Tickets() {
           </div>
         ) : (
           <div className="bg-card rounded-lg border overflow-x-auto">
-            <table className="w-full text-sm">
+             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/50">
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">Ticket</th>
+                  <th className="text-left py-3 px-5 font-medium text-muted-foreground">Type</th>
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">Customer</th>
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">Issue</th>
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">Asset</th>
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">Priority</th>
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">Status</th>
-                  <th className="text-left py-3 px-5 font-medium text-muted-foreground">Source</th>
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">Engineer</th>
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">Created</th>
                   <th className="text-left py-3 px-5 font-medium text-muted-foreground">SLA</th>
