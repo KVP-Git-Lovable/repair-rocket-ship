@@ -11,6 +11,9 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import TicketAppointments from "@/components/ticket/TicketAppointments";
+import TicketSpareRequest from "@/components/ticket/TicketSpareRequest";
+import TicketKnowledgeArticles from "@/components/ticket/TicketKnowledgeArticles";
 
 const priorityClass: Record<string, string> = { Critical: "status-critical", High: "status-critical", Medium: "status-progress", Low: "status-open" };
 const statusClass: Record<string, string> = { Open: "status-open", "In Progress": "status-progress", Escalated: "status-critical", Resolved: "status-resolved" };
@@ -369,7 +372,13 @@ export default function TicketDetail() {
       </div>
 
       {/* Appointments */}
-      <TicketAppointments ticketId={id!} navigate={navigate} />
+      <TicketAppointments ticketId={id!} ticketNumber={ticket.ticket_number} customerName={ticket.customer_name} locationAddress={ticket.location_address} dispatcherName={ticket.dispatcher_name} />
+
+      {/* Spare Parts Requests */}
+      <TicketSpareRequest ticketId={id!} ticketNumber={ticket.ticket_number} />
+
+      {/* Knowledge Articles */}
+      <TicketKnowledgeArticles issue={ticket.issue} assetName={ticket.asset_name} description={ticket.description} />
 
       {/* Attachments */}
       <div className="bg-card rounded-lg border p-5">
@@ -424,51 +433,3 @@ export default function TicketDetail() {
   );
 }
 
-const statusBadgeClassMap: Record<string, string> = {
-  Scheduled: "status-open",
-  "In Progress": "status-progress",
-  Completed: "status-resolved",
-  Cancelled: "bg-muted text-muted-foreground",
-  "No Show": "status-critical",
-};
-
-function TicketAppointments({ ticketId, navigate }: { ticketId: string; navigate: (path: string) => void }) {
-  const { data: appointments = [] } = useQuery({
-    queryKey: ["ticket-appointments", ticketId],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("appointments").select("*").eq("ticket_id", ticketId).order("appointment_date", { ascending: false });
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!ticketId,
-  });
-
-  return (
-    <div className="bg-card rounded-lg border p-5 mb-4">
-      <h2 className="font-semibold text-sm text-foreground border-b pb-2 mb-3 flex items-center gap-2">
-        <Calendar size={14} /> Appointments ({appointments.length})
-      </h2>
-      {appointments.length === 0 ? (
-        <p className="text-sm text-muted-foreground text-center py-4">No appointments linked to this ticket.</p>
-      ) : (
-        <div className="space-y-2">
-          {appointments.map((apt: any) => (
-            <div key={apt.id} className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-medium text-foreground">{apt.title}</span>
-                  <span className={`status-badge text-[10px] ${statusBadgeClassMap[apt.status] || "status-open"}`}>{apt.status}</span>
-                </div>
-                <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1"><Calendar size={11} /> {apt.appointment_date}</span>
-                  <span className="flex items-center gap-1"><Clock size={11} /> {apt.appointment_time} · {apt.duration}</span>
-                  <span className="flex items-center gap-1"><User size={11} /> {apt.dispatcher_name || "Unassigned"}</span>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
