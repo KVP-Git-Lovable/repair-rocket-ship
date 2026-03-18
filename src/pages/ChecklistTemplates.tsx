@@ -21,8 +21,26 @@ export default function ChecklistTemplates() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<any>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", asset_category: "General", service_type: "Preventive Maintenance", description: "" });
+  const [form, setForm] = useState({ name: "", asset_category: "General", service_type: "Preventive Maintenance", description: "", product_id: "", product_category_id: "" });
   const [items, setItems] = useState<{ title: string; description: string; is_required: boolean }[]>([]);
+
+  const { data: products = [] } = useQuery({
+    queryKey: ["products"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("products").select("id, name, category_name").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: productCategories = [] } = useQuery({
+    queryKey: ["product-categories"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("product_categories").select("id, name").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
 
   const { data: templates = [], isLoading } = useQuery({
     queryKey: ["checklist-templates"],
