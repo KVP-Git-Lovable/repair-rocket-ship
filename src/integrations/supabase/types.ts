@@ -1649,6 +1649,7 @@ export type Database = {
       tickets: {
         Row: {
           asset_name: string | null
+          closed_at: string | null
           contact_phone: string | null
           created_at: string
           created_by: string | null
@@ -1671,10 +1672,12 @@ export type Database = {
           source: string | null
           status: string
           ticket_number: string
+          ticket_type: string
           updated_at: string
         }
         Insert: {
           asset_name?: string | null
+          closed_at?: string | null
           contact_phone?: string | null
           created_at?: string
           created_by?: string | null
@@ -1697,10 +1700,12 @@ export type Database = {
           source?: string | null
           status?: string
           ticket_number: string
+          ticket_type?: string
           updated_at?: string
         }
         Update: {
           asset_name?: string | null
+          closed_at?: string | null
           contact_phone?: string | null
           created_at?: string
           created_by?: string | null
@@ -1723,6 +1728,7 @@ export type Database = {
           source?: string | null
           status?: string
           ticket_number?: string
+          ticket_type?: string
           updated_at?: string
         }
         Relationships: [
