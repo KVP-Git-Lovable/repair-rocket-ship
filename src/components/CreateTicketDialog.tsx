@@ -248,10 +248,20 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
           </div>
 
           {/* Assignment & Schedule */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-2">
-              <Label>Assign To</Label>
+              <Label>Dispatcher (Coordinator)</Label>
               <Select value={form.dispatcher_name} onValueChange={(v) => setForm({ ...form, dispatcher_name: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Unassigned">Unassigned</SelectItem>
+                  {dispatchers.map((d: any) => <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Service Engineer (Field)</Label>
+              <Select value={form.engineer_name} onValueChange={(v) => setForm({ ...form, engineer_name: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Unassigned">Unassigned</SelectItem>
