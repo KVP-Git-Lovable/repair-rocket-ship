@@ -372,7 +372,13 @@ export default function TicketDetail() {
       </div>
 
       {/* Appointments */}
-      <TicketAppointments ticketId={id!} navigate={navigate} />
+      <TicketAppointments ticketId={id!} ticketNumber={ticket.ticket_number} customerName={ticket.customer_name} locationAddress={ticket.location_address} dispatcherName={ticket.dispatcher_name} />
+
+      {/* Spare Parts Requests */}
+      <TicketSpareRequest ticketId={id!} ticketNumber={ticket.ticket_number} />
+
+      {/* Knowledge Articles */}
+      <TicketKnowledgeArticles issue={ticket.issue} assetName={ticket.asset_name} description={ticket.description} />
 
       {/* Attachments */}
       <div className="bg-card rounded-lg border p-5">
