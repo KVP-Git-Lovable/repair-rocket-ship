@@ -346,6 +346,16 @@ export default function CustomerAssets() {
               <div><Label className="text-xs">Model</Label><Input value={form.model || ""} onChange={(e) => setForm({ ...form, model: e.target.value })} /></div>
               <div><Label className="text-xs">Serial Number</Label><Input value={form.serial_number || ""} onChange={(e) => setForm({ ...form, serial_number: e.target.value })} /></div>
             </div>
+            <div>
+              <Label className="text-xs">Product (from Product Master)</Label>
+              <Select value={form.product_id || ""} onValueChange={(v) => {
+                const prod = products.find((p: any) => p.id === v);
+                setForm({ ...form, product_id: v, model: prod?.model_number || form.model });
+              }}>
+                <SelectTrigger><SelectValue placeholder="Link to product" /></SelectTrigger>
+                <SelectContent>{products.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.name} {p.brand ? `(${p.brand})` : ""}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <div><Label className="text-xs">Customer</Label>
                 <Select value={form.customer_id || ""} onValueChange={(v) => setForm({ ...form, customer_id: v })}>
