@@ -24,6 +24,10 @@ import Expenses from "./pages/Expenses";
 import PreventiveMaintenance from "./pages/PreventiveMaintenance";
 import ChecklistTemplates from "./pages/ChecklistTemplates";
 import KnowledgeBase from "./pages/KnowledgeBase";
+import Feedback from "./pages/Feedback";
+import CaseClosure from "./pages/CaseClosure";
+import Defects from "./pages/Defects";
+import Escalation from "./pages/Escalation";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
@@ -67,11 +71,11 @@ function ProtectedRoutes() {
         <Route path="/invoices" element={<Invoices />} />
         <Route path="/expenses" element={<Expenses />} />
         <Route path="/knowledge-base" element={<KnowledgeBase />} />
-        <Route path="/feedback" element={<PlaceholderPage />} />
-        <Route path="/case-closure" element={<PlaceholderPage />} />
-        <Route path="/defects" element={<PlaceholderPage />} />
-        <Route path="/escalation" element={<PlaceholderPage />} />
-        <Route path="/video-call" element={<PlaceholderPage />} />
+        <Route path="/feedback" element={<Feedback />} />
+        <Route path="/case-closure" element={<CaseClosure />} />
+        <Route path="/defects" element={<Defects />} />
+        <Route path="/escalation" element={<Escalation />} />
+        <Route path="/video-call" element={<Escalation />} />
         <Route path="/settings" element={<PlaceholderPage />} />
       </Route>
       <Route path="*" element={<NotFound />} />
