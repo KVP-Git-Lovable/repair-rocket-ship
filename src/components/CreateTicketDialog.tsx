@@ -65,6 +65,17 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
     enabled: !!form.customer_id,
   });
 
+  // Fetch active contract for selected customer to auto-populate SLA
+  const { data: activeContract } = useQuery({
+    queryKey: ["customer-active-contract", form.customer_id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("contracts").select("sla_response_hours, sla_resolution_hours, contract_number").eq("customer_id", form.customer_id).eq("status", "Active").order("end_date", { ascending: false }).limit(1).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!form.customer_id,
+  });
+
   // Unique site addresses from selected customer's assets
   const siteOptions = useMemo(() => {
     return [...new Set(customerAssets.map((a: any) => a.site_address).filter(Boolean))];
