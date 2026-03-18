@@ -73,6 +73,7 @@ export default function ChecklistTemplates() {
         // Create template
         const { data: tmpl, error } = await supabase.from("checklist_templates").insert({
           name: form.name, asset_category: form.asset_category, service_type: form.service_type, description: form.description || null,
+          product_id: form.product_id || null, product_category_id: form.product_category_id || null,
         }).select().single();
         if (error) throw error;
         if (items.length > 0) {
