@@ -11,9 +11,15 @@ import { useAuth } from "@/contexts/AuthContext";
 
 const navGroups = [
   {
+    label: "AI",
+    items: [
+      { to: "/ai-assistant", icon: Bot, label: "AI Assistant" },
+    ],
+  },
+  {
     label: "Overview",
     items: [
-      { to: "/", icon: LayoutDashboard, label: "Dashboard" },
+      { to: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
       { to: "/tickets", icon: Ticket, label: "Service Tickets" },
       { to: "/appointments", icon: Calendar, label: "Appointments" },
       { to: "/preventive-maintenance", icon: CalendarClock, label: "PM Calendar" },
