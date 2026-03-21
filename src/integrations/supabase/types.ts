@@ -1808,6 +1808,53 @@ export type Database = {
           },
         ]
       }
+      ticket_milestones: {
+        Row: {
+          completed_date: string | null
+          created_at: string
+          description: string | null
+          id: string
+          milestone_order: number
+          status: string
+          target_date: string | null
+          ticket_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          completed_date?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          milestone_order?: number
+          status?: string
+          target_date?: string | null
+          ticket_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          completed_date?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          milestone_order?: number
+          status?: string
+          target_date?: string | null
+          ticket_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_milestones_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ticket_notes: {
         Row: {
           content: string
