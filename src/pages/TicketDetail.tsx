@@ -592,6 +592,9 @@ export default function TicketDetail() {
         )}
       </div>
 
+      {/* Milestones */}
+      <TicketMilestones ticketId={id!} ticketData={ticket} />
+
       {/* AI Analysis Agents */}
       <div id="ai-analysis-section">
         <TicketAIAnalysis ticketId={id!} />
