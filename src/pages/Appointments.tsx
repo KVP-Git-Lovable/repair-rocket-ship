@@ -511,15 +511,14 @@ export default function Appointments() {
                           onDragOver={handleDragOver} onDrop={(e) => handleDrop(e, day, slot)}>
                           {slotApts.map((apt: any) => (
                             <div key={apt.id} draggable onDragStart={(e) => handleDragStart(e, apt)} onClick={() => openDetail(apt)}
-                              className="rounded bg-accent/60 border border-accent p-1.5 hover:bg-accent transition-colors cursor-pointer">
-                              <div className="text-[11px] font-medium text-foreground truncate">{apt.title}</div>
-                              <div className="text-[10px] text-muted-foreground flex items-center gap-1 mt-0.5">
-                                <User size={9} /> {apt.dispatcher_name || "—"}
-                              </div>
-                              <div className="mt-1 flex items-center gap-1 flex-wrap">
-                                <span className={`status-badge text-[9px] ${typeColors[apt.type] || "status-open"}`}>{apt.type}</span>
-                                <span className={`status-badge text-[9px] ${statusBadgeClass[apt.status] || "status-open"}`}>{apt.status}</span>
-                              </div>
+                              className={cn("rounded px-1.5 py-1 cursor-pointer overflow-hidden border-l-2 transition-colors hover:brightness-95",
+                                apt.type === "Service Ticket" ? "bg-primary/10 border-l-primary" :
+                                apt.type === "Repair" ? "bg-destructive/10 border-l-destructive" :
+                                apt.type === "Inspection" ? "bg-warning/10 border-l-warning" :
+                                "bg-accent/60 border-l-accent-foreground/30"
+                              )}>
+                              <div className="text-[11px] font-medium text-foreground truncate leading-tight">{apt.customer_name || apt.title}</div>
+                              <div className="text-[10px] text-muted-foreground truncate leading-tight">{apt.dispatcher_name || "Unassigned"}</div>
                             </div>
                           ))}
                         </div>
