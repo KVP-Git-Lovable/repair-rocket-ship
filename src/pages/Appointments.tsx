@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback } from "react";
 import { format, addDays, startOfWeek, isSameDay, isToday, parseISO } from "date-fns";
-import { Calendar as CalendarIcon, Plus, Clock, MapPin, User, ChevronLeft, ChevronRight, List, LayoutGrid, Ticket, Pencil, Trash2, X, Filter } from "lucide-react";
+import { Calendar as CalendarIcon, Plus, Clock, MapPin, User, ChevronLeft, ChevronRight, List, LayoutGrid, Ticket, Pencil, Trash2, X, Filter, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -584,16 +584,52 @@ export default function Appointments() {
               </div>
               <h3 className="text-lg font-semibold text-foreground">{detailApt.title}</h3>
               <div className="space-y-2 text-sm">
-                <div className="flex items-center gap-2 text-muted-foreground"><User size={14} /> <span className="text-foreground">{detailApt.customer_name}</span></div>
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <User size={14} />
+                  {(() => {
+                    const cust = customers.find((c: any) => c.name === detailApt.customer_name);
+                    return cust ? (
+                      <a href={`/customers`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
+                        {detailApt.customer_name} <ExternalLink size={11} />
+                      </a>
+                    ) : <span className="text-foreground">{detailApt.customer_name}</span>;
+                  })()}
+                </div>
+                {(() => {
+                  const cust = customers.find((c: any) => c.name === detailApt.customer_name);
+                  return cust?.contact_person ? (
+                    <div className="flex items-center gap-2 text-muted-foreground"><User size={14} /> <span className="text-foreground">Contact: {cust.contact_person}</span></div>
+                  ) : null;
+                })()}
                 <div className="flex items-center gap-2 text-muted-foreground"><CalendarIcon size={14} /> <span className="text-foreground">{detailApt.appointment_date}</span></div>
                 <div className="flex items-center gap-2 text-muted-foreground"><Clock size={14} /> <span className="text-foreground">{detailApt.appointment_time} · {detailApt.duration}</span></div>
-                {detailApt.dispatcher_name && <div className="flex items-center gap-2 text-muted-foreground"><User size={14} /> <span className="text-foreground">Engineer: {detailApt.dispatcher_name}</span></div>}
-                {detailApt.location && <div className="flex items-center gap-2 text-muted-foreground"><MapPin size={14} /> <span className="text-foreground">{detailApt.location}</span></div>}
+                {detailApt.dispatcher_name && (() => {
+                  const disp = dispatchers.find((d: any) => d.name === detailApt.dispatcher_name);
+                  return (
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <User size={14} />
+                      <span className="text-foreground">Engineer: </span>
+                      {disp ? (
+                        <a href={`/dispatchers/${disp.id}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
+                          {detailApt.dispatcher_name} <ExternalLink size={11} />
+                        </a>
+                      ) : <span className="text-foreground">{detailApt.dispatcher_name}</span>}
+                    </div>
+                  );
+                })()}
+                {detailApt.location && (
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <MapPin size={14} />
+                    <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(detailApt.location)}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
+                      {detailApt.location} <ExternalLink size={11} />
+                    </a>
+                  </div>
+                )}
                 {detailApt.notes && <div className="text-muted-foreground text-xs mt-2 bg-muted/50 p-3 rounded">{detailApt.notes}</div>}
                 {detailApt.ticket_number && (
-                  <button onClick={() => { setDetailApt(null); navigate(`/tickets/${detailApt.ticket_id}`); }} className="flex items-center gap-1 text-primary hover:underline text-sm">
-                    <Ticket size={13} /> {detailApt.ticket_number}
-                  </button>
+                  <a href={`/tickets/${detailApt.ticket_id}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary hover:underline text-sm">
+                    <Ticket size={13} /> {detailApt.ticket_number} <ExternalLink size={11} />
+                  </a>
                 )}
               </div>
               <div className="flex items-center gap-2 pt-2">
