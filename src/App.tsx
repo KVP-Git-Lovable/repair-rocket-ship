@@ -35,6 +35,7 @@ import ProductMaster from "./pages/ProductMaster";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
+import AIAssistant from "./pages/AIAssistant";
 
 const queryClient = new QueryClient();
 
@@ -56,6 +57,7 @@ function ProtectedRoutes() {
   return (
     <Routes>
       <Route element={<AppLayout />}>
+        <Route path="/ai-assistant" element={<AIAssistant />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/tickets" element={<Tickets />} />
         <Route path="/tickets/:id" element={<TicketDetail />} />
