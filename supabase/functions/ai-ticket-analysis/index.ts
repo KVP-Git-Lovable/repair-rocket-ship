@@ -167,8 +167,6 @@ Keep it brief and actionable.`;
       return new Response(JSON.stringify({ summary, stats: { totalTickets: (customerTickets || []).length, openTickets: openTickets.length, assets: (assets || []).length, escalations: (escalations || []).length } }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
-    }
-
     } else if (type === "generate-milestones") {
       const { data: ticket } = await supabase.from("tickets").select("*").eq("id", ticketId).single();
       if (!ticket) throw new Error("Ticket not found");
