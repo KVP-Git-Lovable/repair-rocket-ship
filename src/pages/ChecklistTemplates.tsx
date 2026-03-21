@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Edit, Trash2, GripVertical, ClipboardCheck, ChevronDown, ChevronRight } from "lucide-react";
+import { Plus, Edit, Trash2, ClipboardCheck, ChevronDown, ChevronRight, Sparkles, RefreshCw, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -14,8 +14,6 @@ import { toast } from "sonner";
 const assetCategories = ["General", "HVAC", "Power", "Safety", "Elevator", "Plumbing", "Electrical", "Fire System"];
 const serviceTypes = ["Preventive Maintenance", "Breakdown Repair", "Installation", "Inspection", "Commissioning", "Annual Overhaul"];
 
-// Product/category lookups will be fetched from DB
-
 export default function ChecklistTemplates() {
   const queryClient = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
@@ -23,6 +21,8 @@ export default function ChecklistTemplates() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [form, setForm] = useState({ name: "", asset_category: "General", service_type: "Preventive Maintenance", description: "", product_id: "", product_category_id: "" });
   const [items, setItems] = useState<{ title: string; description: string; is_required: boolean }[]>([]);
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [aiProposed, setAiProposed] = useState<{ title: string; description: string; is_required: boolean }[] | null>(null);
 
   const { data: products = [] } = useQuery({
     queryKey: ["products"],
@@ -54,14 +54,12 @@ export default function ChecklistTemplates() {
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (editingTemplate) {
-        // Update template
         const { error } = await supabase.from("checklist_templates").update({
           name: form.name, asset_category: form.asset_category, service_type: form.service_type, description: form.description || null,
           product_id: form.product_id || null, product_category_id: form.product_category_id || null,
           updated_at: new Date().toISOString(),
         }).eq("id", editingTemplate.id);
         if (error) throw error;
-        // Delete old items and re-insert
         await supabase.from("checklist_template_items").delete().eq("template_id", editingTemplate.id);
         if (items.length > 0) {
           const { error: itemErr } = await supabase.from("checklist_template_items").insert(
@@ -70,7 +68,6 @@ export default function ChecklistTemplates() {
           if (itemErr) throw itemErr;
         }
       } else {
-        // Create template
         const { data: tmpl, error } = await supabase.from("checklist_templates").insert({
           name: form.name, asset_category: form.asset_category, service_type: form.service_type, description: form.description || null,
           product_id: form.product_id || null, product_category_id: form.product_category_id || null,
@@ -108,6 +105,7 @@ export default function ChecklistTemplates() {
     setEditingTemplate(null);
     setForm({ name: "", asset_category: "General", service_type: "Preventive Maintenance", description: "", product_id: "", product_category_id: "" });
     setItems([]);
+    setAiProposed(null);
   };
 
   const openEdit = (tmpl: any) => {
@@ -124,6 +122,67 @@ export default function ChecklistTemplates() {
     const updated = [...items];
     (updated[idx] as any)[field] = value;
     setItems(updated);
+  };
+
+  // AI Generate checklist items
+  const generateWithAI = async () => {
+    if (!form.name && !form.asset_category) {
+      toast.error("Please fill in at least the template name or asset category first");
+      return;
+    }
+    setAiGenerating(true);
+    try {
+      const productName = form.product_id ? products.find((p: any) => p.id === form.product_id)?.name : "";
+      const categoryName = form.product_category_id ? productCategories.find((c: any) => c.id === form.product_category_id)?.name : "";
+      
+      const { data, error } = await supabase.functions.invoke("generate-checklist-items", {
+        body: {
+          templateName: form.name,
+          assetCategory: form.asset_category,
+          serviceType: form.service_type,
+          productName,
+          productCategory: categoryName,
+          description: form.description,
+        },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setAiProposed(data.items || []);
+      toast.success(`AI proposed ${(data.items || []).length} checklist items — review and approve below`);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to generate checklist");
+    } finally {
+      setAiGenerating(false);
+    }
+  };
+
+  const approveAllProposed = () => {
+    if (aiProposed) {
+      setItems([...items, ...aiProposed]);
+      setAiProposed(null);
+      toast.success("All AI-proposed items added to checklist");
+    }
+  };
+
+  const approveProposedItem = (idx: number) => {
+    if (aiProposed) {
+      setItems([...items, aiProposed[idx]]);
+      setAiProposed(aiProposed.filter((_, i) => i !== idx));
+    }
+  };
+
+  const removeProposedItem = (idx: number) => {
+    if (aiProposed) {
+      setAiProposed(aiProposed.filter((_, i) => i !== idx));
+    }
+  };
+
+  const updateProposedItem = (idx: number, field: string, value: any) => {
+    if (aiProposed) {
+      const updated = [...aiProposed];
+      (updated[idx] as any)[field] = value;
+      setAiProposed(updated);
+    }
   };
 
   return (
@@ -228,17 +287,71 @@ export default function ChecklistTemplates() {
               </div>
             </div>
             <div>
-              <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} placeholder="Optional description..." />
+              <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} placeholder="Optional description — AI will use this to propose relevant items..." />
             </div>
 
-            {/* Items */}
+            {/* AI Generate Button */}
+            <div className="border border-dashed rounded-lg p-4 bg-muted/30">
+              <div className="flex items-center justify-between mb-2">
+                <div>
+                  <p className="text-sm font-medium text-foreground flex items-center gap-1.5"><Sparkles size={14} className="text-primary" /> AI Checklist Generator</p>
+                  <p className="text-xs text-muted-foreground">Generate checklist items based on template details above</p>
+                </div>
+                <Button variant="outline" size="sm" onClick={generateWithAI} disabled={aiGenerating} className="gap-1.5">
+                  {aiGenerating ? <RefreshCw size={14} className="animate-spin" /> : <Sparkles size={14} />}
+                  {aiGenerating ? "Generating..." : "Generate with AI"}
+                </Button>
+              </div>
+
+              {/* AI Proposed Items - Review */}
+              {aiProposed && aiProposed.length > 0 && (
+                <div className="mt-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-medium text-foreground">AI Proposed Items ({aiProposed.length})</p>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" onClick={() => setAiProposed(null)} className="h-6 text-xs gap-1">
+                        <X size={12} /> Dismiss All
+                      </Button>
+                      <Button size="sm" onClick={approveAllProposed} className="h-6 text-xs gap-1">
+                        <Check size={12} /> Approve All
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="space-y-2 max-h-60 overflow-y-auto">
+                    {aiProposed.map((item, i) => (
+                      <div key={i} className="flex items-start gap-2 p-2.5 border rounded bg-background">
+                        <span className="text-xs text-muted-foreground font-mono mt-1.5 w-4 shrink-0">{i + 1}</span>
+                        <div className="flex-1 space-y-1.5">
+                          <Input value={item.title} onChange={(e) => updateProposedItem(i, "title", e.target.value)} className="h-7 text-sm" />
+                          <Input value={item.description} onChange={(e) => updateProposedItem(i, "description", e.target.value)} className="h-7 text-xs" placeholder="Description" />
+                          <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <Checkbox checked={item.is_required} onCheckedChange={(v) => updateProposedItem(i, "is_required", v)} />
+                            Required
+                          </label>
+                        </div>
+                        <div className="flex flex-col gap-1 shrink-0">
+                          <Button variant="ghost" size="icon" className="h-6 w-6 text-green-600 hover:text-green-700" onClick={() => approveProposedItem(i)} title="Approve">
+                            <Check size={12} />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => removeProposedItem(i)} title="Remove">
+                            <X size={12} />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Approved Items */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <Label className="text-xs font-semibold">Checklist Items</Label>
+                <Label className="text-xs font-semibold">Checklist Items ({items.length})</Label>
                 <Button variant="outline" size="sm" onClick={addItem} className="gap-1 h-7 text-xs"><Plus size={12} /> Add Item</Button>
               </div>
               {items.length === 0 ? (
-                <p className="text-xs text-muted-foreground text-center py-4 border rounded-lg border-dashed">No items yet. Add checklist items above.</p>
+                <p className="text-xs text-muted-foreground text-center py-4 border rounded-lg border-dashed">No items yet. Use AI to generate or add manually.</p>
               ) : (
                 <div className="space-y-2">
                   {items.map((item, i) => (
