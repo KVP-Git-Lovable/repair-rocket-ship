@@ -40,6 +40,8 @@ export default function Tickets() {
   const [filterCustomer, setFilterCustomer] = useState<string>("all");
   const [filterAsset, setFilterAsset] = useState<string>("all");
   const [filterTime, setFilterTime] = useState<string>("all");
+  const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [filterRegion, setFilterRegion] = useState<string>("all");
   const [customDateRange, setCustomDateRange] = useState<{ from: Date | undefined; to: Date | undefined }>({ from: undefined, to: undefined });
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
