@@ -93,7 +93,7 @@ function ProtectedRoutes() {
 function AuthRoute() {
   const { session, loading } = useAuth();
   if (loading) return null;
-  if (session) return <Navigate to="/" replace />;
+  if (session) return <Navigate to="/dashboard" replace />;
   return <Auth />;
 }
 
