@@ -1,6 +1,6 @@
-import { useState, useRef, useMemo } from "react";
+import { useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Edit, Save, Trash2, Upload, FileText, X, Paperclip, Calendar, Clock, User, Timer } from "lucide-react";
+import { ArrowLeft, Edit, Save, Trash2, Upload, FileText, X, Paperclip, Timer, ExternalLink, MapPin, Brain, Users, Plus, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,6 +21,19 @@ import TicketCustomerSummary from "@/components/ticket/TicketCustomerSummary";
 const priorityClass: Record<string, string> = { Critical: "status-critical", High: "status-critical", Medium: "status-progress", Low: "status-open" };
 const statusClass: Record<string, string> = { Open: "status-open", "In Progress": "status-progress", Escalated: "status-critical", Resolved: "status-resolved" };
 
+// Clickable link component
+function ClickableField({ label, value, href }: { label: string; value: string | null; href?: string }) {
+  if (!value || value === "—") return <p className="text-sm text-foreground">—</p>;
+  if (href) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-primary hover:underline inline-flex items-center gap-1">
+        {value} <ExternalLink size={12} />
+      </a>
+    );
+  }
+  return <p className="text-sm font-medium text-foreground">{value}</p>;
+}
+
 export default function TicketDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -29,6 +42,15 @@ export default function TicketDetail() {
   const [editing, setEditing] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [editData, setEditData] = useState<any>(null);
+
+  // Resolution notes state
+  const [noteText, setNoteText] = useState("");
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [editNoteText, setEditNoteText] = useState("");
+
+  // AI refs for top buttons
+  const aiAnalysisRef = useRef<{ generate: () => void }>(null);
+  const aiCustomerRef = useRef<{ generate: () => void }>(null);
 
   const { data: ticket, isLoading } = useQuery({
     queryKey: ["ticket", id],
@@ -52,7 +74,7 @@ export default function TicketDetail() {
   const { data: customers = [] } = useQuery({
     queryKey: ["customers"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("customers").select("id, name, phone").order("name");
+      const { data, error } = await supabase.from("customers").select("id, name, phone, contact_person").order("name");
       if (error) throw error;
       return data;
     },
@@ -66,6 +88,56 @@ export default function TicketDetail() {
       return data;
     },
     enabled: !!id,
+  });
+
+  // Ticket notes
+  const { data: ticketNotes = [], refetch: refetchNotes } = useQuery({
+    queryKey: ["ticket-notes", id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("ticket_notes").select("*").eq("ticket_id", id!).order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!id,
+  });
+
+  const addNote = useMutation({
+    mutationFn: async (content: string) => {
+      const { error } = await supabase.from("ticket_notes").insert({ ticket_id: id!, content });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      refetchNotes();
+      setNoteText("");
+      toast.success("Note added");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const updateNote = useMutation({
+    mutationFn: async ({ noteId, content }: { noteId: string; content: string }) => {
+      const { error } = await supabase.from("ticket_notes").update({ content, updated_at: new Date().toISOString() }).eq("id", noteId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      refetchNotes();
+      setEditingNoteId(null);
+      setEditNoteText("");
+      toast.success("Note updated");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const deleteNote = useMutation({
+    mutationFn: async (noteId: string) => {
+      const { error } = await supabase.from("ticket_notes").delete().eq("id", noteId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      refetchNotes();
+      toast.success("Note deleted");
+    },
+    onError: (e) => toast.error(e.message),
   });
 
   const updateTicket = useMutation({
@@ -119,7 +191,6 @@ export default function TicketDetail() {
 
   const deleteAttachment = useMutation({
     mutationFn: async (attachment: any) => {
-      // Extract path from URL
       const url = new URL(attachment.file_url);
       const pathParts = url.pathname.split("/ticket-attachments/");
       if (pathParts[1]) {
@@ -174,6 +245,23 @@ export default function TicketDetail() {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
+  // Resolve links for clickable fields
+  const getCustomerLink = () => {
+    const c = customers.find((c: any) => c.name === ticket?.customer_name);
+    return c ? `/customers` : undefined;
+  };
+
+  const getDispatcherLink = (name: string | null) => {
+    if (!name || name === "Unassigned") return undefined;
+    const d = dispatchers.find((d: any) => d.name === name);
+    return d ? `/engineers/${d.id}` : `/coordinators`;
+  };
+
+  const getGoogleMapsLink = (address: string | null) => {
+    if (!address) return undefined;
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+  };
+
   if (isLoading) {
     return <div className="bg-card rounded-lg border p-12 text-center text-sm text-muted-foreground">Loading ticket...</div>;
   }
@@ -183,15 +271,23 @@ export default function TicketDetail() {
   }
 
   const data = editing ? editData : ticket;
+  const customerContact = customers.find((c: any) => c.name === ticket.customer_name);
 
   return (
     <div>
       {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
+      <div className="flex items-center gap-3 mb-4">
         <button onClick={() => navigate("/tickets")} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
           <ArrowLeft size={16} /> Back
         </button>
         <div className="flex-1" />
+        {/* Top AI Buttons */}
+        <Button variant="outline" size="sm" className="gap-1.5" onClick={() => document.getElementById('ai-analysis-section')?.scrollIntoView({ behavior: 'smooth' })}>
+          <Brain size={14} /> AI Analysis
+        </Button>
+        <Button variant="outline" size="sm" className="gap-1.5" onClick={() => document.getElementById('ai-customer-section')?.scrollIntoView({ behavior: 'smooth' })}>
+          <Users size={14} /> Customer 360°
+        </Button>
         {!editing ? (
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={startEdit} className="gap-1.5">
@@ -280,8 +376,13 @@ export default function TicketDetail() {
                 </SelectContent>
               </Select>
             ) : (
-              <p className="text-sm font-medium text-foreground">{ticket.customer_name}</p>
+              <ClickableField label="Customer" value={ticket.customer_name} href={getCustomerLink()} />
             )}
+          </div>
+
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">Contact Person</Label>
+            <p className="text-sm text-foreground">{customerContact?.contact_person || "—"}</p>
           </div>
 
           <div className="space-y-1">
@@ -289,7 +390,7 @@ export default function TicketDetail() {
             {editing ? (
               <Input value={editData.contact_phone || ""} onChange={(e) => setEditData({ ...editData, contact_phone: e.target.value })} />
             ) : (
-              <p className="text-sm text-foreground">{ticket.contact_phone || "—"}</p>
+              <p className="text-sm text-foreground">{ticket.contact_phone || customerContact?.phone || "—"}</p>
             )}
           </div>
 
@@ -298,7 +399,7 @@ export default function TicketDetail() {
             {editing ? (
               <Input value={editData.asset_name || ""} onChange={(e) => setEditData({ ...editData, asset_name: e.target.value })} />
             ) : (
-              <p className="text-sm text-foreground">{ticket.asset_name || "—"}</p>
+              <p className="text-sm font-medium text-foreground">{ticket.asset_name || "—"}</p>
             )}
           </div>
 
@@ -307,7 +408,13 @@ export default function TicketDetail() {
             {editing ? (
               <Input value={editData.location_address || ""} onChange={(e) => setEditData({ ...editData, location_address: e.target.value })} />
             ) : (
-              <p className="text-sm text-foreground">{ticket.location_address || "—"}</p>
+              ticket.location_address ? (
+                <a href={getGoogleMapsLink(ticket.location_address)} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-primary hover:underline inline-flex items-center gap-1">
+                  <MapPin size={12} /> {ticket.location_address} <ExternalLink size={12} />
+                </a>
+              ) : (
+                <p className="text-sm text-foreground">—</p>
+              )
             )}
           </div>
         </div>
@@ -381,7 +488,7 @@ export default function TicketDetail() {
                 </SelectContent>
               </Select>
             ) : (
-              <p className="text-sm text-foreground">{ticket.dispatcher_name || "Unassigned"}</p>
+              <ClickableField label="Dispatcher" value={ticket.dispatcher_name || "Unassigned"} href={getDispatcherLink(ticket.dispatcher_name)} />
             )}
           </div>
 
@@ -396,7 +503,7 @@ export default function TicketDetail() {
                 </SelectContent>
               </Select>
             ) : (
-              <p className="text-sm text-foreground">{(ticket as any).engineer_name || "Unassigned"}</p>
+              <ClickableField label="Engineer" value={(ticket as any).engineer_name || "Unassigned"} href={getDispatcherLink((ticket as any).engineer_name)} />
             )}
           </div>
 
@@ -411,19 +518,86 @@ export default function TicketDetail() {
         </div>
       </div>
 
-      {/* Resolution notes */}
+      {/* Resolution Notes - Multiple notes with timestamps */}
       <div className="bg-card rounded-lg border p-5 mb-4">
         <h2 className="font-semibold text-sm text-foreground border-b pb-2 mb-3">Resolution Notes</h2>
-        {editing ? (
-          <Textarea value={editData.resolution_notes || ""} onChange={(e) => setEditData({ ...editData, resolution_notes: e.target.value })} placeholder="Notes on resolution, root cause, actions taken..." rows={3} />
+        
+        {/* Add new note */}
+        <div className="flex gap-2 mb-4">
+          <Textarea
+            value={noteText}
+            onChange={(e) => setNoteText(e.target.value)}
+            placeholder="Add a resolution note..."
+            rows={2}
+            className="flex-1"
+          />
+          <Button
+            size="sm"
+            onClick={() => noteText.trim() && addNote.mutate(noteText.trim())}
+            disabled={!noteText.trim() || addNote.isPending}
+            className="self-end gap-1"
+          >
+            <Plus size={14} /> Add
+          </Button>
+        </div>
+
+        {/* Notes list */}
+        {ticketNotes.length === 0 ? (
+          <p className="text-sm text-muted-foreground text-center py-4">No resolution notes yet.</p>
         ) : (
-          <p className="text-sm text-muted-foreground">{ticket.resolution_notes || "No resolution notes yet."}</p>
+          <div className="space-y-3">
+            {ticketNotes.map((note: any) => (
+              <div key={note.id} className="p-3 bg-muted/50 rounded-lg group">
+                {editingNoteId === note.id ? (
+                  <div className="space-y-2">
+                    <Textarea value={editNoteText} onChange={(e) => setEditNoteText(e.target.value)} rows={2} />
+                    <div className="flex gap-2">
+                      <Button size="sm" onClick={() => updateNote.mutate({ noteId: note.id, content: editNoteText })} disabled={updateNote.isPending}>Save</Button>
+                      <Button size="sm" variant="outline" onClick={() => setEditingNoteId(null)}>Cancel</Button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <p className="text-sm text-foreground whitespace-pre-wrap">{note.content}</p>
+                    <div className="flex items-center justify-between mt-2">
+                      <div className="text-xs text-muted-foreground">
+                        {format(new Date(note.created_at), "MMM d, yyyy h:mm a")}
+                        {note.updated_at !== note.created_at && (
+                          <span className="ml-2 italic">(edited {format(new Date(note.updated_at), "MMM d, h:mm a")})</span>
+                        )}
+                      </div>
+                      <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => { setEditingNoteId(note.id); setEditNoteText(note.content); }}>
+                          <Pencil size={12} />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => deleteNote.mutate(note.id)}>
+                          <X size={12} className="text-destructive" />
+                        </Button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Legacy resolution notes (read-only) */}
+        {ticket.resolution_notes && (
+          <div className="mt-3 pt-3 border-t">
+            <p className="text-xs text-muted-foreground mb-1">Legacy Note</p>
+            <p className="text-sm text-foreground">{ticket.resolution_notes}</p>
+          </div>
         )}
       </div>
 
       {/* AI Analysis Agents */}
-      <TicketAIAnalysis ticketId={id!} />
-      <TicketCustomerSummary ticketId={id!} customerName={ticket.customer_name} />
+      <div id="ai-analysis-section">
+        <TicketAIAnalysis ticketId={id!} />
+      </div>
+      <div id="ai-customer-section">
+        <TicketCustomerSummary ticketId={id!} customerName={ticket.customer_name} />
+      </div>
 
       {/* Appointments */}
       <TicketAppointments ticketId={id!} ticketNumber={ticket.ticket_number} customerName={ticket.customer_name} locationAddress={ticket.location_address} dispatcherName={ticket.dispatcher_name} />
@@ -489,4 +663,3 @@ export default function TicketDetail() {
     </div>
   );
 }
-
