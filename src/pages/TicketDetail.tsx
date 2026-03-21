@@ -421,6 +421,10 @@ export default function TicketDetail() {
         )}
       </div>
 
+      {/* AI Analysis Agents */}
+      <TicketAIAnalysis ticketId={id!} />
+      <TicketCustomerSummary ticketId={id!} customerName={ticket.customer_name} />
+
       {/* Appointments */}
       <TicketAppointments ticketId={id!} ticketNumber={ticket.ticket_number} customerName={ticket.customer_name} locationAddress={ticket.location_address} dispatcherName={ticket.dispatcher_name} />
 
