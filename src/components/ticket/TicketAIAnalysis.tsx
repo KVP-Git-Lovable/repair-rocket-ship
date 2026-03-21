@@ -7,9 +7,10 @@ import ReactMarkdown from "react-markdown";
 
 interface Props {
   ticketId: string;
+  compact?: boolean;
 }
 
-export default function TicketAIAnalysis({ ticketId }: Props) {
+export default function TicketAIAnalysis({ ticketId, compact = false }: Props) {
   const [analysis, setAnalysis] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(true);
@@ -33,6 +34,11 @@ export default function TicketAIAnalysis({ ticketId }: Props) {
     }
   };
 
+  // Get first ~2 lines for collapsed preview
+  const previewText = analysis
+    ? analysis.split("\n").filter(l => l.trim().length > 0).slice(0, 2).join("\n")
+    : "";
+
   return (
     <div className="bg-card rounded-lg border p-5 mb-4">
       <div className="flex items-center justify-between border-b pb-2 mb-3">
@@ -41,8 +47,8 @@ export default function TicketAIAnalysis({ ticketId }: Props) {
         </h2>
         <div className="flex items-center gap-2">
           {analysis && (
-            <button onClick={() => setExpanded(!expanded)} className="text-muted-foreground hover:text-foreground">
-              {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            <button onClick={() => setExpanded(!expanded)} className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-xs">
+              {expanded ? <><ChevronUp size={14} /> Collapse</> : <><ChevronDown size={14} /> Expand</>}
             </button>
           )}
           <Button variant="outline" size="sm" onClick={generate} disabled={loading} className="gap-1.5">
@@ -56,6 +62,12 @@ export default function TicketAIAnalysis({ ticketId }: Props) {
         <p className="text-sm text-muted-foreground text-center py-4">
           Click "Generate Analysis" to get AI-powered insights based on asset history and knowledge base.
         </p>
+      )}
+
+      {analysis && !expanded && (
+        <div className="text-sm text-muted-foreground line-clamp-2 cursor-pointer" onClick={() => setExpanded(true)}>
+          <ReactMarkdown>{previewText}</ReactMarkdown>
+        </div>
       )}
 
       {analysis && expanded && (
