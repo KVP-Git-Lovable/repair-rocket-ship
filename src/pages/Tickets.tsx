@@ -84,6 +84,8 @@ export default function Tickets() {
       const matchDispatcher = filterDispatcher === "all" || t.dispatcher_name === filterDispatcher;
       const matchCustomer = filterCustomer === "all" || t.customer_name === filterCustomer;
       const matchAsset = filterAsset === "all" || t.asset_name === filterAsset;
+      const matchStatus = filterStatus === "all" || t.status === filterStatus;
+      const matchRegion = filterRegion === "all" || (t.location_address && t.location_address.toLowerCase().includes(filterRegion.toLowerCase()));
 
       let matchTime = true;
       if (filterTime !== "all" && t.created_at) {
@@ -100,7 +102,7 @@ export default function Tickets() {
         }
       }
 
-      return matchSearch && matchDispatcher && matchCustomer && matchAsset && matchTime;
+      return matchSearch && matchDispatcher && matchCustomer && matchAsset && matchTime && matchStatus && matchRegion;
     });
   }, [tickets, search, filterDispatcher, filterCustomer, filterAsset, filterTime, customDateRange]);
 
