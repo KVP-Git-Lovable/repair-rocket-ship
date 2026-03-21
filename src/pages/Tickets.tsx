@@ -71,6 +71,7 @@ export default function Tickets() {
   const uniqueDispatchers = useMemo(() => [...new Set(tickets.map((t: any) => t.dispatcher_name).filter(Boolean))], [tickets]);
   const uniqueCustomers = useMemo(() => [...new Set(tickets.map((t: any) => t.customer_name).filter(Boolean))], [tickets]);
   const uniqueAssets = useMemo(() => [...new Set(tickets.map((t: any) => t.asset_name).filter(Boolean))], [tickets]);
+  const uniqueRegions = useMemo(() => [...new Set(tickets.map((t: any) => t.location_address).filter(Boolean))].sort(), [tickets]);
 
   const filtered = useMemo(() => {
     return tickets.filter((t: any) => {
