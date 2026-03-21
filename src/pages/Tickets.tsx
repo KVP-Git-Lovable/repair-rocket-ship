@@ -104,7 +104,7 @@ export default function Tickets() {
 
       return matchSearch && matchDispatcher && matchCustomer && matchAsset && matchTime && matchStatus && matchRegion;
     });
-  }, [tickets, search, filterDispatcher, filterCustomer, filterAsset, filterTime, customDateRange]);
+  }, [tickets, search, filterDispatcher, filterCustomer, filterAsset, filterTime, filterStatus, filterRegion, customDateRange]);
 
   const ticketsByStatus = useMemo(() => {
     const grouped: Record<string, any[]> = {};
