@@ -40,6 +40,8 @@ export default function Tickets() {
   const [filterCustomer, setFilterCustomer] = useState<string>("all");
   const [filterAsset, setFilterAsset] = useState<string>("all");
   const [filterTime, setFilterTime] = useState<string>("all");
+  const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [filterRegion, setFilterRegion] = useState<string>("all");
   const [customDateRange, setCustomDateRange] = useState<{ from: Date | undefined; to: Date | undefined }>({ from: undefined, to: undefined });
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
@@ -69,6 +71,7 @@ export default function Tickets() {
   const uniqueDispatchers = useMemo(() => [...new Set(tickets.map((t: any) => t.dispatcher_name).filter(Boolean))], [tickets]);
   const uniqueCustomers = useMemo(() => [...new Set(tickets.map((t: any) => t.customer_name).filter(Boolean))], [tickets]);
   const uniqueAssets = useMemo(() => [...new Set(tickets.map((t: any) => t.asset_name).filter(Boolean))], [tickets]);
+  const uniqueRegions = useMemo(() => [...new Set(tickets.map((t: any) => t.location_address).filter(Boolean))].sort(), [tickets]);
 
   const filtered = useMemo(() => {
     return tickets.filter((t: any) => {
@@ -81,6 +84,8 @@ export default function Tickets() {
       const matchDispatcher = filterDispatcher === "all" || t.dispatcher_name === filterDispatcher;
       const matchCustomer = filterCustomer === "all" || t.customer_name === filterCustomer;
       const matchAsset = filterAsset === "all" || t.asset_name === filterAsset;
+      const matchStatus = filterStatus === "all" || t.status === filterStatus;
+      const matchRegion = filterRegion === "all" || (t.location_address && t.location_address.toLowerCase().includes(filterRegion.toLowerCase()));
 
       let matchTime = true;
       if (filterTime !== "all" && t.created_at) {
@@ -97,9 +102,9 @@ export default function Tickets() {
         }
       }
 
-      return matchSearch && matchDispatcher && matchCustomer && matchAsset && matchTime;
+      return matchSearch && matchDispatcher && matchCustomer && matchAsset && matchTime && matchStatus && matchRegion;
     });
-  }, [tickets, search, filterDispatcher, filterCustomer, filterAsset, filterTime, customDateRange]);
+  }, [tickets, search, filterDispatcher, filterCustomer, filterAsset, filterTime, filterStatus, filterRegion, customDateRange]);
 
   const ticketsByStatus = useMemo(() => {
     const grouped: Record<string, any[]> = {};
@@ -150,10 +155,10 @@ export default function Tickets() {
         </div>
 
         {/* Filters row */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 relative z-[1000]">
           <Select value={filterDispatcher} onValueChange={setFilterDispatcher}>
             <SelectTrigger className="w-[150px] h-8 text-xs"><SelectValue placeholder="Engineer" /></SelectTrigger>
-            <SelectContent>
+            <SelectContent className="z-[1001]">
               <SelectItem value="all">All Engineers</SelectItem>
               {uniqueDispatchers.map((d: any) => <SelectItem key={d} value={d}>{d}</SelectItem>)}
             </SelectContent>
@@ -161,7 +166,7 @@ export default function Tickets() {
 
           <Select value={filterCustomer} onValueChange={setFilterCustomer}>
             <SelectTrigger className="w-[150px] h-8 text-xs"><SelectValue placeholder="Customer" /></SelectTrigger>
-            <SelectContent>
+            <SelectContent className="z-[1001]">
               <SelectItem value="all">All Customers</SelectItem>
               {uniqueCustomers.map((c: any) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
             </SelectContent>
@@ -169,15 +174,31 @@ export default function Tickets() {
 
           <Select value={filterAsset} onValueChange={setFilterAsset}>
             <SelectTrigger className="w-[150px] h-8 text-xs"><SelectValue placeholder="Asset" /></SelectTrigger>
-            <SelectContent>
+            <SelectContent className="z-[1001]">
               <SelectItem value="all">All Assets</SelectItem>
               {uniqueAssets.map((a: any) => <SelectItem key={a} value={a}>{a}</SelectItem>)}
             </SelectContent>
           </Select>
 
+          <Select value={filterStatus} onValueChange={setFilterStatus}>
+            <SelectTrigger className="w-[130px] h-8 text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
+            <SelectContent className="z-[1001]">
+              <SelectItem value="all">All Statuses</SelectItem>
+              {kanbanStatuses.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+            </SelectContent>
+          </Select>
+
+          <Select value={filterRegion} onValueChange={setFilterRegion}>
+            <SelectTrigger className="w-[150px] h-8 text-xs"><SelectValue placeholder="Region" /></SelectTrigger>
+            <SelectContent className="z-[1001]">
+              <SelectItem value="all">All Regions</SelectItem>
+              {uniqueRegions.map((r: any) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+            </SelectContent>
+          </Select>
+
           <Select value={filterTime} onValueChange={setFilterTime}>
             <SelectTrigger className="w-[130px] h-8 text-xs"><SelectValue placeholder="Time" /></SelectTrigger>
-            <SelectContent>
+            <SelectContent className="z-[1001]">
               {timeFilters.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
             </SelectContent>
           </Select>
@@ -192,7 +213,7 @@ export default function Tickets() {
                     : "Pick dates"}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
+              <PopoverContent className="w-auto p-0 z-[1001]" align="start">
                 <CalendarComponent
                   mode="range"
                   selected={customDateRange}
