@@ -169,6 +169,67 @@ Keep it brief and actionable.`;
       });
     }
 
+    } else if (type === "generate-milestones") {
+      const { data: ticket } = await supabase.from("tickets").select("*").eq("id", ticketId).single();
+      if (!ticket) throw new Error("Ticket not found");
+
+      const { data: existingMilestones } = await supabase.from("ticket_milestones").select("title, status").eq("ticket_id", ticketId);
+
+      const pastTickets = ticket.asset_name
+        ? (await supabase.from("tickets").select("ticket_number, issue, status, resolution_notes").eq("asset_name", ticket.asset_name).neq("id", ticketId).order("created_at", { ascending: false }).limit(10)).data || []
+        : [];
+
+      const prompt = `You are a field service project manager. Break down this service ticket into actionable milestones with realistic target dates.
+
+TICKET:
+- Number: ${ticket.ticket_number}
+- Issue: ${ticket.issue}
+- Description: ${ticket.description || "N/A"}
+- Asset: ${ticket.asset_name || "N/A"}
+- Customer: ${ticket.customer_name}
+- Priority: ${ticket.priority}
+- Status: ${ticket.status}
+- Type: ${ticket.ticket_type}
+- Created: ${ticket.created_at}
+- SLA: ${ticket.sla || "N/A"}
+
+EXISTING MILESTONES: ${(existingMilestones || []).map((m: any) => m.title).join(", ") || "None"}
+
+PAST SIMILAR TICKETS:
+${pastTickets.map((t: any) => `- ${t.ticket_number}: ${t.issue} [${t.status}] ${t.resolution_notes ? `→ ${t.resolution_notes.substring(0, 100)}` : ""}`).join("\n") || "None"}
+
+Generate 4-8 milestones. Use today's date (${new Date().toISOString().split("T")[0]}) as reference for target dates. Consider priority and SLA.
+
+RESPOND ONLY with a valid JSON array:
+[{"title": "...", "description": "...", "target_date": "YYYY-MM-DD"}]
+
+Rules:
+- Title: concise (3-8 words)
+- Description: 1-2 sentences explaining what needs to happen
+- target_date: realistic date based on priority/SLA
+- Order logically: diagnosis → planning → execution → verification → closure
+- Do not duplicate existing milestones`;
+
+      const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: "google/gemini-3-flash-preview", messages: [{ role: "user", content: prompt }] }),
+      });
+
+      if (!response.ok) {
+        if (response.status === 429) return new Response(JSON.stringify({ error: "Rate limited, please try again later." }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        if (response.status === 402) return new Response(JSON.stringify({ error: "Credits exhausted." }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        throw new Error(`AI gateway error: ${response.status}`);
+      }
+
+      const aiData = await response.json();
+      let content = aiData.choices?.[0]?.message?.content || "[]";
+      content = content.replace(/```json\s*/g, "").replace(/```\s*/g, "").trim();
+      const milestones = JSON.parse(content);
+
+      return new Response(JSON.stringify({ milestones }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
     return new Response(JSON.stringify({ error: "Invalid type" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (e) {
     console.error("AI analysis error:", e);
