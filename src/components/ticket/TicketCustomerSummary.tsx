@@ -8,9 +8,10 @@ import ReactMarkdown from "react-markdown";
 interface Props {
   ticketId: string;
   customerName: string;
+  compact?: boolean;
 }
 
-export default function TicketCustomerSummary({ ticketId, customerName }: Props) {
+export default function TicketCustomerSummary({ ticketId, customerName, compact = false }: Props) {
   const [summary, setSummary] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(true);
@@ -34,6 +35,10 @@ export default function TicketCustomerSummary({ ticketId, customerName }: Props)
     }
   };
 
+  const previewText = summary
+    ? summary.split("\n").filter(l => l.trim().length > 0).slice(0, 2).join("\n")
+    : "";
+
   return (
     <div className="bg-card rounded-lg border p-5 mb-4">
       <div className="flex items-center justify-between border-b pb-2 mb-3">
@@ -42,8 +47,8 @@ export default function TicketCustomerSummary({ ticketId, customerName }: Props)
         </h2>
         <div className="flex items-center gap-2">
           {summary && (
-            <button onClick={() => setExpanded(!expanded)} className="text-muted-foreground hover:text-foreground">
-              {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            <button onClick={() => setExpanded(!expanded)} className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-xs">
+              {expanded ? <><ChevronUp size={14} /> Collapse</> : <><ChevronDown size={14} /> Expand</>}
             </button>
           )}
           <Button variant="outline" size="sm" onClick={generate} disabled={loading} className="gap-1.5">
@@ -57,6 +62,12 @@ export default function TicketCustomerSummary({ ticketId, customerName }: Props)
         <p className="text-sm text-muted-foreground text-center py-4">
           Click "Generate Summary" to get a 360° AI briefing on this customer.
         </p>
+      )}
+
+      {summary && !expanded && (
+        <div className="text-sm text-muted-foreground line-clamp-2 cursor-pointer" onClick={() => setExpanded(true)}>
+          <ReactMarkdown>{previewText}</ReactMarkdown>
+        </div>
       )}
 
       {summary && expanded && (
