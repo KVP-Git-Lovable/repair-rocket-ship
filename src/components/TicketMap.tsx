@@ -1,7 +1,8 @@
-import { useEffect } from "react";
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { ExternalLink } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
 
 // Fix default marker icons
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -41,6 +42,7 @@ interface Ticket {
   longitude?: number;
   asset_name?: string;
   sla?: string;
+  created_at?: string;
 }
 
 interface TicketMapProps {
@@ -58,13 +60,12 @@ export default function TicketMap({ tickets }: TicketMapProps) {
     );
   }
 
-  // Center on India by default, or first ticket location
   const center: [number, number] = ticketsWithLocation.length > 0
     ? [Number(ticketsWithLocation[0].latitude), Number(ticketsWithLocation[0].longitude)]
     : [20.5937, 78.9629];
 
   return (
-    <div className="bg-card rounded-lg border overflow-hidden" style={{ height: "500px" }}>
+    <div className="bg-card rounded-lg border overflow-hidden relative z-0" style={{ height: "500px" }}>
       <MapContainer
         center={center}
         zoom={5}
@@ -82,9 +83,18 @@ export default function TicketMap({ tickets }: TicketMapProps) {
             icon={createColoredIcon(priorityColors[ticket.priority] || priorityColors.Medium)}
           >
             <Popup>
-              <div className="min-w-[200px]">
+              <div className="min-w-[220px]">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-mono text-primary font-semibold text-sm">{ticket.ticket_number}</span>
+                  <a
+                    href={`/tickets/${ticket.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-mono text-primary font-semibold text-sm hover:underline flex items-center gap-1"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {ticket.ticket_number}
+                    <ExternalLink size={12} />
+                  </a>
                   <span className={`text-xs px-2 py-0.5 rounded-full ${
                     ticket.priority === "Critical" || ticket.priority === "High" ? "bg-red-100 text-red-700" :
                     ticket.priority === "Medium" ? "bg-yellow-100 text-yellow-700" : "bg-green-100 text-green-700"
@@ -93,7 +103,12 @@ export default function TicketMap({ tickets }: TicketMapProps) {
                 <div className="font-medium text-sm mb-1">{ticket.issue}</div>
                 <div className="text-xs text-gray-600 mb-1">{ticket.customer_name}</div>
                 {ticket.asset_name && <div className="text-xs text-gray-600 mb-1">🔧 {ticket.asset_name}</div>}
-                {ticket.location_address && <div className="text-xs text-gray-500 mb-2">📍 {ticket.location_address}</div>}
+                {ticket.location_address && <div className="text-xs text-gray-500 mb-1">📍 {ticket.location_address}</div>}
+                {ticket.created_at && (
+                  <div className="text-xs text-gray-500 mb-2">
+                    📅 {new Date(ticket.created_at).toLocaleDateString()} · {formatDistanceToNow(new Date(ticket.created_at), { addSuffix: false })} old
+                  </div>
+                )}
                 <div className="flex items-center justify-between text-xs pt-2 border-t border-gray-100">
                   <span className="text-gray-600">{ticket.dispatcher_name}</span>
                   <span className={`font-medium ${ticket.status === "Resolved" ? "text-green-600" : ticket.status === "Escalated" ? "text-red-600" : "text-blue-600"}`}>{ticket.status}</span>
