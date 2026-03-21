@@ -17,6 +17,7 @@ import TicketKnowledgeArticles from "@/components/ticket/TicketKnowledgeArticles
 import TicketChecklist from "@/components/ticket/TicketChecklist";
 import TicketAIAnalysis from "@/components/ticket/TicketAIAnalysis";
 import TicketCustomerSummary from "@/components/ticket/TicketCustomerSummary";
+import TicketMilestones from "@/components/ticket/TicketMilestones";
 
 const priorityClass: Record<string, string> = { Critical: "status-critical", High: "status-critical", Medium: "status-progress", Low: "status-open" };
 const statusClass: Record<string, string> = { Open: "status-open", "In Progress": "status-progress", Escalated: "status-critical", Resolved: "status-resolved" };
