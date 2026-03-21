@@ -3,7 +3,7 @@ import {
   LayoutDashboard, Ticket, Users, Calendar, Package, Wrench,
   ClipboardList, BookOpen, MapPin, FileText, DollarSign, Star,
   CheckCircle, AlertTriangle, Video, Layers, Settings, ChevronLeft,
-  ChevronRight, Briefcase, Shield, Box, LogOut, CalendarClock
+  ChevronRight, Briefcase, Shield, Box, LogOut, CalendarClock, Bot
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
