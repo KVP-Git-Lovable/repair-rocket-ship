@@ -101,7 +101,7 @@ export default function AmcWarranty() {
                 <div className="space-y-2"><Label>Start</Label><Input type="date" value={newContract.start_date} onChange={(e) => setNewContract({ ...newContract, start_date: e.target.value })} /></div>
                 <div className="space-y-2"><Label>End</Label><Input type="date" value={newContract.end_date} onChange={(e) => setNewContract({ ...newContract, end_date: e.target.value })} /></div>
               </div>
-              <div className="space-y-2"><Label>Value (₹)</Label><Input type="number" value={newContract.value} onChange={(e) => setNewContract({ ...newContract, value: parseFloat(e.target.value) || 0 })} /></div>
+              <div className="space-y-2"><Label>Annual Contract Value (₹)</Label><Input type="number" value={newContract.value} onChange={(e) => setNewContract({ ...newContract, value: parseFloat(e.target.value) || 0 })} /></div>
               <Button onClick={() => createContract.mutate()} className="w-full" disabled={!newContract.customer_name || !newContract.start_date || !newContract.end_date || createContract.isPending}>Create Contract</Button>
             </div>
           </DialogContent>
