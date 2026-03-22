@@ -459,8 +459,15 @@ export type Database = {
           contract_id: string
           coverage_notes: string | null
           created_at: string
+          custom_pm_frequency: string | null
+          custom_pm_visits_per_year: number | null
+          custom_sla_resolution_hours: number | null
+          custom_sla_response_hours: number | null
+          customer_asset_id: string | null
           id: string
           model: string | null
+          same_address: boolean
+          same_sla_pm: boolean
           serial_number: string | null
           site_address: string | null
         }
@@ -470,8 +477,15 @@ export type Database = {
           contract_id: string
           coverage_notes?: string | null
           created_at?: string
+          custom_pm_frequency?: string | null
+          custom_pm_visits_per_year?: number | null
+          custom_sla_resolution_hours?: number | null
+          custom_sla_response_hours?: number | null
+          customer_asset_id?: string | null
           id?: string
           model?: string | null
+          same_address?: boolean
+          same_sla_pm?: boolean
           serial_number?: string | null
           site_address?: string | null
         }
@@ -481,8 +495,15 @@ export type Database = {
           contract_id?: string
           coverage_notes?: string | null
           created_at?: string
+          custom_pm_frequency?: string | null
+          custom_pm_visits_per_year?: number | null
+          custom_sla_resolution_hours?: number | null
+          custom_sla_response_hours?: number | null
+          customer_asset_id?: string | null
           id?: string
           model?: string | null
+          same_address?: boolean
+          same_sla_pm?: boolean
           serial_number?: string | null
           site_address?: string | null
         }
@@ -494,10 +515,18 @@ export type Database = {
             referencedRelation: "contracts"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "contract_covered_assets_customer_asset_id_fkey"
+            columns: ["customer_asset_id"]
+            isOneToOne: false
+            referencedRelation: "customer_assets"
+            referencedColumns: ["id"]
+          },
         ]
       }
       contracts: {
         Row: {
+          address: string | null
           asset_name: string | null
           auto_renew: boolean | null
           billing_frequency: string | null
@@ -530,6 +559,7 @@ export type Database = {
           working_hours: string | null
         }
         Insert: {
+          address?: string | null
           asset_name?: string | null
           auto_renew?: boolean | null
           billing_frequency?: string | null
@@ -562,6 +592,7 @@ export type Database = {
           working_hours?: string | null
         }
         Update: {
+          address?: string | null
           asset_name?: string | null
           auto_renew?: boolean | null
           billing_frequency?: string | null

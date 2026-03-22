@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -18,7 +19,7 @@ export default function CreateServiceContract() {
   const { data: customers = [] } = useQuery({
     queryKey: ["customers"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("customers").select("id, name, contact_person, phone").order("name");
+      const { data, error } = await supabase.from("customers").select("id, name, contact_person, phone, address").order("name");
       if (error) throw error;
       return data;
     },
@@ -43,6 +44,7 @@ export default function CreateServiceContract() {
     value: 0,
     billing_frequency: "Quarterly",
     auto_renew: false,
+    address: "",
     // SLA
     sla_response_hours: 4,
     sla_resolution_hours: 24,
@@ -66,9 +68,22 @@ export default function CreateServiceContract() {
     asset_name: "",
   });
 
-  const [coveredAssets, setCoveredAssets] = useState<Array<{
-    asset_name: string; asset_category: string; model: string; serial_number: string; site_address: string; coverage_notes: string;
-  }>>([]);
+  type CoveredAsset = {
+    customer_asset_id: string;
+    asset_name: string;
+    model: string;
+    serial_number: string;
+    site_address: string;
+    coverage_notes: string;
+    same_sla_pm: boolean;
+    same_address: boolean;
+    custom_sla_response_hours: number;
+    custom_sla_resolution_hours: number;
+    custom_pm_frequency: string;
+    custom_pm_visits_per_year: number;
+  };
+
+  const [coveredAssets, setCoveredAssets] = useState<CoveredAsset[]>([]);
 
   const selectedCustomer = useMemo(() => customers.find((c: any) => c.id === form.customer_id), [customers, form.customer_id]);
 
@@ -90,28 +105,36 @@ export default function CreateServiceContract() {
       customer_name: customer?.name || "",
       contact_person: customer?.contact_person || "",
       contact_phone: customer?.phone || "",
+      address: customer?.address || "",
     });
     setCoveredAssets([]);
-  };
-
-  const addAssetRow = () => {
-    setCoveredAssets([...coveredAssets, { asset_name: "", asset_category: "General", model: "", serial_number: "", site_address: "", coverage_notes: "" }]);
   };
 
   const addFromCustomerAsset = (assetId: string) => {
     const asset = customerAssets.find((a: any) => a.id === assetId);
     if (!asset) return;
+    // Prevent duplicate
+    if (coveredAssets.some(a => a.customer_asset_id === assetId)) {
+      toast.error("Asset already added");
+      return;
+    }
     setCoveredAssets([...coveredAssets, {
+      customer_asset_id: asset.id,
       asset_name: asset.asset_name,
-      asset_category: asset.category || "General",
       model: asset.model || "",
       serial_number: asset.serial_number || "",
       site_address: asset.site_address || "",
       coverage_notes: "",
+      same_sla_pm: true,
+      same_address: true,
+      custom_sla_response_hours: form.sla_response_hours,
+      custom_sla_resolution_hours: form.sla_resolution_hours,
+      custom_pm_frequency: form.pm_frequency,
+      custom_pm_visits_per_year: form.pm_visits_per_year,
     }]);
   };
 
-  const updateAssetRow = (index: number, field: string, value: string) => {
+  const updateAssetRow = (index: number, field: string, value: any) => {
     const updated = [...coveredAssets];
     (updated[index] as any)[field] = value;
     setCoveredAssets(updated);
@@ -138,6 +161,7 @@ export default function CreateServiceContract() {
         value: form.value,
         billing_frequency: form.billing_frequency,
         auto_renew: form.auto_renew,
+        address: form.address || null,
         sla_response_hours: form.sla_response_hours,
         sla_resolution_hours: form.sla_resolution_hours,
         working_hours: form.working_hours,
@@ -160,7 +184,21 @@ export default function CreateServiceContract() {
       // Insert covered assets
       if (coveredAssets.length > 0 && contract) {
         const { error: assetError } = await supabase.from("contract_covered_assets").insert(
-          coveredAssets.map(a => ({ ...a, contract_id: contract.id }))
+          coveredAssets.map(a => ({
+            contract_id: contract.id,
+            asset_name: a.asset_name,
+            customer_asset_id: a.customer_asset_id || null,
+            model: a.model || null,
+            serial_number: a.serial_number || null,
+            site_address: a.same_address ? (form.address || a.site_address) : a.site_address,
+            coverage_notes: a.coverage_notes || null,
+            same_sla_pm: a.same_sla_pm,
+            same_address: a.same_address,
+            custom_sla_response_hours: a.same_sla_pm ? null : a.custom_sla_response_hours,
+            custom_sla_resolution_hours: a.same_sla_pm ? null : a.custom_sla_resolution_hours,
+            custom_pm_frequency: a.same_sla_pm ? null : a.custom_pm_frequency,
+            custom_pm_visits_per_year: a.same_sla_pm ? null : a.custom_pm_visits_per_year,
+          }))
         );
         if (assetError) throw assetError;
       }
@@ -230,6 +268,10 @@ export default function CreateServiceContract() {
                 </SelectContent>
               </Select>
             </div>
+            <div className="space-y-2">
+              <Label>Address</Label>
+              <Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Service address" />
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
@@ -242,7 +284,7 @@ export default function CreateServiceContract() {
               <Input type="date" value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <Label>Contract Value (₹)</Label>
+              <Label>Annual Contract Value (₹)</Label>
               <Input type="number" value={form.value} onChange={(e) => setForm({ ...form, value: parseFloat(e.target.value) || 0 })} />
             </div>
             <div className="space-y-2">
@@ -360,43 +402,108 @@ export default function CreateServiceContract() {
             <div className="flex items-center gap-2">
               {customerAssets.length > 0 && (
                 <Select onValueChange={addFromCustomerAsset}>
-                  <SelectTrigger className="h-8 text-xs w-[180px]"><SelectValue placeholder="Add from customer" /></SelectTrigger>
+                  <SelectTrigger className="h-8 text-xs w-[200px]"><SelectValue placeholder="Add asset from master" /></SelectTrigger>
                   <SelectContent>
-                    {customerAssets.map((a: any) => <SelectItem key={a.id} value={a.id}>{a.asset_name}</SelectItem>)}
+                    {customerAssets.map((a: any) => (
+                      <SelectItem key={a.id} value={a.id}>
+                        {a.asset_name} {a.serial_number ? `(${a.serial_number})` : ""}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               )}
-              <Button variant="outline" size="sm" onClick={addAssetRow}>+ Add Row</Button>
             </div>
           </div>
 
           {coveredAssets.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-6">No assets added. Add assets covered under this contract.</p>
+            <p className="text-sm text-muted-foreground text-center py-6">
+              {form.customer_id ? "No assets added. Select assets from the customer's asset master above." : "Select a customer first to add covered assets."}
+            </p>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-4">
               {coveredAssets.map((asset, i) => (
-                <div key={i} className="grid grid-cols-1 sm:grid-cols-6 gap-2 p-3 bg-muted/50 rounded-lg items-end">
-                  <div className="space-y-1">
-                    <Label className="text-xs">Asset Name *</Label>
-                    <Input className="h-8 text-xs" value={asset.asset_name} onChange={(e) => updateAssetRow(i, "asset_name", e.target.value)} />
+                <div key={i} className="p-4 bg-muted/50 rounded-lg space-y-3">
+                  {/* Asset info row */}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex-1">
+                      <div className="font-medium text-sm text-foreground">{asset.asset_name}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {[asset.model && `Model: ${asset.model}`, asset.serial_number && `S/N: ${asset.serial_number}`].filter(Boolean).join(" · ") || "No model/serial info"}
+                      </div>
+                    </div>
+                    <Button variant="ghost" size="sm" className="text-destructive h-7 text-xs" onClick={() => removeAssetRow(i)}>Remove</Button>
                   </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Category</Label>
-                    <Input className="h-8 text-xs" value={asset.asset_category} onChange={(e) => updateAssetRow(i, "asset_category", e.target.value)} />
+
+                  {/* Same Address checkbox */}
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      checked={asset.same_address}
+                      onCheckedChange={(v) => updateAssetRow(i, "same_address", !!v)}
+                    />
+                    <Label className="text-xs text-muted-foreground">Same address as contract</Label>
                   </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Model</Label>
-                    <Input className="h-8 text-xs" value={asset.model} onChange={(e) => updateAssetRow(i, "model", e.target.value)} />
+                  {!asset.same_address && (
+                    <div className="space-y-1">
+                      <Label className="text-xs">Site Address</Label>
+                      <Input className="h-8 text-xs" value={asset.site_address} onChange={(e) => updateAssetRow(i, "site_address", e.target.value)} placeholder="Enter asset-specific address" />
+                    </div>
+                  )}
+
+                  {/* Same SLA & PM checkbox */}
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      checked={asset.same_sla_pm}
+                      onCheckedChange={(v) => updateAssetRow(i, "same_sla_pm", !!v)}
+                    />
+                    <Label className="text-xs text-muted-foreground">Same SLA & PM schedule as contract</Label>
                   </div>
+                  {!asset.same_sla_pm && (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 bg-background rounded-md border">
+                      <div className="space-y-1">
+                        <Label className="text-xs">Response (hrs)</Label>
+                        <Select value={String(asset.custom_sla_response_hours)} onValueChange={(v) => updateAssetRow(i, "custom_sla_response_hours", Number(v))}>
+                          <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {[1, 2, 4, 8, 12, 24, 48].map(h => <SelectItem key={h} value={String(h)}>{h}h</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Resolution (hrs)</Label>
+                        <Select value={String(asset.custom_sla_resolution_hours)} onValueChange={(v) => updateAssetRow(i, "custom_sla_resolution_hours", Number(v))}>
+                          <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {[4, 8, 12, 24, 48, 72, 168].map(h => <SelectItem key={h} value={String(h)}>{h}h</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">PM Frequency</Label>
+                        <Select value={asset.custom_pm_frequency} onValueChange={(v) => {
+                          const visits: Record<string, number> = { Monthly: 12, "Bi-Monthly": 6, Quarterly: 4, "Half-Yearly": 2, Annual: 1 };
+                          const updated = [...coveredAssets];
+                          updated[i].custom_pm_frequency = v;
+                          updated[i].custom_pm_visits_per_year = visits[v] || 4;
+                          setCoveredAssets(updated);
+                        }}>
+                          <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {["Monthly", "Bi-Monthly", "Quarterly", "Half-Yearly", "Annual"].map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">PM Visits/Yr</Label>
+                        <Input className="h-8 text-xs" type="number" value={asset.custom_pm_visits_per_year} onChange={(e) => updateAssetRow(i, "custom_pm_visits_per_year", parseInt(e.target.value) || 0)} />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Coverage notes */}
                   <div className="space-y-1">
-                    <Label className="text-xs">Serial No.</Label>
-                    <Input className="h-8 text-xs" value={asset.serial_number} onChange={(e) => updateAssetRow(i, "serial_number", e.target.value)} />
+                    <Label className="text-xs">Coverage Notes</Label>
+                    <Input className="h-8 text-xs" value={asset.coverage_notes} onChange={(e) => updateAssetRow(i, "coverage_notes", e.target.value)} placeholder="Optional notes about this asset's coverage" />
                   </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Site Address</Label>
-                    <Input className="h-8 text-xs" value={asset.site_address} onChange={(e) => updateAssetRow(i, "site_address", e.target.value)} />
-                  </div>
-                  <Button variant="ghost" size="sm" className="text-destructive h-8" onClick={() => removeAssetRow(i)}>Remove</Button>
                 </div>
               ))}
             </div>
