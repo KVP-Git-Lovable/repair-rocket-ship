@@ -530,6 +530,8 @@ export type Database = {
           asset_name: string | null
           auto_renew: boolean | null
           billing_frequency: string | null
+          consumables_included: boolean | null
+          consumables_list: string | null
           contact_person: string | null
           contact_phone: string | null
           contract_number: string
@@ -550,6 +552,7 @@ export type Database = {
           sla_response_hours: number | null
           spares_coverage_details: string | null
           spares_included: boolean | null
+          spares_max_value: number | null
           start_date: string
           status: string
           terms: string | null
@@ -563,6 +566,8 @@ export type Database = {
           asset_name?: string | null
           auto_renew?: boolean | null
           billing_frequency?: string | null
+          consumables_included?: boolean | null
+          consumables_list?: string | null
           contact_person?: string | null
           contact_phone?: string | null
           contract_number: string
@@ -583,6 +588,7 @@ export type Database = {
           sla_response_hours?: number | null
           spares_coverage_details?: string | null
           spares_included?: boolean | null
+          spares_max_value?: number | null
           start_date: string
           status?: string
           terms?: string | null
@@ -596,6 +602,8 @@ export type Database = {
           asset_name?: string | null
           auto_renew?: boolean | null
           billing_frequency?: string | null
+          consumables_included?: boolean | null
+          consumables_list?: string | null
           contact_person?: string | null
           contact_phone?: string | null
           contract_number?: string
@@ -616,6 +624,7 @@ export type Database = {
           sla_response_hours?: number | null
           spares_coverage_details?: string | null
           spares_included?: boolean | null
+          spares_max_value?: number | null
           start_date?: string
           status?: string
           terms?: string | null
