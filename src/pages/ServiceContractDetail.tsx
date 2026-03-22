@@ -1,18 +1,33 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Edit, Save, Trash2, Shield, Clock, Wrench, CheckCircle2, XCircle, Calendar, DollarSign, FileText, MapPin } from "lucide-react";
+import { ArrowLeft, Edit, Save, Trash2, Shield, Clock, Wrench, CheckCircle2, XCircle, Calendar, DollarSign, FileText, MapPin, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
-const statusBadge: Record<string, string> = { Active: "status-resolved", Expired: "status-critical", "Pending Renewal": "status-progress", Draft: "status-open" };
+const statusBadge: Record<string, string> = { Active: "status-resolved", Expired: "status-critical", "Pending Renewal": "status-progress", Draft: "status-open", Suspended: "status-critical", Cancelled: "status-critical" };
+
+function proposePMDates(startDate: string, endDate: string, frequency: string): string[] {
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+  const months: Record<string, number> = { Monthly: 1, "Bi-Monthly": 2, Quarterly: 3, "Half-Yearly": 6, Annual: 12 };
+  const interval = months[frequency] || 3;
+  const dates: string[] = [];
+  const current = new Date(start);
+  current.setMonth(current.getMonth() + interval);
+  while (current <= end) {
+    dates.push(current.toISOString().split("T")[0]);
+    current.setMonth(current.getMonth() + interval);
+  }
+  return dates;
+}
 
 export default function ServiceContractDetail() {
   const { id } = useParams<{ id: string }>();
@@ -21,6 +36,9 @@ export default function ServiceContractDetail() {
   const [editing, setEditing] = useState(false);
   const [editData, setEditData] = useState<any>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [pmDialogOpen, setPmDialogOpen] = useState(false);
+  const [proposedDates, setProposedDates] = useState<string[]>([]);
+  const [creatingPM, setCreatingPM] = useState(false);
 
   const { data: contract, isLoading } = useQuery({
     queryKey: ["contract", id],
@@ -90,6 +108,51 @@ export default function ServiceContractDetail() {
     updateContract.mutate(updates);
   };
 
+  const setField = (field: string, value: any) => {
+    setEditData((prev: any) => ({ ...prev, [field]: value }));
+  };
+
+  const handleProposePM = () => {
+    if (!contract) return;
+    const dates = proposePMDates(contract.start_date, contract.end_date, contract.pm_frequency || "Quarterly");
+    setProposedDates(dates);
+    setPmDialogOpen(true);
+  };
+
+  const createPMSchedules = async () => {
+    if (!contract || proposedDates.length === 0) return;
+    setCreatingPM(true);
+    try {
+      // Create PM schedules for each covered asset on each proposed date
+      const assets = coveredAssets.length > 0 ? coveredAssets : [{ asset_name: contract.asset_name || "General", site_address: contract.address }];
+      const schedules = proposedDates.flatMap(date =>
+        assets.map((asset: any) => ({
+          contract_id: contract.id,
+          customer_id: contract.customer_id,
+          customer_name: contract.customer_name,
+          asset_id: asset.customer_asset_id || null,
+          asset_name: asset.asset_name,
+          site_address: asset.same_address !== false ? (contract.address || asset.site_address) : asset.site_address,
+          scheduled_date: date,
+          scheduled_time: "09:00",
+          pm_type: contract.pm_frequency || "Quarterly",
+          status: "Scheduled",
+        }))
+      );
+
+      const { error } = await supabase.from("pm_schedules").insert(schedules);
+      if (error) throw error;
+
+      toast.success(`Created ${schedules.length} PM schedules`);
+      setPmDialogOpen(false);
+      queryClient.invalidateQueries({ queryKey: ["pm-schedules"] });
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setCreatingPM(false);
+    }
+  };
+
   if (isLoading) return <div className="bg-card rounded-lg border p-12 text-center text-sm text-muted-foreground">Loading...</div>;
   if (!contract) return <div className="bg-card rounded-lg border p-12 text-center text-sm text-muted-foreground">Contract not found</div>;
 
@@ -111,6 +174,7 @@ export default function ServiceContractDetail() {
         <div className="flex-1" />
         {!editing ? (
           <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={handleProposePM} className="gap-1.5"><Zap size={14} /> Propose PM Dates</Button>
             <Button variant="outline" size="sm" onClick={startEdit} className="gap-1.5"><Edit size={14} /> Edit</Button>
             <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)} className="gap-1.5"><Trash2 size={14} /> Delete</Button>
           </div>
@@ -126,17 +190,58 @@ export default function ServiceContractDetail() {
       <div className="bg-card rounded-lg border p-5 mb-4">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-2">
           <span className="font-mono text-primary font-semibold text-lg">{contract.contract_number}</span>
-          <span className={`status-badge ${statusBadge[data.status] || "status-open"}`}>{data.status}</span>
-          <span className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded-full">{data.contract_type}</span>
-          <span className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded-full">{data.coverage_type || "Comprehensive"}</span>
+          {editing ? (
+            <Select value={data.status} onValueChange={(v) => setField("status", v)}>
+              <SelectTrigger className="h-7 w-[160px] text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {["Active", "Draft", "Pending Renewal", "Suspended", "Cancelled", "Expired"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          ) : (
+            <span className={`status-badge ${statusBadge[data.status] || "status-open"}`}>{data.status}</span>
+          )}
+          {editing ? (
+            <Select value={data.contract_type} onValueChange={(v) => setField("contract_type", v)}>
+              <SelectTrigger className="h-7 w-[160px] text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="AMC">AMC</SelectItem>
+                <SelectItem value="Warranty">Warranty</SelectItem>
+                <SelectItem value="Service Agreement">Service Agreement</SelectItem>
+              </SelectContent>
+            </Select>
+          ) : (
+            <span className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded-full">{data.contract_type}</span>
+          )}
+          {editing ? (
+            <Select value={data.coverage_type || "Comprehensive"} onValueChange={(v) => setField("coverage_type", v)}>
+              <SelectTrigger className="h-7 w-[180px] text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Comprehensive">Comprehensive</SelectItem>
+                <SelectItem value="Non-Comprehensive">Non-Comprehensive</SelectItem>
+                <SelectItem value="Labor-Only">Labor-Only</SelectItem>
+              </SelectContent>
+            </Select>
+          ) : (
+            <span className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded-full">{data.coverage_type || "Comprehensive"}</span>
+          )}
           <span className={`text-xs font-medium sm:ml-auto ${isExpired ? "text-destructive" : isExpiring ? "text-[hsl(var(--warning))]" : "text-[hsl(var(--success))]"}`}>
             {isExpired ? "Expired" : `${daysLeft} days remaining`}
           </span>
         </div>
         <h1 className="text-lg font-semibold text-foreground">{contract.customer_name}</h1>
-        {contract.contact_person && <p className="text-sm text-muted-foreground">{contract.contact_person} · {contract.contact_phone}</p>}
-        {(contract as any).address && (
-          <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1"><MapPin size={12} /> {(contract as any).address}</p>
+        {editing ? (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-2">
+            <div className="space-y-1"><Label className="text-xs">Contact Person</Label><Input className="h-8 text-sm" value={data.contact_person || ""} onChange={(e) => setField("contact_person", e.target.value)} /></div>
+            <div className="space-y-1"><Label className="text-xs">Contact Phone</Label><Input className="h-8 text-sm" value={data.contact_phone || ""} onChange={(e) => setField("contact_phone", e.target.value)} /></div>
+            <div className="space-y-1"><Label className="text-xs">Address</Label><Input className="h-8 text-sm" value={data.address || ""} onChange={(e) => setField("address", e.target.value)} /></div>
+          </div>
+        ) : (
+          <>
+            {contract.contact_person && <p className="text-sm text-muted-foreground">{contract.contact_person} · {contract.contact_phone}</p>}
+            {contract.address && (
+              <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1"><MapPin size={12} /> {contract.address}</p>
+            )}
+          </>
         )}
       </div>
 
@@ -144,20 +249,55 @@ export default function ServiceContractDetail() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
         <div className="stat-card">
           <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1"><Calendar size={12} /> Period</div>
-          <div className="text-sm font-medium text-foreground">{contract.start_date} → {contract.end_date}</div>
+          {editing ? (
+            <div className="space-y-1">
+              <Input type="date" className="h-7 text-xs" value={data.start_date} onChange={(e) => setField("start_date", e.target.value)} />
+              <Input type="date" className="h-7 text-xs" value={data.end_date} onChange={(e) => setField("end_date", e.target.value)} />
+            </div>
+          ) : (
+            <div className="text-sm font-medium text-foreground">{contract.start_date} → {contract.end_date}</div>
+          )}
         </div>
         <div className="stat-card">
           <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1"><DollarSign size={12} /> Annual Value</div>
-          <div className="text-sm font-medium text-foreground">₹{Number(contract.value).toLocaleString()}</div>
-          <div className="text-xs text-muted-foreground">{contract.billing_frequency} billing</div>
+          {editing ? (
+            <Input type="number" className="h-7 text-xs" value={data.value || 0} onChange={(e) => setField("value", parseFloat(e.target.value) || 0)} />
+          ) : (
+            <>
+              <div className="text-sm font-medium text-foreground">₹{Number(contract.value).toLocaleString()}</div>
+              <div className="text-xs text-muted-foreground">{contract.billing_frequency} billing</div>
+            </>
+          )}
+          {editing && (
+            <Select value={data.billing_frequency || "Quarterly"} onValueChange={(v) => setField("billing_frequency", v)}>
+              <SelectTrigger className="h-7 text-xs mt-1"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {["Monthly", "Quarterly", "Half-Yearly", "Annual", "One-Time"].map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          )}
         </div>
         <div className="stat-card">
           <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1"><Clock size={12} /> SLA Response</div>
-          <div className="text-sm font-medium text-foreground">{data.sla_response_hours || 4} hours</div>
+          {editing ? (
+            <Select value={String(data.sla_response_hours || 4)} onValueChange={(v) => setField("sla_response_hours", Number(v))}>
+              <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent>{[1, 2, 4, 8, 12, 24, 48].map(h => <SelectItem key={h} value={String(h)}>{h} hours</SelectItem>)}</SelectContent>
+            </Select>
+          ) : (
+            <div className="text-sm font-medium text-foreground">{data.sla_response_hours || 4} hours</div>
+          )}
         </div>
         <div className="stat-card">
           <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1"><Wrench size={12} /> SLA Resolution</div>
-          <div className="text-sm font-medium text-foreground">{data.sla_resolution_hours || 24} hours</div>
+          {editing ? (
+            <Select value={String(data.sla_resolution_hours || 24)} onValueChange={(v) => setField("sla_resolution_hours", Number(v))}>
+              <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent>{[4, 8, 12, 24, 48, 72, 168].map(h => <SelectItem key={h} value={String(h)}>{h} hours</SelectItem>)}</SelectContent>
+            </Select>
+          ) : (
+            <div className="text-sm font-medium text-foreground">{data.sla_resolution_hours || 24} hours</div>
+          )}
         </div>
       </div>
 
@@ -165,33 +305,116 @@ export default function ServiceContractDetail() {
         {/* SLA & PM Details */}
         <div className="bg-card rounded-lg border p-5 space-y-4">
           <h2 className="font-semibold text-sm text-foreground border-b pb-2">SLA & Preventive Maintenance</h2>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div><Label className="text-xs text-muted-foreground">Working Hours</Label><p className="text-sm">{data.working_hours || "9 AM - 6 PM"}</p></div>
-            <div><Label className="text-xs text-muted-foreground">Working Days</Label><p className="text-sm">{data.working_days || "Mon-Sat"}</p></div>
-            <div><Label className="text-xs text-muted-foreground">PM Frequency</Label><p className="text-sm">{data.pm_frequency || "Quarterly"}</p></div>
-            <div><Label className="text-xs text-muted-foreground">PM Visits / Year</Label><p className="text-sm">{data.pm_visits_per_year || 4}</p></div>
-            <div><Label className="text-xs text-muted-foreground">Max Breakdowns / Year</Label><p className="text-sm">{data.max_breakdowns_per_year || "Unlimited"}</p></div>
-            <div><Label className="text-xs text-muted-foreground">Auto-Renew</Label><p className="text-sm">{data.auto_renew ? "Yes" : "No"}</p></div>
-          </div>
-
-          {data.penalty_clause && (
+          {editing ? (
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1"><Label className="text-xs">Working Hours</Label>
+                <Select value={data.working_hours || "9 AM - 6 PM"} onValueChange={(v) => setField("working_hours", v)}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent><SelectItem value="9 AM - 6 PM">9 AM - 6 PM</SelectItem><SelectItem value="8 AM - 8 PM">8 AM - 8 PM</SelectItem><SelectItem value="24x7">24x7</SelectItem></SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1"><Label className="text-xs">Working Days</Label>
+                <Select value={data.working_days || "Mon-Sat"} onValueChange={(v) => setField("working_days", v)}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent><SelectItem value="Mon-Fri">Mon-Fri</SelectItem><SelectItem value="Mon-Sat">Mon-Sat</SelectItem><SelectItem value="All Days">All Days</SelectItem></SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1"><Label className="text-xs">PM Frequency</Label>
+                <Select value={data.pm_frequency || "Quarterly"} onValueChange={(v) => {
+                  const visits: Record<string, number> = { Monthly: 12, "Bi-Monthly": 6, Quarterly: 4, "Half-Yearly": 2, Annual: 1 };
+                  setEditData((prev: any) => ({ ...prev, pm_frequency: v, pm_visits_per_year: visits[v] || 4 }));
+                }}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>{["Monthly", "Bi-Monthly", "Quarterly", "Half-Yearly", "Annual"].map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1"><Label className="text-xs">PM Visits / Year</Label><Input className="h-8 text-xs" type="number" value={data.pm_visits_per_year || 4} onChange={(e) => setField("pm_visits_per_year", parseInt(e.target.value) || 0)} /></div>
+              <div className="space-y-1"><Label className="text-xs">Max Breakdowns / Year</Label><Input className="h-8 text-xs" type="number" value={data.max_breakdowns_per_year || 0} onChange={(e) => setField("max_breakdowns_per_year", parseInt(e.target.value) || 0)} placeholder="0 = Unlimited" /></div>
+              <div className="flex items-center gap-2 pt-5"><Switch checked={data.auto_renew || false} onCheckedChange={(v) => setField("auto_renew", v)} /><Label className="text-xs">Auto-Renew</Label></div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-4">
+              <div><Label className="text-xs text-muted-foreground">Working Hours</Label><p className="text-sm">{data.working_hours || "9 AM - 6 PM"}</p></div>
+              <div><Label className="text-xs text-muted-foreground">Working Days</Label><p className="text-sm">{data.working_days || "Mon-Sat"}</p></div>
+              <div><Label className="text-xs text-muted-foreground">PM Frequency</Label><p className="text-sm">{data.pm_frequency || "Quarterly"}</p></div>
+              <div><Label className="text-xs text-muted-foreground">PM Visits / Year</Label><p className="text-sm">{data.pm_visits_per_year || 4}</p></div>
+              <div><Label className="text-xs text-muted-foreground">Max Breakdowns / Year</Label><p className="text-sm">{data.max_breakdowns_per_year || "Unlimited"}</p></div>
+              <div><Label className="text-xs text-muted-foreground">Auto-Renew</Label><p className="text-sm">{data.auto_renew ? "Yes" : "No"}</p></div>
+            </div>
+          )}
+          {!editing && data.penalty_clause && (
             <div><Label className="text-xs text-muted-foreground">Penalty Clause</Label><p className="text-sm text-foreground">{data.penalty_clause}</p></div>
+          )}
+          {editing && (
+            <div className="space-y-1"><Label className="text-xs">Penalty Clause</Label><Input className="h-8 text-xs" value={data.penalty_clause || ""} onChange={(e) => setField("penalty_clause", e.target.value)} /></div>
           )}
         </div>
 
         {/* Spares */}
         <div className="bg-card rounded-lg border p-5 space-y-4">
           <h2 className="font-semibold text-sm text-foreground border-b pb-2">Spares Coverage</h2>
-          <div className="flex items-center gap-2 mb-2">
-            {data.spares_included ? (
-              <span className="flex items-center gap-1.5 text-sm text-[hsl(var(--success))] font-medium"><CheckCircle2 size={16} /> Spares Included</span>
-            ) : (
-              <span className="flex items-center gap-1.5 text-sm text-muted-foreground"><XCircle size={16} /> Spares Not Included</span>
-            )}
-          </div>
-          {data.spares_coverage_details && (
-            <p className="text-sm text-muted-foreground bg-muted/50 rounded-lg p-3">{data.spares_coverage_details}</p>
+          {editing ? (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Switch checked={data.spares_included || false} onCheckedChange={(v) => setField("spares_included", v)} />
+                <Label className="text-sm">Spare parts included</Label>
+              </div>
+              {data.spares_included && (
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs">Max Spares Value (₹/Year)</Label>
+                      <Input className="h-8 text-xs" type="number" value={(data as any).spares_max_value || 0} onChange={(e) => setField("spares_max_value", parseFloat(e.target.value) || 0)} />
+                    </div>
+                    <div className="flex items-center gap-2 pt-5">
+                      <Switch checked={(data as any).consumables_included || false} onCheckedChange={(v) => setField("consumables_included", v)} />
+                      <Label className="text-xs">Consumables Included</Label>
+                    </div>
+                  </div>
+                  {(data as any).consumables_included && (
+                    <div className="space-y-1">
+                      <Label className="text-xs">Consumables List</Label>
+                      <Textarea className="text-xs" value={(data as any).consumables_list || ""} onChange={(e) => setField("consumables_list", e.target.value)} placeholder="Filters, belts, lubricants, gaskets..." rows={2} />
+                    </div>
+                  )}
+                  <div className="space-y-1">
+                    <Label className="text-xs">Spares Coverage Details</Label>
+                    <Textarea className="text-xs" value={data.spares_coverage_details || ""} onChange={(e) => setField("spares_coverage_details", e.target.value)} placeholder="Coverage details..." rows={2} />
+                  </div>
+                </>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center gap-2 mb-2">
+                {data.spares_included ? (
+                  <span className="flex items-center gap-1.5 text-sm text-[hsl(var(--success))] font-medium"><CheckCircle2 size={16} /> Spares Included</span>
+                ) : (
+                  <span className="flex items-center gap-1.5 text-sm text-muted-foreground"><XCircle size={16} /> Spares Not Included</span>
+                )}
+              </div>
+              {data.spares_included && (
+                <div className="space-y-2">
+                  {(data as any).spares_max_value > 0 && (
+                    <p className="text-sm"><span className="text-muted-foreground">Max Value:</span> <strong>₹{Number((data as any).spares_max_value).toLocaleString()}/year</strong></p>
+                  )}
+                  <p className="text-sm">
+                    <span className="text-muted-foreground">Consumables:</span>{" "}
+                    {(data as any).consumables_included ? (
+                      <span className="text-[hsl(var(--success))]">Included</span>
+                    ) : (
+                      <span className="text-muted-foreground">Not Included</span>
+                    )}
+                  </p>
+                  {(data as any).consumables_included && (data as any).consumables_list && (
+                    <p className="text-xs text-muted-foreground bg-muted/50 rounded-lg p-2">{(data as any).consumables_list}</p>
+                  )}
+                  {data.spares_coverage_details && (
+                    <p className="text-sm text-muted-foreground bg-muted/50 rounded-lg p-3">{data.spares_coverage_details}</p>
+                  )}
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -243,25 +466,35 @@ export default function ServiceContractDetail() {
           <h2 className="font-semibold text-sm text-foreground border-b pb-2 mb-3 flex items-center gap-2">
             <CheckCircle2 size={14} className="text-[hsl(var(--success))]" /> Inclusions
           </h2>
-          <p className="text-sm text-muted-foreground whitespace-pre-wrap">{data.inclusions || "Not specified."}</p>
+          {editing ? (
+            <Textarea className="text-sm" value={data.inclusions || ""} onChange={(e) => setField("inclusions", e.target.value)} rows={4} />
+          ) : (
+            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{data.inclusions || "Not specified."}</p>
+          )}
         </div>
         <div className="bg-card rounded-lg border p-5">
           <h2 className="font-semibold text-sm text-foreground border-b pb-2 mb-3 flex items-center gap-2">
             <XCircle size={14} className="text-destructive" /> Exclusions
           </h2>
-          <p className="text-sm text-muted-foreground whitespace-pre-wrap">{data.exclusions || "Not specified."}</p>
+          {editing ? (
+            <Textarea className="text-sm" value={data.exclusions || ""} onChange={(e) => setField("exclusions", e.target.value)} rows={4} />
+          ) : (
+            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{data.exclusions || "Not specified."}</p>
+          )}
         </div>
       </div>
 
       {/* Terms */}
-      {data.terms && (
-        <div className="bg-card rounded-lg border p-5 mb-4">
-          <h2 className="font-semibold text-sm text-foreground border-b pb-2 mb-3 flex items-center gap-2">
-            <FileText size={14} /> Additional Terms
-          </h2>
-          <p className="text-sm text-muted-foreground whitespace-pre-wrap">{data.terms}</p>
-        </div>
-      )}
+      <div className="bg-card rounded-lg border p-5 mb-4">
+        <h2 className="font-semibold text-sm text-foreground border-b pb-2 mb-3 flex items-center gap-2">
+          <FileText size={14} /> Additional Terms
+        </h2>
+        {editing ? (
+          <Textarea className="text-sm" value={data.terms || ""} onChange={(e) => setField("terms", e.target.value)} rows={3} />
+        ) : (
+          <p className="text-sm text-muted-foreground whitespace-pre-wrap">{data.terms || "Not specified."}</p>
+        )}
+      </div>
 
       {/* Related Tickets */}
       <div className="bg-card rounded-lg border p-5 mb-4">
@@ -287,13 +520,56 @@ export default function ServiceContractDetail() {
       {/* Delete confirmation */}
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Delete Contract?</DialogTitle></DialogHeader>
-          <p className="text-sm text-muted-foreground">This will permanently delete contract <strong>{contract.contract_number}</strong> and all covered assets. This cannot be undone.</p>
+          <DialogHeader>
+            <DialogTitle>Delete Contract?</DialogTitle>
+            <DialogDescription>This action cannot be undone.</DialogDescription>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">This will permanently delete contract <strong>{contract.contract_number}</strong> and all covered assets.</p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteOpen(false)}>Cancel</Button>
             <Button variant="destructive" onClick={() => deleteContract.mutate()} disabled={deleteContract.isPending}>
               {deleteContract.isPending ? "Deleting..." : "Delete"}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* PM Date Proposal Dialog */}
+      <Dialog open={pmDialogOpen} onOpenChange={setPmDialogOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Proposed PM Schedule</DialogTitle>
+            <DialogDescription>
+              Based on {contract.pm_frequency || "Quarterly"} frequency from {contract.start_date} to {contract.end_date}
+            </DialogDescription>
+          </DialogHeader>
+          {proposedDates.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-4">No PM dates fall within the contract period.</p>
+          ) : (
+            <div className="max-h-[300px] overflow-y-auto space-y-2">
+              {proposedDates.map((date, i) => (
+                <div key={i} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+                  <div className="flex items-center gap-2">
+                    <Calendar size={14} className="text-primary" />
+                    <span className="text-sm font-medium">{new Date(date).toLocaleDateString("en-IN", { weekday: "short", year: "numeric", month: "short", day: "numeric" })}</span>
+                  </div>
+                  <span className="text-xs text-muted-foreground">Visit #{i + 1}</span>
+                </div>
+              ))}
+              <p className="text-xs text-muted-foreground mt-2">
+                {coveredAssets.length > 0
+                  ? `Will create ${proposedDates.length * coveredAssets.length} PM schedules (${proposedDates.length} dates × ${coveredAssets.length} assets)`
+                  : `Will create ${proposedDates.length} PM schedules`}
+              </p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPmDialogOpen(false)}>Cancel</Button>
+            {proposedDates.length > 0 && (
+              <Button onClick={createPMSchedules} disabled={creatingPM}>
+                {creatingPM ? "Creating..." : "Create PM Schedules"}
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -56,6 +56,9 @@ export default function CreateServiceContract() {
     // Spares
     spares_included: false,
     spares_coverage_details: "",
+    spares_max_value: 0,
+    consumables_included: false,
+    consumables_list: "",
     max_breakdowns_per_year: 0,
     // Terms
     inclusions: "",
@@ -170,6 +173,9 @@ export default function CreateServiceContract() {
         pm_visits_per_year: form.pm_visits_per_year,
         spares_included: form.spares_included,
         spares_coverage_details: form.spares_coverage_details || null,
+        spares_max_value: form.spares_max_value || 0,
+        consumables_included: form.consumables_included,
+        consumables_list: form.consumables_list || null,
         max_breakdowns_per_year: form.max_breakdowns_per_year || null,
         inclusions: form.inclusions || null,
         exclusions: form.exclusions || null,
@@ -388,9 +394,27 @@ export default function CreateServiceContract() {
             </div>
           </div>
           {form.spares_included && (
-            <div className="space-y-2 mt-4">
-              <Label>Spares Coverage Details</Label>
-              <Textarea value={form.spares_coverage_details} onChange={(e) => setForm({ ...form, spares_coverage_details: e.target.value })} placeholder="e.g. All OEM spares covered up to ₹50,000/year. Consumables excluded. Filters, belts, bearings included..." rows={3} />
+            <div className="space-y-4 mt-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Max Spares Value (₹/Year)</Label>
+                  <Input type="number" value={form.spares_max_value} onChange={(e) => setForm({ ...form, spares_max_value: parseFloat(e.target.value) || 0 })} placeholder="e.g. 50000" />
+                </div>
+                <div className="flex items-center gap-3 pt-6">
+                  <Switch checked={form.consumables_included} onCheckedChange={(v) => setForm({ ...form, consumables_included: v })} />
+                  <Label>Consumables included</Label>
+                </div>
+              </div>
+              {form.consumables_included && (
+                <div className="space-y-2">
+                  <Label>Consumables List</Label>
+                  <Textarea value={form.consumables_list} onChange={(e) => setForm({ ...form, consumables_list: e.target.value })} placeholder="Filters, belts, lubricants, gaskets, o-rings..." rows={2} />
+                </div>
+              )}
+              <div className="space-y-2">
+                <Label>Spares Coverage Details</Label>
+                <Textarea value={form.spares_coverage_details} onChange={(e) => setForm({ ...form, spares_coverage_details: e.target.value })} placeholder="e.g. All OEM spares covered up to ₹50,000/year..." rows={3} />
+              </div>
             </div>
           )}
         </div>
