@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Edit, Save, Trash2, Shield, Clock, Wrench, CheckCircle2, XCircle, Calendar, DollarSign, FileText, Plus } from "lucide-react";
+import { ArrowLeft, Edit, Save, Trash2, Shield, Clock, Wrench, CheckCircle2, XCircle, Calendar, DollarSign, FileText, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -42,7 +42,6 @@ export default function ServiceContractDetail() {
     enabled: !!id,
   });
 
-  // Count tickets under this contract's customer
   const { data: relatedTickets = [] } = useQuery({
     queryKey: ["contract-tickets", contract?.customer_name],
     queryFn: async () => {
@@ -136,6 +135,9 @@ export default function ServiceContractDetail() {
         </div>
         <h1 className="text-lg font-semibold text-foreground">{contract.customer_name}</h1>
         {contract.contact_person && <p className="text-sm text-muted-foreground">{contract.contact_person} · {contract.contact_phone}</p>}
+        {(contract as any).address && (
+          <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1"><MapPin size={12} /> {(contract as any).address}</p>
+        )}
       </div>
 
       {/* Key metrics */}
@@ -145,7 +147,7 @@ export default function ServiceContractDetail() {
           <div className="text-sm font-medium text-foreground">{contract.start_date} → {contract.end_date}</div>
         </div>
         <div className="stat-card">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1"><DollarSign size={12} /> Value</div>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1"><DollarSign size={12} /> Annual Value</div>
           <div className="text-sm font-medium text-foreground">₹{Number(contract.value).toLocaleString()}</div>
           <div className="text-xs text-muted-foreground">{contract.billing_frequency} billing</div>
         </div>
@@ -202,29 +204,35 @@ export default function ServiceContractDetail() {
         {coveredAssets.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-4">No specific assets linked to this contract.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b bg-muted/50">
-                  <th className="text-left py-2 px-3 font-medium text-muted-foreground text-xs">Asset</th>
-                  <th className="text-left py-2 px-3 font-medium text-muted-foreground text-xs">Category</th>
-                  <th className="text-left py-2 px-3 font-medium text-muted-foreground text-xs">Model</th>
-                  <th className="text-left py-2 px-3 font-medium text-muted-foreground text-xs">Serial No.</th>
-                  <th className="text-left py-2 px-3 font-medium text-muted-foreground text-xs">Site</th>
-                </tr>
-              </thead>
-              <tbody>
-                {coveredAssets.map((a: any) => (
-                  <tr key={a.id} className="border-b last:border-0">
-                    <td className="py-2 px-3 font-medium">{a.asset_name}</td>
-                    <td className="py-2 px-3 text-muted-foreground">{a.asset_category}</td>
-                    <td className="py-2 px-3 text-muted-foreground">{a.model || "—"}</td>
-                    <td className="py-2 px-3 font-mono text-xs text-muted-foreground">{a.serial_number || "—"}</td>
-                    <td className="py-2 px-3 text-muted-foreground text-xs">{a.site_address || "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="space-y-3">
+            {coveredAssets.map((a: any) => (
+              <div key={a.id} className="p-3 bg-muted/50 rounded-lg">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="font-medium text-sm text-foreground">{a.asset_name}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {[a.model && `Model: ${a.model}`, a.serial_number && `S/N: ${a.serial_number}`].filter(Boolean).join(" · ") || "—"}
+                    </div>
+                  </div>
+                  <div className="text-right text-xs text-muted-foreground">
+                    {a.same_address ? (
+                      <span className="flex items-center gap-1"><CheckCircle2 size={10} className="text-[hsl(var(--success))]" /> Contract address</span>
+                    ) : (
+                      <span>{a.site_address || "—"}</span>
+                    )}
+                  </div>
+                </div>
+                {!a.same_sla_pm && (
+                  <div className="mt-2 pt-2 border-t flex flex-wrap gap-3 text-xs text-muted-foreground">
+                    {a.custom_sla_response_hours && <span>Response: <strong className="text-foreground">{a.custom_sla_response_hours}h</strong></span>}
+                    {a.custom_sla_resolution_hours && <span>Resolution: <strong className="text-foreground">{a.custom_sla_resolution_hours}h</strong></span>}
+                    {a.custom_pm_frequency && <span>PM: <strong className="text-foreground">{a.custom_pm_frequency}</strong></span>}
+                    {a.custom_pm_visits_per_year && <span>Visits/yr: <strong className="text-foreground">{a.custom_pm_visits_per_year}</strong></span>}
+                  </div>
+                )}
+                {a.coverage_notes && <p className="text-xs text-muted-foreground mt-1">{a.coverage_notes}</p>}
+              </div>
+            ))}
           </div>
         )}
       </div>
