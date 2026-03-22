@@ -56,6 +56,9 @@ export default function CreateServiceContract() {
     // Spares
     spares_included: false,
     spares_coverage_details: "",
+    spares_max_value: 0,
+    consumables_included: false,
+    consumables_list: "",
     max_breakdowns_per_year: 0,
     // Terms
     inclusions: "",
