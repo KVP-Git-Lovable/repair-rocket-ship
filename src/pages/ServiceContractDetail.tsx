@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Edit, Save, Trash2, Shield, Clock, Wrench, CheckCircle2, XCircle, Calendar, DollarSign, FileText, MapPin, Zap } from "lucide-react";
+import ContractSpareParts from "@/components/contract/ContractSpareParts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -381,6 +382,7 @@ export default function ServiceContractDetail() {
                     <Label className="text-xs">Spares Coverage Details</Label>
                     <Textarea className="text-xs" value={data.spares_coverage_details || ""} onChange={(e) => setField("spares_coverage_details", e.target.value)} placeholder="Coverage details..." rows={2} />
                   </div>
+                  <ContractSpareParts contractId={id!} />
                 </>
               )}
             </div>
@@ -412,6 +414,7 @@ export default function ServiceContractDetail() {
                   {data.spares_coverage_details && (
                     <p className="text-sm text-muted-foreground bg-muted/50 rounded-lg p-3">{data.spares_coverage_details}</p>
                   )}
+                  <ContractSpareParts contractId={id!} readOnly />
                 </div>
               )}
             </>
