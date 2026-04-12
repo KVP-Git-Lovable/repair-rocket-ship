@@ -270,6 +270,55 @@ export default function CreateServiceContract() {
         if (assetError) throw assetError;
       }
 
+      // Insert linked spare parts
+      if (linkedSpareParts.length > 0 && contract) {
+        const { error: spError } = await supabase.from("contract_spare_parts").insert(
+          linkedSpareParts.map(sp => ({
+            contract_id: contract.id,
+            spare_part_id: sp.spare_part_id,
+            coverage_status: sp.coverage_status,
+          }))
+        );
+        if (spError) throw spError;
+      }
+
+      // Auto-generate payment milestones
+      if (contract && form.service_value > 0 && form.start_date && form.end_date) {
+        const monthsMap: Record<string, number> = { Monthly: 1, Quarterly: 3, "Half-Yearly": 6, Annual: 12, "One-Time": 0 };
+        const interval = monthsMap[form.billing_frequency] || 3;
+        const milestones: any[] = [];
+        const start = new Date(form.start_date);
+        const end = new Date(form.end_date);
+
+        if (interval === 0) {
+          milestones.push({
+            contract_id: contract.id,
+            milestone_number: 1,
+            due_date: form.start_date,
+            amount: form.service_value,
+            status: "Pending",
+          });
+        } else {
+          let current = new Date(start);
+          let num = 1;
+          while (current <= end) {
+            milestones.push({
+              contract_id: contract.id,
+              milestone_number: num,
+              due_date: current.toISOString().split("T")[0],
+              amount: form.service_value,
+              status: "Pending",
+            });
+            num++;
+            current.setMonth(current.getMonth() + interval);
+          }
+        }
+
+        if (milestones.length > 0) {
+          await supabase.from("payment_milestones").insert(milestones);
+        }
+      }
+
       return contract;
     },
     onSuccess: (contract) => {
