@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Plus, Search, FileText, Edit, Trash2, Loader2 } from "lucide-react";
+import TemplateSpareParts from "@/components/contract/TemplateSpareParts";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
