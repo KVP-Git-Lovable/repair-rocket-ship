@@ -206,7 +206,22 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
             </div>
           </div>
 
-          {/* Issue */}
+          {/* Contract Entitlements */}
+          {linkedContract && (
+            <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 space-y-1">
+              <div className="flex items-center gap-2 text-xs font-semibold text-primary">
+                <Shield size={14} /> Service Contract: {linkedContract.contract_number}
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-muted-foreground">
+                <div><span className="font-medium text-foreground">Type:</span> {linkedContract.contract_type}</div>
+                <div><span className="font-medium text-foreground">Coverage:</span> {linkedContract.coverage_type}</div>
+                <div><span className="font-medium text-foreground">Response SLA:</span> {linkedContract.sla_response_hours}h</div>
+                <div><span className="font-medium text-foreground">Resolution SLA:</span> {linkedContract.sla_resolution_hours}h</div>
+                {linkedContract.pm_frequency && <div><span className="font-medium text-foreground">PM:</span> {linkedContract.pm_frequency} ({linkedContract.pm_visits_per_year}x/yr)</div>}
+                {linkedContract.spares_included && <div className="text-[hsl(var(--success))]">✓ Spares included</div>}
+              </div>
+            </div>
+          )}
           <div className="space-y-2">
             <Label>Issue Summary *</Label>
             <Input value={form.issue} onChange={(e) => setForm({ ...form, issue: e.target.value })} placeholder="Brief issue summary" />
