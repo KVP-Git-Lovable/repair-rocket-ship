@@ -111,7 +111,7 @@ export default function ContractPaymentMilestones({ contractId, billingFrequency
 
   const startEditing = (m: any) => {
     setEditingId(m.id);
-    setEditData({ status: m.status, invoice_number: m.invoice_number || "", paid_date: m.paid_date || "", paid_amount: m.paid_amount || 0, notes: m.notes || "" });
+    setEditData({ due_date: m.due_date || "", amount: m.amount || 0, status: m.status, invoice_number: m.invoice_number || "", paid_date: m.paid_date || "", paid_amount: m.paid_amount || 0, notes: m.notes || "" });
   };
 
   return (
