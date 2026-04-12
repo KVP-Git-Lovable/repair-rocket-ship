@@ -44,12 +44,14 @@ export default function CreateServiceContract() {
   });
 
   const [form, setForm] = useState({
+    template_id: "",
     customer_id: "",
     customer_name: "",
     contract_type: "AMC",
     coverage_type: "Comprehensive",
     start_date: "",
     end_date: "",
+    service_value: 0,
     value: 0,
     billing_frequency: "Quarterly",
     auto_renew: false,
@@ -79,6 +81,51 @@ export default function CreateServiceContract() {
     contact_phone: "",
     asset_name: "",
   });
+
+  // Compute annual value from service value & billing frequency
+  const billingMultiplier: Record<string, number> = { Monthly: 12, Quarterly: 4, "Half-Yearly": 2, Annual: 1, "One-Time": 1 };
+  const annualContractValue = form.service_value * (billingMultiplier[form.billing_frequency] || 4);
+
+  // Compute total contract value from annual value & contract period
+  const computeTotalContractValue = () => {
+    if (!form.start_date || !form.end_date) return 0;
+    const start = new Date(form.start_date);
+    const end = new Date(form.end_date);
+    const years = Math.max(0, (end.getTime() - start.getTime()) / (365.25 * 86400000));
+    return Math.round(annualContractValue * years);
+  };
+  const totalContractValue = computeTotalContractValue();
+
+  const applyTemplate = (templateId: string) => {
+    const t = templates.find((tpl: any) => tpl.id === templateId);
+    if (!t) return;
+    setForm(prev => ({
+      ...prev,
+      template_id: templateId,
+      contract_type: t.contract_type || prev.contract_type,
+      coverage_type: t.coverage_type || prev.coverage_type,
+      sla_response_hours: t.sla_response_hours || prev.sla_response_hours,
+      sla_resolution_hours: t.sla_resolution_hours || prev.sla_resolution_hours,
+      pm_frequency: t.pm_frequency || prev.pm_frequency,
+      pm_visits_per_year: t.pm_visits_per_year || prev.pm_visits_per_year,
+      spares_included: t.spares_included || false,
+      spares_max_value: t.spares_max_value || 0,
+      spares_coverage_details: t.spares_coverage_details || "",
+      consumables_included: t.consumables_included || false,
+      consumables_list: t.consumables_list || "",
+      inclusions: t.inclusions || "",
+      exclusions: t.exclusions || "",
+      penalty_clause: t.penalty_clause || "",
+      billing_frequency: t.billing_frequency || prev.billing_frequency,
+      working_hours: t.working_hours || prev.working_hours,
+      working_days: t.working_days || prev.working_days,
+      max_breakdowns_per_year: t.max_breakdowns_per_year || 0,
+      auto_renew: t.auto_renew || false,
+      service_value: t.annual_value ? t.annual_value / (billingMultiplier[t.billing_frequency || "Quarterly"] || 4) : prev.service_value,
+      terms: t.terms || prev.terms,
+    }));
+    toast.success(`Template "${t.name}" applied`);
+  };
 
   type CoveredAsset = {
     customer_asset_id: string;
