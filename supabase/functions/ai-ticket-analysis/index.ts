@@ -17,7 +17,8 @@ serve(async (req) => {
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    const { type, ticketId } = await req.json();
+    const body = await req.json();
+    const { type, ticketId } = body;
 
     if (type === "ticket-analysis") {
       // Get current ticket
