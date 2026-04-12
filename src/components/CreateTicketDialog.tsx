@@ -60,7 +60,7 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
   const { data: customerAssets = [] } = useQuery({
     queryKey: ["customer-assets", form.customer_id],
     queryFn: async () => {
-      const { data, error } = await supabase.from("customer_assets").select("*").eq("customer_id", form.customer_id).order("asset_name");
+      const { data, error } = await supabase.from("customer_assets").select("*, contracts:contract_id(id, contract_number, contract_type, coverage_type, sla_response_hours, sla_resolution_hours, pm_frequency, pm_visits_per_year, spares_included, status)").eq("customer_id", form.customer_id).order("asset_name");
       if (error) throw error;
       return data;
     },
