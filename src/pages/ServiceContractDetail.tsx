@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Edit, Save, Trash2, Shield, Clock, Wrench, CheckCircle2, XCircle, Calendar, DollarSign, FileText, MapPin, Zap } from "lucide-react";
 import ContractSpareParts from "@/components/contract/ContractSpareParts";
+import ContractPaymentMilestones from "@/components/contract/ContractPaymentMilestones";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
