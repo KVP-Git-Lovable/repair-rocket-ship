@@ -391,6 +391,7 @@ export default function CustomerAssets() {
                   {contracts.filter((c: any) => !form.customer_id || c.customer_name === customers.find((cu: any) => cu.id === form.customer_id)?.name).map((c: any) => <SelectItem key={c.id} value={c.id}>{c.contract_number} - {c.customer_name} ({c.contract_type})</SelectItem>)}
                 </SelectContent>
               </Select>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <div><Label className="text-xs">Customer</Label>
                 <Select value={form.customer_id || ""} onValueChange={(v) => setForm({ ...form, customer_id: v })}>
