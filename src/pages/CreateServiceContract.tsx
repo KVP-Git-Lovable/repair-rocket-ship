@@ -217,7 +217,8 @@ export default function CreateServiceContract() {
         coverage_type: form.coverage_type,
         start_date: form.start_date,
         end_date: form.end_date,
-        value: form.value,
+        value: annualContractValue,
+        service_value: form.service_value,
         billing_frequency: form.billing_frequency,
         auto_renew: form.auto_renew,
         address: form.address || null,
@@ -239,6 +240,7 @@ export default function CreateServiceContract() {
         terms: form.terms || null,
         contact_person: form.contact_person || null,
         contact_phone: form.contact_phone || null,
+        template_id: form.template_id || null,
         status: "Active",
       }).select().single();
       if (error) throw error;
