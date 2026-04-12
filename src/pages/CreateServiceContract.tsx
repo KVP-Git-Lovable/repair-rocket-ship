@@ -289,6 +289,24 @@ export default function CreateServiceContract() {
       </div>
 
       <div className="space-y-6 max-w-4xl">
+        {/* Template Selector */}
+        <div className="bg-card rounded-lg border p-5">
+          <h2 className="font-semibold text-sm text-foreground border-b pb-2 mb-4">Contract Template (Optional)</h2>
+          <div className="space-y-2">
+            <Label>Apply a Template</Label>
+            <Select value={form.template_id || "none"} onValueChange={(v) => v !== "none" ? applyTemplate(v) : setForm({ ...form, template_id: "" })}>
+              <SelectTrigger><SelectValue placeholder="Select a template to auto-fill fields" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">— No Template —</SelectItem>
+                {templates.map((t: any) => (
+                  <SelectItem key={t.id} value={t.id}>{t.name} ({t.contract_type}){t.asset_category ? ` · ${t.asset_category}` : ""}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">Selecting a template will pre-fill contract type, SLA, PM, spares, and terms fields.</p>
+          </div>
+        </div>
+
         {/* Section 1: Customer & Contract Basics */}
         <div className="bg-card rounded-lg border p-5">
           <h2 className="font-semibold text-sm text-foreground border-b pb-2 mb-4">Customer & Contract Type</h2>
@@ -338,7 +356,7 @@ export default function CreateServiceContract() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
             <div className="space-y-2">
               <Label>Start Date *</Label>
               <Input type="date" value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} />
@@ -348,10 +366,6 @@ export default function CreateServiceContract() {
               <Input type="date" value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <Label>Annual Contract Value (₹)</Label>
-              <Input type="number" value={form.value} onChange={(e) => setForm({ ...form, value: parseFloat(e.target.value) || 0 })} />
-            </div>
-            <div className="space-y-2">
               <Label>Billing Frequency</Label>
               <Select value={form.billing_frequency} onValueChange={(v) => setForm({ ...form, billing_frequency: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
@@ -359,6 +373,24 @@ export default function CreateServiceContract() {
                   {["Monthly", "Quarterly", "Half-Yearly", "Annual", "One-Time"].map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
                 </SelectContent>
               </Select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+            <div className="space-y-2">
+              <Label>Service Value (₹)</Label>
+              <Input type="number" value={form.service_value || ""} onChange={(e) => setForm({ ...form, service_value: parseFloat(e.target.value) || 0 })} placeholder="Per billing cycle" />
+              <p className="text-[10px] text-muted-foreground">Service value based on billing frequency</p>
+            </div>
+            <div className="space-y-2">
+              <Label>Annual Contract Value (₹)</Label>
+              <Input type="number" value={annualContractValue} readOnly className="bg-muted/50" />
+              <p className="text-[10px] text-muted-foreground">= Service Value × {billingMultiplier[form.billing_frequency] || 4} ({form.billing_frequency})</p>
+            </div>
+            <div className="space-y-2">
+              <Label>Total Contract Value (₹)</Label>
+              <Input type="number" value={totalContractValue} readOnly className="bg-muted/50" />
+              <p className="text-[10px] text-muted-foreground">= Annual Value × contract period</p>
             </div>
           </div>
 
