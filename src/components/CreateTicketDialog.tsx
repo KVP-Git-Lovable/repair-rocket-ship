@@ -269,6 +269,16 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
               )}
             </div>
           </div>
+          {/* Support Mode */}
+          <div className="space-y-2">
+            <Label>Support Mode</Label>
+            <Select value={form.support_mode} onValueChange={(v) => setForm({ ...form, support_mode: v })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {["Phone Support", "Site Visit", "Escalated to OEM", "Repair Center"].map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
 
           {/* Assignment & Schedule */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
