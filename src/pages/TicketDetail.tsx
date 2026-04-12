@@ -48,7 +48,7 @@ export default function TicketDetail() {
   const [noteText, setNoteText] = useState("");
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editNoteText, setEditNoteText] = useState("");
-
+  const [enrichingField, setEnrichingField] = useState<string | null>(null);
   // AI refs for top buttons
   const aiAnalysisRef = useRef<{ generate: () => void }>(null);
   const aiCustomerRef = useRef<{ generate: () => void }>(null);
