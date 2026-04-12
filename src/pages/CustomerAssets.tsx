@@ -70,6 +70,15 @@ export default function CustomerAssets() {
     },
   });
 
+  const { data: contracts = [] } = useQuery({
+    queryKey: ["contracts-lookup"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("contracts").select("id, contract_number, customer_name, contract_type, status, sla_response_hours, sla_resolution_hours, coverage_type").eq("status", "Active").order("contract_number");
+      if (error) throw error;
+      return data;
+    },
+  });
+
   // Service history from tickets linked to this asset
   const { data: serviceHistory = [] } = useQuery({
     queryKey: ["asset-service-history", selectedAssetId],
