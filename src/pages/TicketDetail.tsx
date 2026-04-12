@@ -388,13 +388,29 @@ export default function TicketDetail() {
         </div>
 
         {editing ? (
-          <Input value={editData.issue} onChange={(e) => setEditData({ ...editData, issue: e.target.value })} className="text-base font-semibold mb-2" />
+          <div className="space-y-1 mb-2">
+            <div className="flex items-center gap-2">
+              <Input value={editData.issue} onChange={(e) => setEditData({ ...editData, issue: e.target.value })} className="text-base font-semibold flex-1" />
+              <Button variant="outline" size="sm" onClick={() => enrichText("issue")} disabled={enrichingField === "issue"} className="gap-1 shrink-0">
+                {enrichingField === "issue" ? <RefreshCw size={12} className="animate-spin" /> : <Sparkles size={12} />}
+                Enrich
+              </Button>
+            </div>
+          </div>
         ) : (
           <h1 className="text-lg font-semibold text-foreground mb-2">{ticket.issue}</h1>
         )}
 
         {editing ? (
-          <Textarea value={editData.description || ""} onChange={(e) => setEditData({ ...editData, description: e.target.value })} placeholder="Detailed description..." rows={3} />
+          <div className="space-y-1">
+            <div className="flex items-end gap-2">
+              <Textarea value={editData.description || ""} onChange={(e) => setEditData({ ...editData, description: e.target.value })} placeholder="Detailed description..." rows={3} className="flex-1" />
+              <Button variant="outline" size="sm" onClick={() => enrichText("description")} disabled={enrichingField === "description"} className="gap-1 shrink-0 self-start mt-0">
+                {enrichingField === "description" ? <RefreshCw size={12} className="animate-spin" /> : <Sparkles size={12} />}
+                Enrich
+              </Button>
+            </div>
+          </div>
         ) : (
           ticket.description && <p className="text-sm text-muted-foreground">{ticket.description}</p>
         )}
