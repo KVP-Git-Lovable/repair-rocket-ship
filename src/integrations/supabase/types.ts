@@ -2208,6 +2208,7 @@ export type Database = {
           sla: string | null
           source: string | null
           status: string
+          support_mode: string | null
           ticket_number: string
           ticket_type: string
           updated_at: string
@@ -2236,6 +2237,7 @@ export type Database = {
           sla?: string | null
           source?: string | null
           status?: string
+          support_mode?: string | null
           ticket_number: string
           ticket_type?: string
           updated_at?: string
@@ -2264,6 +2266,7 @@ export type Database = {
           sla?: string | null
           source?: string | null
           status?: string
+          support_mode?: string | null
           ticket_number?: string
           ticket_type?: string
           updated_at?: string
