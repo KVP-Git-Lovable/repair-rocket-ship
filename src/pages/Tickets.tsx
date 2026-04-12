@@ -198,7 +198,7 @@ export default function Tickets() {
 
           <Select value={filterTime} onValueChange={setFilterTime}>
             <SelectTrigger className="w-[130px] h-8 text-xs"><SelectValue placeholder="Time" /></SelectTrigger>
-            <SelectContent className="z-[1001]">
+            <SelectContent className="z-[41]">
               {timeFilters.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
             </SelectContent>
           </Select>
