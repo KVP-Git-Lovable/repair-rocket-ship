@@ -167,6 +167,39 @@ Keep it brief and actionable.`;
       return new Response(JSON.stringify({ summary, stats: { totalTickets: (customerTickets || []).length, openTickets: openTickets.length, assets: (assets || []).length, escalations: (escalations || []).length } }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    } else if (type === "enrich-text") {
+      const { field, currentValue, ticketData } = await req.json();
+
+      const prompt = `You are a field service expert. Improve the following ${field === "issue" ? "issue summary" : "detailed description"} for a service ticket.
+
+TICKET CONTEXT:
+- Customer: ${ticketData?.customer_name || "N/A"}
+- Asset: ${ticketData?.asset_name || "N/A"}
+- Priority: ${ticketData?.priority || "N/A"}
+
+CURRENT ${field === "issue" ? "ISSUE SUMMARY" : "DETAILED DESCRIPTION"}:
+${currentValue || "(empty)"}
+
+${field === "issue" ? "Rewrite as a clear, concise issue summary (1 sentence, max 15 words). Be specific and technical." : "Expand into a well-structured detailed description. Include: symptoms observed, impact, and any relevant context. Keep it professional and concise (3-5 sentences)."}
+
+Return ONLY the improved text, no quotes or labels.`;
+
+      const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: "google/gemini-3-flash-preview", messages: [{ role: "user", content: prompt }] }),
+      });
+
+      if (!response.ok) {
+        if (response.status === 429) return new Response(JSON.stringify({ error: "Rate limited, please try again later." }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        if (response.status === 402) return new Response(JSON.stringify({ error: "Credits exhausted." }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        throw new Error(`AI gateway error: ${response.status}`);
+      }
+
+      const aiData = await response.json();
+      const enriched = aiData.choices?.[0]?.message?.content?.trim() || currentValue;
+      return new Response(JSON.stringify({ enriched }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
     } else if (type === "generate-milestones") {
       const { data: ticket } = await supabase.from("tickets").select("*").eq("id", ticketId).single();
       if (!ticket) throw new Error("Ticket not found");
