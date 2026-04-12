@@ -255,6 +255,16 @@ export default function ContractTemplates() {
             <div><Label className="text-xs">Exclusions</Label><Textarea value={form.exclusions || ""} onChange={(e) => setForm({ ...form, exclusions: e.target.value })} rows={2} /></div>
             <div><Label className="text-xs">Penalty Clause</Label><Textarea value={form.penalty_clause || ""} onChange={(e) => setForm({ ...form, penalty_clause: e.target.value })} rows={2} /></div>
             <div><Label className="text-xs">Terms & Conditions</Label><Textarea value={form.terms || ""} onChange={(e) => setForm({ ...form, terms: e.target.value })} rows={3} placeholder="General terms and conditions..." /></div>
+            
+            {/* Linked Spare Parts - only show for saved templates */}
+            {form.id && (
+              <div className="border-t pt-4">
+                <TemplateSpareParts templateId={form.id} />
+              </div>
+            )}
+            {!form.id && (
+              <p className="text-xs text-muted-foreground bg-muted/50 rounded-lg p-3">💡 Save the template first, then you can link specific spare parts.</p>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => { setDialogOpen(false); setForm({}); }}>Cancel</Button>
