@@ -73,6 +73,51 @@ export default function ServiceContractDetail() {
     enabled: !!contract?.customer_name,
   });
 
+  const { data: customerAssets = [] } = useQuery({
+    queryKey: ["customer-assets-for-contract", contract?.customer_id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("customer_assets").select("*").eq("customer_id", contract!.customer_id!).order("asset_name");
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!contract?.customer_id,
+  });
+
+  const addAssetMutation = useMutation({
+    mutationFn: async (assetId: string) => {
+      const asset = customerAssets.find((a: any) => a.id === assetId);
+      if (!asset) throw new Error("Asset not found");
+      const { error } = await supabase.from("contract_covered_assets").insert({
+        contract_id: id!,
+        asset_name: asset.asset_name,
+        customer_asset_id: asset.id,
+        model: asset.model || null,
+        serial_number: asset.serial_number || null,
+        site_address: asset.site_address || contract?.address || null,
+        same_sla_pm: true,
+        same_address: true,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["contract-assets", id] });
+      toast.success("Asset added");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const removeAssetMutation = useMutation({
+    mutationFn: async (assetRecordId: string) => {
+      const { error } = await supabase.from("contract_covered_assets").delete().eq("id", assetRecordId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["contract-assets", id] });
+      toast.success("Asset removed");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
   const updateContract = useMutation({
     mutationFn: async (updates: any) => {
       const { error } = await supabase.from("contracts").update({ ...updates, updated_at: new Date().toISOString() }).eq("id", id!);
