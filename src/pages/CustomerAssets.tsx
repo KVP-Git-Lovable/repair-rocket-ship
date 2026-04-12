@@ -382,6 +382,15 @@ export default function CustomerAssets() {
                 <SelectContent>{products.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.name} {p.brand ? `(${p.brand})` : ""}</SelectItem>)}</SelectContent>
               </Select>
             </div>
+            <div>
+              <Label className="text-xs">Service Contract</Label>
+              <Select value={form.contract_id || ""} onValueChange={(v) => setForm({ ...form, contract_id: v })}>
+                <SelectTrigger><SelectValue placeholder="Link to service contract" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">None</SelectItem>
+                  {contracts.filter((c: any) => !form.customer_id || c.customer_name === customers.find((cu: any) => cu.id === form.customer_id)?.name).map((c: any) => <SelectItem key={c.id} value={c.id}>{c.contract_number} - {c.customer_name} ({c.contract_type})</SelectItem>)}
+                </SelectContent>
+              </Select>
             <div className="grid grid-cols-2 gap-3">
               <div><Label className="text-xs">Customer</Label>
                 <Select value={form.customer_id || ""} onValueChange={(v) => setForm({ ...form, customer_id: v })}>
