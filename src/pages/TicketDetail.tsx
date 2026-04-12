@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Edit, Save, Trash2, Upload, FileText, X, Paperclip, Timer, ExternalLink, MapPin, Brain, Users, Plus, Pencil } from "lucide-react";
+import { ArrowLeft, Edit, Save, Trash2, Upload, FileText, X, Paperclip, Timer, ExternalLink, MapPin, Brain, Users, Plus, Pencil, Sparkles, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,7 +18,7 @@ import TicketChecklist from "@/components/ticket/TicketChecklist";
 import TicketAIAnalysis from "@/components/ticket/TicketAIAnalysis";
 import TicketCustomerSummary from "@/components/ticket/TicketCustomerSummary";
 import TicketMilestones from "@/components/ticket/TicketMilestones";
-
+import TicketCheckInOut from "@/components/ticket/TicketCheckInOut";
 const priorityClass: Record<string, string> = { Critical: "status-critical", High: "status-critical", Medium: "status-progress", Low: "status-open" };
 const statusClass: Record<string, string> = { Open: "status-open", "In Progress": "status-progress", Escalated: "status-critical", Resolved: "status-resolved" };
 
@@ -48,7 +48,7 @@ export default function TicketDetail() {
   const [noteText, setNoteText] = useState("");
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editNoteText, setEditNoteText] = useState("");
-
+  const [enrichingField, setEnrichingField] = useState<string | null>(null);
   // AI refs for top buttons
   const aiAnalysisRef = useRef<{ generate: () => void }>(null);
   const aiCustomerRef = useRef<{ generate: () => void }>(null);
@@ -80,6 +80,44 @@ export default function TicketDetail() {
       return data;
     },
   });
+
+  // Fetch customer assets for asset lookup
+  const customerMatch = customers.find((c: any) => c.name === ticket?.customer_name);
+  const { data: customerAssets = [] } = useQuery({
+    queryKey: ["customer-assets-ticket", customerMatch?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("customer_assets").select("id, asset_name, site_address, model, category, serial_number").eq("customer_id", customerMatch!.id).order("asset_name");
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!customerMatch?.id,
+  });
+
+  // AI Enrich text function
+  const enrichText = async (field: "issue" | "description") => {
+    if (!editData) return;
+    setEnrichingField(field);
+    try {
+      const { data, error } = await supabase.functions.invoke("ai-ticket-analysis", {
+        body: { type: "enrich-text", field, currentValue: editData[field] || "", ticketData: { customer_name: editData.customer_name, asset_name: editData.asset_name, priority: editData.priority } },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setEditData({ ...editData, [field]: data.enriched });
+      toast.success(`${field === "issue" ? "Issue summary" : "Description"} enriched with AI`);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to enrich");
+    } finally {
+      setEnrichingField(null);
+    }
+  };
+
+  // Get asset link
+  const getAssetLink = () => {
+    if (!ticket?.asset_name) return undefined;
+    const asset = customerAssets.find((a: any) => a.asset_name === ticket.asset_name);
+    return asset ? `/customer-assets` : undefined;
+  };
 
   const { data: attachments = [], refetch: refetchAttachments } = useQuery({
     queryKey: ["ticket-attachments", id],
@@ -350,13 +388,29 @@ export default function TicketDetail() {
         </div>
 
         {editing ? (
-          <Input value={editData.issue} onChange={(e) => setEditData({ ...editData, issue: e.target.value })} className="text-base font-semibold mb-2" />
+          <div className="space-y-1 mb-2">
+            <div className="flex items-center gap-2">
+              <Input value={editData.issue} onChange={(e) => setEditData({ ...editData, issue: e.target.value })} className="text-base font-semibold flex-1" />
+              <Button variant="outline" size="sm" onClick={() => enrichText("issue")} disabled={enrichingField === "issue"} className="gap-1 shrink-0">
+                {enrichingField === "issue" ? <RefreshCw size={12} className="animate-spin" /> : <Sparkles size={12} />}
+                Enrich
+              </Button>
+            </div>
+          </div>
         ) : (
           <h1 className="text-lg font-semibold text-foreground mb-2">{ticket.issue}</h1>
         )}
 
         {editing ? (
-          <Textarea value={editData.description || ""} onChange={(e) => setEditData({ ...editData, description: e.target.value })} placeholder="Detailed description..." rows={3} />
+          <div className="space-y-1">
+            <div className="flex items-end gap-2">
+              <Textarea value={editData.description || ""} onChange={(e) => setEditData({ ...editData, description: e.target.value })} placeholder="Detailed description..." rows={3} className="flex-1" />
+              <Button variant="outline" size="sm" onClick={() => enrichText("description")} disabled={enrichingField === "description"} className="gap-1 shrink-0 self-start mt-0">
+                {enrichingField === "description" ? <RefreshCw size={12} className="animate-spin" /> : <Sparkles size={12} />}
+                Enrich
+              </Button>
+            </div>
+          </div>
         ) : (
           ticket.description && <p className="text-sm text-muted-foreground">{ticket.description}</p>
         )}
@@ -398,9 +452,21 @@ export default function TicketDetail() {
           <div className="space-y-1">
             <Label className="text-xs text-muted-foreground">Asset</Label>
             {editing ? (
-              <Input value={editData.asset_name || ""} onChange={(e) => setEditData({ ...editData, asset_name: e.target.value })} />
+              customerAssets.length > 0 ? (
+                <Select value={editData.asset_name || ""} onValueChange={(v) => {
+                  const asset = customerAssets.find((a: any) => a.asset_name === v);
+                  setEditData({ ...editData, asset_name: v, location_address: asset?.site_address || editData.location_address });
+                }}>
+                  <SelectTrigger><SelectValue placeholder="Select asset" /></SelectTrigger>
+                  <SelectContent>
+                    {customerAssets.map((a: any) => <SelectItem key={a.id} value={a.asset_name}>{a.asset_name} ({a.model || a.category})</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <Input value={editData.asset_name || ""} onChange={(e) => setEditData({ ...editData, asset_name: e.target.value })} />
+              )
             ) : (
-              <p className="text-sm font-medium text-foreground">{ticket.asset_name || "—"}</p>
+              <ClickableField label="Asset" value={ticket.asset_name || "—"} href={getAssetLink()} />
             )}
           </div>
 
@@ -602,6 +668,9 @@ export default function TicketDetail() {
       <div id="ai-customer-section">
         <TicketCustomerSummary ticketId={id!} customerName={ticket.customer_name} />
       </div>
+
+      {/* Check In / Check Out */}
+      <TicketCheckInOut ticketId={id!} ticketNumber={ticket.ticket_number} customerName={ticket.customer_name} siteAddress={ticket.location_address} />
 
       {/* Appointments */}
       <TicketAppointments ticketId={id!} ticketNumber={ticket.ticket_number} customerName={ticket.customer_name} locationAddress={ticket.location_address} dispatcherName={ticket.dispatcher_name} />
