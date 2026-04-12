@@ -452,9 +452,21 @@ export default function TicketDetail() {
           <div className="space-y-1">
             <Label className="text-xs text-muted-foreground">Asset</Label>
             {editing ? (
-              <Input value={editData.asset_name || ""} onChange={(e) => setEditData({ ...editData, asset_name: e.target.value })} />
+              customerAssets.length > 0 ? (
+                <Select value={editData.asset_name || ""} onValueChange={(v) => {
+                  const asset = customerAssets.find((a: any) => a.asset_name === v);
+                  setEditData({ ...editData, asset_name: v, location_address: asset?.site_address || editData.location_address });
+                }}>
+                  <SelectTrigger><SelectValue placeholder="Select asset" /></SelectTrigger>
+                  <SelectContent>
+                    {customerAssets.map((a: any) => <SelectItem key={a.id} value={a.asset_name}>{a.asset_name} ({a.model || a.category})</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <Input value={editData.asset_name || ""} onChange={(e) => setEditData({ ...editData, asset_name: e.target.value })} />
+              )
             ) : (
-              <p className="text-sm font-medium text-foreground">{ticket.asset_name || "—"}</p>
+              <ClickableField label="Asset" value={ticket.asset_name || "—"} href={getAssetLink()} />
             )}
           </div>
 
