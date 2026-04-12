@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -60,7 +60,7 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
   const { data: customerAssets = [] } = useQuery({
     queryKey: ["customer-assets", form.customer_id],
     queryFn: async () => {
-      const { data, error } = await supabase.from("customer_assets").select("*").eq("customer_id", form.customer_id).order("asset_name");
+      const { data, error } = await supabase.from("customer_assets").select("*, contracts:contract_id(id, contract_number, contract_type, coverage_type, sla_response_hours, sla_resolution_hours, pm_frequency, pm_visits_per_year, spares_included, status)").eq("customer_id", form.customer_id).order("asset_name");
       if (error) throw error;
       return data;
     },
@@ -112,6 +112,10 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
       location_address: asset?.site_address || form.location_address,
     });
   };
+
+  // Get linked contract for selected asset
+  const selectedAssetData = customerAssets.find((a: any) => a.asset_name === form.asset_name);
+  const linkedContract = selectedAssetData?.contracts as any;
 
   const createTicket = useMutation({
     mutationFn: async () => {
@@ -202,7 +206,22 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
             </div>
           </div>
 
-          {/* Issue */}
+          {/* Contract Entitlements */}
+          {linkedContract && (
+            <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 space-y-1">
+              <div className="flex items-center gap-2 text-xs font-semibold text-primary">
+                <Shield size={14} /> Service Contract: {linkedContract.contract_number}
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-muted-foreground">
+                <div><span className="font-medium text-foreground">Type:</span> {linkedContract.contract_type}</div>
+                <div><span className="font-medium text-foreground">Coverage:</span> {linkedContract.coverage_type}</div>
+                <div><span className="font-medium text-foreground">Response SLA:</span> {linkedContract.sla_response_hours}h</div>
+                <div><span className="font-medium text-foreground">Resolution SLA:</span> {linkedContract.sla_resolution_hours}h</div>
+                {linkedContract.pm_frequency && <div><span className="font-medium text-foreground">PM:</span> {linkedContract.pm_frequency} ({linkedContract.pm_visits_per_year}x/yr)</div>}
+                {linkedContract.spares_included && <div className="text-[hsl(var(--success))]">✓ Spares included</div>}
+              </div>
+            </div>
+          )}
           <div className="space-y-2">
             <Label>Issue Summary *</Label>
             <Input value={form.issue} onChange={(e) => setForm({ ...form, issue: e.target.value })} placeholder="Brief issue summary" />

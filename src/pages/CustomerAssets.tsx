@@ -70,6 +70,15 @@ export default function CustomerAssets() {
     },
   });
 
+  const { data: contracts = [] } = useQuery({
+    queryKey: ["contracts-lookup"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("contracts").select("id, contract_number, customer_name, contract_type, status, sla_response_hours, sla_resolution_hours, coverage_type").eq("status", "Active").order("contract_number");
+      if (error) throw error;
+      return data;
+    },
+  });
+
   // Service history from tickets linked to this asset
   const { data: serviceHistory = [] } = useQuery({
     queryKey: ["asset-service-history", selectedAssetId],
@@ -104,7 +113,8 @@ export default function CustomerAssets() {
         install_date: form.install_date || null, warranty_expiry: form.warranty_expiry || null, amc_expiry: form.amc_expiry || null,
         status: form.status || "Operational", lifecycle_status: form.lifecycle_status || "Active",
         commissioning_date: form.commissioning_date || null, decommission_date: form.decommission_date || null,
-        notes: form.notes || null, product_id: form.product_id || null, updated_at: new Date().toISOString(),
+        notes: form.notes || null, product_id: form.product_id || null, contract_id: form.contract_id || null,
+        updated_at: new Date().toISOString(),
       };
       if (form.id) {
         const { error } = await supabase.from("customer_assets").update(payload).eq("id", form.id);
@@ -195,6 +205,22 @@ export default function CustomerAssets() {
             <div className="text-xs text-muted-foreground mt-0.5">Expires: {selectedAsset.amc_expiry || "—"}</div>
           </div>
         </div>
+
+        {/* Contract Link */}
+        {(selectedAsset as any).contract_id && (() => {
+          const linkedContract = contracts.find((c: any) => c.id === (selectedAsset as any).contract_id);
+          return linkedContract ? (
+            <div className="bg-card rounded-lg border p-5 mb-4">
+              <h2 className="font-semibold text-sm text-foreground border-b pb-2 mb-2">Linked Service Contract</h2>
+              <div className="flex items-center gap-4 text-sm">
+                <span className="font-mono text-primary">{linkedContract.contract_number}</span>
+                <span className="text-muted-foreground">{linkedContract.contract_type}</span>
+                <span className="text-muted-foreground">SLA: {linkedContract.sla_response_hours}h / {linkedContract.sla_resolution_hours}h</span>
+                <span className={`status-badge text-[10px] status-resolved`}>{linkedContract.status}</span>
+              </div>
+            </div>
+          ) : null;
+        })()}
 
         {/* Notes */}
         {(selectedAsset as any).notes && (
@@ -354,6 +380,16 @@ export default function CustomerAssets() {
               }}>
                 <SelectTrigger><SelectValue placeholder="Link to product" /></SelectTrigger>
                 <SelectContent>{products.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.name} {p.brand ? `(${p.brand})` : ""}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-xs">Service Contract</Label>
+              <Select value={form.contract_id || ""} onValueChange={(v) => setForm({ ...form, contract_id: v })}>
+                <SelectTrigger><SelectValue placeholder="Link to service contract" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">None</SelectItem>
+                  {contracts.filter((c: any) => !form.customer_id || c.customer_name === customers.find((cu: any) => cu.id === form.customer_id)?.name).map((c: any) => <SelectItem key={c.id} value={c.id}>{c.contract_number} - {c.customer_name} ({c.contract_type})</SelectItem>)}
+                </SelectContent>
               </Select>
             </div>
             <div className="grid grid-cols-2 gap-3">

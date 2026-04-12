@@ -524,6 +524,93 @@ export type Database = {
           },
         ]
       }
+      contract_templates: {
+        Row: {
+          annual_value: number | null
+          auto_renew: boolean | null
+          billing_frequency: string | null
+          consumables_included: boolean | null
+          consumables_list: string | null
+          contract_type: string
+          coverage_type: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          exclusions: string | null
+          id: string
+          inclusions: string | null
+          max_breakdowns_per_year: number | null
+          name: string
+          penalty_clause: string | null
+          pm_frequency: string | null
+          pm_visits_per_year: number | null
+          sla_resolution_hours: number | null
+          sla_response_hours: number | null
+          spares_coverage_details: string | null
+          spares_included: boolean | null
+          spares_max_value: number | null
+          updated_at: string
+          working_days: string | null
+          working_hours: string | null
+        }
+        Insert: {
+          annual_value?: number | null
+          auto_renew?: boolean | null
+          billing_frequency?: string | null
+          consumables_included?: boolean | null
+          consumables_list?: string | null
+          contract_type?: string
+          coverage_type?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          exclusions?: string | null
+          id?: string
+          inclusions?: string | null
+          max_breakdowns_per_year?: number | null
+          name: string
+          penalty_clause?: string | null
+          pm_frequency?: string | null
+          pm_visits_per_year?: number | null
+          sla_resolution_hours?: number | null
+          sla_response_hours?: number | null
+          spares_coverage_details?: string | null
+          spares_included?: boolean | null
+          spares_max_value?: number | null
+          updated_at?: string
+          working_days?: string | null
+          working_hours?: string | null
+        }
+        Update: {
+          annual_value?: number | null
+          auto_renew?: boolean | null
+          billing_frequency?: string | null
+          consumables_included?: boolean | null
+          consumables_list?: string | null
+          contract_type?: string
+          coverage_type?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          exclusions?: string | null
+          id?: string
+          inclusions?: string | null
+          max_breakdowns_per_year?: number | null
+          name?: string
+          penalty_clause?: string | null
+          pm_frequency?: string | null
+          pm_visits_per_year?: number | null
+          sla_resolution_hours?: number | null
+          sla_response_hours?: number | null
+          spares_coverage_details?: string | null
+          spares_included?: boolean | null
+          spares_max_value?: number | null
+          updated_at?: string
+          working_days?: string | null
+          working_hours?: string | null
+        }
+        Relationships: []
+      }
       contracts: {
         Row: {
           address: string | null
@@ -649,6 +736,7 @@ export type Database = {
           asset_name: string
           category: string
           commissioning_date: string | null
+          contract_id: string | null
           created_at: string
           customer_id: string
           customer_name: string
@@ -672,6 +760,7 @@ export type Database = {
           asset_name: string
           category?: string
           commissioning_date?: string | null
+          contract_id?: string | null
           created_at?: string
           customer_id: string
           customer_name: string
@@ -695,6 +784,7 @@ export type Database = {
           asset_name?: string
           category?: string
           commissioning_date?: string | null
+          contract_id?: string | null
           created_at?: string
           customer_id?: string
           customer_name?: string
@@ -714,6 +804,13 @@ export type Database = {
           warranty_expiry?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "customer_assets_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "customer_assets_customer_id_fkey"
             columns: ["customer_id"]
