@@ -557,7 +557,7 @@ export default function CreateServiceContract() {
                 <Label>Spares Coverage Details</Label>
                 <Textarea value={form.spares_coverage_details} onChange={(e) => setForm({ ...form, spares_coverage_details: e.target.value })} placeholder="e.g. All OEM spares covered up to ₹50,000/year..." rows={3} />
               </div>
-              <p className="text-xs text-muted-foreground bg-muted/50 rounded-lg p-3">💡 After creating the contract, you can link specific spare parts from the Spare Parts module in the contract detail view.</p>
+              <SparePartsPickerLocal value={linkedSpareParts} onChange={setLinkedSpareParts} />
             </div>
           )}
         </div>
