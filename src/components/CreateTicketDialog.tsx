@@ -137,6 +137,7 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
         scheduled_date: form.scheduled_date || null,
         status: "Open",
         ticket_type: "Issue",
+        support_mode: form.support_mode,
         created_by: user?.id,
       });
       if (error) throw error;
