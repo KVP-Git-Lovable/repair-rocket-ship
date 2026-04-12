@@ -41,6 +41,7 @@ export default function ServiceContractDetail() {
   const [pmDialogOpen, setPmDialogOpen] = useState(false);
   const [proposedDates, setProposedDates] = useState<string[]>([]);
   const [creatingPM, setCreatingPM] = useState(false);
+  const [assetSearch, setAssetSearch] = useState("");
 
   const { data: contract, isLoading } = useQuery({
     queryKey: ["contract", id],
