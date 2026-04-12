@@ -36,6 +36,7 @@ import PlaceholderPage from "./pages/PlaceholderPage";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 import AIAssistant from "./pages/AIAssistant";
+import ContractTemplates from "./pages/ContractTemplates";
 
 const queryClient = new QueryClient();
 
@@ -77,6 +78,7 @@ function ProtectedRoutes() {
         <Route path="/service-contracts" element={<ServiceContracts />} />
         <Route path="/service-contracts/new" element={<CreateServiceContract />} />
         <Route path="/service-contracts/:id" element={<ServiceContractDetail />} />
+        <Route path="/contract-templates" element={<ContractTemplates />} />
         <Route path="/invoices" element={<Invoices />} />
         <Route path="/expenses" element={<Expenses />} />
         <Route path="/knowledge-base" element={<KnowledgeBase />} />
