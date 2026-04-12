@@ -248,60 +248,83 @@ export default function ServiceContractDetail() {
       </div>
 
       {/* Key metrics */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
-        <div className="stat-card">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1"><Calendar size={12} /> Period</div>
-          {editing ? (
-            <div className="space-y-1">
-              <Input type="date" className="h-7 text-xs" value={data.start_date} onChange={(e) => setField("start_date", e.target.value)} />
-              <Input type="date" className="h-7 text-xs" value={data.end_date} onChange={(e) => setField("end_date", e.target.value)} />
+      {(() => {
+        const billingMultiplier: Record<string, number> = { Monthly: 12, Quarterly: 4, "Half-Yearly": 2, Annual: 1, "One-Time": 1 };
+        const sv = Number((data as any).service_value || 0);
+        const bf = data.billing_frequency || "Quarterly";
+        const annualVal = sv > 0 ? sv * (billingMultiplier[bf] || 4) : Number(data.value || 0);
+        const startD = new Date(data.start_date);
+        const endD = new Date(data.end_date);
+        const years = Math.max(0, (endD.getTime() - startD.getTime()) / (365.25 * 86400000));
+        const totalVal = Math.round(annualVal * years);
+
+        return (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-4">
+            <div className="stat-card">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1"><Calendar size={12} /> Period</div>
+              {editing ? (
+                <div className="space-y-1">
+                  <Input type="date" className="h-7 text-xs" value={data.start_date} onChange={(e) => setField("start_date", e.target.value)} />
+                  <Input type="date" className="h-7 text-xs" value={data.end_date} onChange={(e) => setField("end_date", e.target.value)} />
+                </div>
+              ) : (
+                <div className="text-sm font-medium text-foreground">{contract.start_date} → {contract.end_date}</div>
+              )}
             </div>
-          ) : (
-            <div className="text-sm font-medium text-foreground">{contract.start_date} → {contract.end_date}</div>
-          )}
-        </div>
-        <div className="stat-card">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1"><DollarSign size={12} /> Annual Value</div>
-          {editing ? (
-            <Input type="number" className="h-7 text-xs" value={data.value || 0} onChange={(e) => setField("value", parseFloat(e.target.value) || 0)} />
-          ) : (
-            <>
-              <div className="text-sm font-medium text-foreground">₹{Number(contract.value).toLocaleString()}</div>
-              <div className="text-xs text-muted-foreground">{contract.billing_frequency} billing</div>
-            </>
-          )}
-          {editing && (
-            <Select value={data.billing_frequency || "Quarterly"} onValueChange={(v) => setField("billing_frequency", v)}>
-              <SelectTrigger className="h-7 text-xs mt-1"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {["Monthly", "Quarterly", "Half-Yearly", "Annual", "One-Time"].map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          )}
-        </div>
-        <div className="stat-card">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1"><Clock size={12} /> SLA Response</div>
-          {editing ? (
-            <Select value={String(data.sla_response_hours || 4)} onValueChange={(v) => setField("sla_response_hours", Number(v))}>
-              <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
-              <SelectContent>{[1, 2, 4, 8, 12, 24, 48].map(h => <SelectItem key={h} value={String(h)}>{h} hours</SelectItem>)}</SelectContent>
-            </Select>
-          ) : (
-            <div className="text-sm font-medium text-foreground">{data.sla_response_hours || 4} hours</div>
-          )}
-        </div>
-        <div className="stat-card">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1"><Wrench size={12} /> SLA Resolution</div>
-          {editing ? (
-            <Select value={String(data.sla_resolution_hours || 24)} onValueChange={(v) => setField("sla_resolution_hours", Number(v))}>
-              <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
-              <SelectContent>{[4, 8, 12, 24, 48, 72, 168].map(h => <SelectItem key={h} value={String(h)}>{h} hours</SelectItem>)}</SelectContent>
-            </Select>
-          ) : (
-            <div className="text-sm font-medium text-foreground">{data.sla_resolution_hours || 24} hours</div>
-          )}
-        </div>
-      </div>
+            <div className="stat-card">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1"><DollarSign size={12} /> Service Value</div>
+              {editing ? (
+                <Input type="number" className="h-7 text-xs" value={(data as any).service_value || 0} onChange={(e) => setField("service_value", parseFloat(e.target.value) || 0)} />
+              ) : (
+                <>
+                  <div className="text-sm font-medium text-foreground">₹{sv.toLocaleString()}</div>
+                  <div className="text-[10px] text-muted-foreground">per {bf.toLowerCase()} cycle</div>
+                </>
+              )}
+              {editing && (
+                <Select value={data.billing_frequency || "Quarterly"} onValueChange={(v) => setField("billing_frequency", v)}>
+                  <SelectTrigger className="h-7 text-xs mt-1"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {["Monthly", "Quarterly", "Half-Yearly", "Annual", "One-Time"].map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+            <div className="stat-card">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1"><DollarSign size={12} /> Annual Value</div>
+              <div className="text-sm font-medium text-foreground">₹{annualVal.toLocaleString()}</div>
+              <div className="text-[10px] text-muted-foreground">{bf} billing</div>
+            </div>
+            <div className="stat-card">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1"><DollarSign size={12} /> Total Value</div>
+              <div className="text-sm font-medium text-foreground">₹{totalVal.toLocaleString()}</div>
+              <div className="text-[10px] text-muted-foreground">{years.toFixed(1)} years</div>
+            </div>
+            <div className="stat-card">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1"><Clock size={12} /> SLA Response</div>
+              {editing ? (
+                <Select value={String(data.sla_response_hours || 4)} onValueChange={(v) => setField("sla_response_hours", Number(v))}>
+                  <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>{[1, 2, 4, 8, 12, 24, 48].map(h => <SelectItem key={h} value={String(h)}>{h} hours</SelectItem>)}</SelectContent>
+                </Select>
+              ) : (
+                <div className="text-sm font-medium text-foreground">{data.sla_response_hours || 4} hours</div>
+              )}
+            </div>
+            <div className="stat-card">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1"><Wrench size={12} /> SLA Resolution</div>
+              {editing ? (
+                <Select value={String(data.sla_resolution_hours || 24)} onValueChange={(v) => setField("sla_resolution_hours", Number(v))}>
+                  <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>{[4, 8, 12, 24, 48, 72, 168].map(h => <SelectItem key={h} value={String(h)}>{h} hours</SelectItem>)}</SelectContent>
+                </Select>
+              ) : (
+                <div className="text-sm font-medium text-foreground">{data.sla_resolution_hours || 24} hours</div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
         {/* SLA & PM Details */}
