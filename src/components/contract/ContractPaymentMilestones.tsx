@@ -111,7 +111,7 @@ export default function ContractPaymentMilestones({ contractId, billingFrequency
 
   const startEditing = (m: any) => {
     setEditingId(m.id);
-    setEditData({ status: m.status, invoice_number: m.invoice_number || "", paid_date: m.paid_date || "", paid_amount: m.paid_amount || 0, notes: m.notes || "" });
+    setEditData({ due_date: m.due_date || "", amount: m.amount || 0, status: m.status, invoice_number: m.invoice_number || "", paid_date: m.paid_date || "", paid_amount: m.paid_amount || 0, notes: m.notes || "" });
   };
 
   return (
@@ -155,7 +155,15 @@ export default function ContractPaymentMilestones({ contractId, billingFrequency
             <div key={m.id} className="p-3 bg-muted/50 rounded-lg">
               {editingId === m.id ? (
                 <div className="space-y-3">
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    <div className="space-y-1">
+                      <Label className="text-xs">Due Date</Label>
+                      <Input type="date" className="h-7 text-xs" value={editData.due_date || ""} onChange={(e) => setEditData({ ...editData, due_date: e.target.value })} />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Amount (₹)</Label>
+                      <Input type="number" className="h-7 text-xs" value={editData.amount || 0} onChange={(e) => setEditData({ ...editData, amount: parseFloat(e.target.value) || 0 })} />
+                    </div>
                     <div className="space-y-1">
                       <Label className="text-xs">Status</Label>
                       <Select value={editData.status} onValueChange={(v) => setEditData({ ...editData, status: v })}>
@@ -170,17 +178,19 @@ export default function ContractPaymentMilestones({ contractId, billingFrequency
                       <Input className="h-7 text-xs" value={editData.invoice_number} onChange={(e) => setEditData({ ...editData, invoice_number: e.target.value })} />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs">Paid Date</Label>
-                      <Input type="date" className="h-7 text-xs" value={editData.paid_date} onChange={(e) => setEditData({ ...editData, paid_date: e.target.value })} />
-                    </div>
-                    <div className="space-y-1">
                       <Label className="text-xs">Paid Amount</Label>
                       <Input type="number" className="h-7 text-xs" value={editData.paid_amount} onChange={(e) => setEditData({ ...editData, paid_amount: parseFloat(e.target.value) || 0 })} />
                     </div>
                   </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Notes</Label>
-                    <Input className="h-7 text-xs" value={editData.notes} onChange={(e) => setEditData({ ...editData, notes: e.target.value })} />
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <Label className="text-xs">Paid Date</Label>
+                      <Input type="date" className="h-7 text-xs" value={editData.paid_date} onChange={(e) => setEditData({ ...editData, paid_date: e.target.value })} />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Notes</Label>
+                      <Input className="h-7 text-xs" value={editData.notes} onChange={(e) => setEditData({ ...editData, notes: e.target.value })} />
+                    </div>
                   </div>
                   <div className="flex gap-2">
                     <Button size="sm" className="h-7 text-xs" onClick={() => updateMutation.mutate({ id: m.id, updates: editData })} disabled={updateMutation.isPending}>Save</Button>

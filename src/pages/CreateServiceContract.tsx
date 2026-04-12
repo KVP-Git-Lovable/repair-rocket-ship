@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import SparePartsPickerLocal, { type LocalSparePart } from "@/components/contract/SparePartsPickerLocal";
 
 export default function CreateServiceContract() {
   const navigate = useNavigate();
@@ -143,6 +144,8 @@ export default function CreateServiceContract() {
   };
 
   const [coveredAssets, setCoveredAssets] = useState<CoveredAsset[]>([]);
+  const [linkedSpareParts, setLinkedSpareParts] = useState<LocalSparePart[]>([]);
+  const [assetSearch, setAssetSearch] = useState("");
 
   const selectedCustomer = useMemo(() => customers.find((c: any) => c.id === form.customer_id), [customers, form.customer_id]);
 
@@ -265,6 +268,55 @@ export default function CreateServiceContract() {
           }))
         );
         if (assetError) throw assetError;
+      }
+
+      // Insert linked spare parts
+      if (linkedSpareParts.length > 0 && contract) {
+        const { error: spError } = await supabase.from("contract_spare_parts").insert(
+          linkedSpareParts.map(sp => ({
+            contract_id: contract.id,
+            spare_part_id: sp.spare_part_id,
+            coverage_status: sp.coverage_status,
+          }))
+        );
+        if (spError) throw spError;
+      }
+
+      // Auto-generate payment milestones
+      if (contract && form.service_value > 0 && form.start_date && form.end_date) {
+        const monthsMap: Record<string, number> = { Monthly: 1, Quarterly: 3, "Half-Yearly": 6, Annual: 12, "One-Time": 0 };
+        const interval = monthsMap[form.billing_frequency] || 3;
+        const milestones: any[] = [];
+        const start = new Date(form.start_date);
+        const end = new Date(form.end_date);
+
+        if (interval === 0) {
+          milestones.push({
+            contract_id: contract.id,
+            milestone_number: 1,
+            due_date: form.start_date,
+            amount: form.service_value,
+            status: "Pending",
+          });
+        } else {
+          let current = new Date(start);
+          let num = 1;
+          while (current <= end) {
+            milestones.push({
+              contract_id: contract.id,
+              milestone_number: num,
+              due_date: current.toISOString().split("T")[0],
+              amount: form.service_value,
+              status: "Pending",
+            });
+            num++;
+            current.setMonth(current.getMonth() + interval);
+          }
+        }
+
+        if (milestones.length > 0) {
+          await supabase.from("payment_milestones").insert(milestones);
+        }
       }
 
       return contract;
@@ -505,7 +557,7 @@ export default function CreateServiceContract() {
                 <Label>Spares Coverage Details</Label>
                 <Textarea value={form.spares_coverage_details} onChange={(e) => setForm({ ...form, spares_coverage_details: e.target.value })} placeholder="e.g. All OEM spares covered up to ₹50,000/year..." rows={3} />
               </div>
-              <p className="text-xs text-muted-foreground bg-muted/50 rounded-lg p-3">💡 After creating the contract, you can link specific spare parts from the Spare Parts module in the contract detail view.</p>
+              <SparePartsPickerLocal value={linkedSpareParts} onChange={setLinkedSpareParts} />
             </div>
           )}
         </div>
@@ -514,21 +566,51 @@ export default function CreateServiceContract() {
         <div className="bg-card rounded-lg border p-5">
           <div className="flex items-center justify-between border-b pb-2 mb-4">
             <h2 className="font-semibold text-sm text-foreground">Covered Assets ({coveredAssets.length})</h2>
-            <div className="flex items-center gap-2">
-              {customerAssets.length > 0 && (
-                <Select onValueChange={addFromCustomerAsset}>
-                  <SelectTrigger className="h-8 text-xs w-[200px]"><SelectValue placeholder="Add asset from master" /></SelectTrigger>
-                  <SelectContent>
-                    {customerAssets.map((a: any) => (
-                      <SelectItem key={a.id} value={a.id}>
-                        {a.asset_name} {a.serial_number ? `(${a.serial_number})` : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
           </div>
+
+          {form.customer_id && customerAssets.length > 0 && (
+            <div className="mb-4 space-y-2">
+              <div className="flex items-center gap-2 bg-muted/50 border rounded-md px-3 py-1.5">
+                <Search size={14} className="text-muted-foreground" />
+                <input
+                  value={assetSearch}
+                  onChange={(e) => setAssetSearch(e.target.value)}
+                  placeholder="Search customer assets..."
+                  className="bg-transparent text-sm outline-none w-full placeholder:text-muted-foreground"
+                />
+              </div>
+              <div className="max-h-[200px] overflow-y-auto border rounded-lg divide-y">
+                {customerAssets
+                  .filter((a: any) => {
+                    if (!assetSearch) return true;
+                    const q = assetSearch.toLowerCase();
+                    return a.asset_name.toLowerCase().includes(q) || (a.serial_number || "").toLowerCase().includes(q) || (a.model || "").toLowerCase().includes(q) || (a.category || "").toLowerCase().includes(q);
+                  })
+                  .map((a: any) => {
+                    const alreadyAdded = coveredAssets.some(ca => ca.customer_asset_id === a.id);
+                    return (
+                      <div key={a.id} className="flex items-center justify-between px-3 py-2 text-xs hover:bg-muted/50">
+                        <div>
+                          <span className="font-medium text-foreground">{a.asset_name}</span>
+                          {a.serial_number && <span className="text-muted-foreground ml-2">S/N: {a.serial_number}</span>}
+                          {a.model && <span className="text-muted-foreground ml-2">Model: {a.model}</span>}
+                          <span className="text-muted-foreground ml-2">{a.category}</span>
+                        </div>
+                        <Button
+                          variant={alreadyAdded ? "ghost" : "outline"}
+                          size="sm"
+                          className="h-6 text-[10px]"
+                          disabled={alreadyAdded}
+                          onClick={() => addFromCustomerAsset(a.id)}
+                        >
+                          {alreadyAdded ? "Added" : "Add"}
+                        </Button>
+                      </div>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
 
           {coveredAssets.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-6">
