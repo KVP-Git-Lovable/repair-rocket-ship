@@ -113,6 +113,10 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
     });
   };
 
+  // Get linked contract for selected asset
+  const selectedAssetData = customerAssets.find((a: any) => a.asset_name === form.asset_name);
+  const linkedContract = selectedAssetData?.contracts as any;
+
   const createTicket = useMutation({
     mutationFn: async () => {
       const ticketNumber = `TKT-${String(ticketCount + 1001).padStart(4, "0")}`;
