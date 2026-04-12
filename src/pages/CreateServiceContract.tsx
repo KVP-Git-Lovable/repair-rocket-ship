@@ -144,6 +144,8 @@ export default function CreateServiceContract() {
   };
 
   const [coveredAssets, setCoveredAssets] = useState<CoveredAsset[]>([]);
+  const [linkedSpareParts, setLinkedSpareParts] = useState<LocalSparePart[]>([]);
+  const [assetSearch, setAssetSearch] = useState("");
 
   const selectedCustomer = useMemo(() => customers.find((c: any) => c.id === form.customer_id), [customers, form.customer_id]);
 
