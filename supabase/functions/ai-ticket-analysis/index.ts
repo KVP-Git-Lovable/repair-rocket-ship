@@ -169,7 +169,7 @@ Keep it brief and actionable.`;
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     } else if (type === "enrich-text") {
-      const { field, currentValue, ticketData } = await req.json();
+      const { field, currentValue, ticketData } = body;
 
       const prompt = `You are a field service expert. Improve the following ${field === "issue" ? "issue summary" : "detailed description"} for a service ticket.
 
