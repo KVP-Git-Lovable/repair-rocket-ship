@@ -569,6 +569,7 @@ export type Database = {
       contract_templates: {
         Row: {
           annual_value: number | null
+          asset_category: string | null
           auto_renew: boolean | null
           billing_frequency: string | null
           consumables_included: boolean | null
@@ -591,12 +592,14 @@ export type Database = {
           spares_coverage_details: string | null
           spares_included: boolean | null
           spares_max_value: number | null
+          terms: string | null
           updated_at: string
           working_days: string | null
           working_hours: string | null
         }
         Insert: {
           annual_value?: number | null
+          asset_category?: string | null
           auto_renew?: boolean | null
           billing_frequency?: string | null
           consumables_included?: boolean | null
@@ -619,12 +622,14 @@ export type Database = {
           spares_coverage_details?: string | null
           spares_included?: boolean | null
           spares_max_value?: number | null
+          terms?: string | null
           updated_at?: string
           working_days?: string | null
           working_hours?: string | null
         }
         Update: {
           annual_value?: number | null
+          asset_category?: string | null
           auto_renew?: boolean | null
           billing_frequency?: string | null
           consumables_included?: boolean | null
@@ -647,6 +652,7 @@ export type Database = {
           spares_coverage_details?: string | null
           spares_included?: boolean | null
           spares_max_value?: number | null
+          terms?: string | null
           updated_at?: string
           working_days?: string | null
           working_hours?: string | null
