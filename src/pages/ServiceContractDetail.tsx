@@ -523,6 +523,18 @@ export default function ServiceContractDetail() {
         )}
       </div>
 
+      {/* Payment Milestones */}
+      <div className="bg-card rounded-lg border p-5 mb-4">
+        <ContractPaymentMilestones
+          contractId={id!}
+          billingFrequency={contract.billing_frequency || "Quarterly"}
+          serviceValue={Number((contract as any).service_value || 0)}
+          startDate={contract.start_date}
+          endDate={contract.end_date}
+          readOnly={!editing}
+        />
+      </div>
+
       {/* Related Tickets */}
       <div className="bg-card rounded-lg border p-5 mb-4">
         <h2 className="font-semibold text-sm text-foreground border-b pb-2 mb-3">
