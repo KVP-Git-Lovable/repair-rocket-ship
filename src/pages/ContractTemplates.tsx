@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Search, FileText, Edit, Trash2, ArrowLeft, Save, Loader2, Copy } from "lucide-react";
+import { Plus, Search, FileText, Edit, Trash2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -36,6 +36,17 @@ export default function ContractTemplates() {
     },
   });
 
+  // Fetch distinct asset categories from customer_assets for the lookup
+  const { data: assetCategories = [] } = useQuery({
+    queryKey: ["asset-categories-lookup"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("customer_assets").select("category").order("category");
+      if (error) throw error;
+      const unique = [...new Set((data || []).map((a: any) => a.category).filter(Boolean))];
+      return unique as string[];
+    },
+  });
+
   const filtered = templates.filter((t: any) => {
     if (!search) return true;
     return t.name.toLowerCase().includes(search.toLowerCase()) || (t.description || "").toLowerCase().includes(search.toLowerCase());
@@ -66,6 +77,8 @@ export default function ContractTemplates() {
         max_breakdowns_per_year: form.max_breakdowns_per_year || null,
         auto_renew: form.auto_renew || false,
         annual_value: form.annual_value || 0,
+        terms: form.terms || null,
+        asset_category: form.asset_category || null,
         updated_at: new Date().toISOString(),
       };
       if (form.id) {
@@ -145,6 +158,7 @@ export default function ContractTemplates() {
                 <span className="status-badge text-[10px] status-resolved">{t.contract_type}</span>
               </div>
               <div className="space-y-1 text-xs text-muted-foreground mb-3">
+                {t.asset_category && <div>Asset: {t.asset_category}</div>}
                 <div>Coverage: {t.coverage_type} · SLA: {t.sla_response_hours}h / {t.sla_resolution_hours}h</div>
                 <div>PM: {t.pm_frequency} ({t.pm_visits_per_year}x/yr) · Billing: {t.billing_frequency}</div>
                 {t.spares_included && <div>Spares included (Max: ₹{Number(t.spares_max_value || 0).toLocaleString()})</div>}
@@ -173,14 +187,27 @@ export default function ContractTemplates() {
               </div>
             </div>
             <div><Label className="text-xs">Description</Label><Textarea value={form.description || ""} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} placeholder="Template description..." /></div>
+
             <div className="grid grid-cols-2 gap-3">
+              <div><Label className="text-xs">Asset Covered (Category)</Label>
+                <Select value={form.asset_category || "none"} onValueChange={(v) => setForm({ ...form, asset_category: v === "none" ? null : v })}>
+                  <SelectTrigger><SelectValue placeholder="Select asset category" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">— None —</SelectItem>
+                    {assetCategories.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
               <div><Label className="text-xs">Coverage Type</Label>
                 <Select value={form.coverage_type || "Comprehensive"} onValueChange={(v) => setForm({ ...form, coverage_type: v })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>{coverageTypes.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
               <div><Label className="text-xs">Annual Value (₹)</Label><Input type="number" value={form.annual_value || ""} onChange={(e) => setForm({ ...form, annual_value: Number(e.target.value) })} /></div>
+              <div />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div><Label className="text-xs">SLA Response (hours)</Label><Input type="number" value={form.sla_response_hours || ""} onChange={(e) => setForm({ ...form, sla_response_hours: Number(e.target.value) })} /></div>
@@ -226,6 +253,7 @@ export default function ContractTemplates() {
             <div><Label className="text-xs">Inclusions</Label><Textarea value={form.inclusions || ""} onChange={(e) => setForm({ ...form, inclusions: e.target.value })} rows={2} /></div>
             <div><Label className="text-xs">Exclusions</Label><Textarea value={form.exclusions || ""} onChange={(e) => setForm({ ...form, exclusions: e.target.value })} rows={2} /></div>
             <div><Label className="text-xs">Penalty Clause</Label><Textarea value={form.penalty_clause || ""} onChange={(e) => setForm({ ...form, penalty_clause: e.target.value })} rows={2} /></div>
+            <div><Label className="text-xs">Terms & Conditions</Label><Textarea value={form.terms || ""} onChange={(e) => setForm({ ...form, terms: e.target.value })} rows={3} placeholder="General terms and conditions..." /></div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => { setDialogOpen(false); setForm({}); }}>Cancel</Button>
