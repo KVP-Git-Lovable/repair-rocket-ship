@@ -384,10 +384,10 @@ export default function CustomerAssets() {
             </div>
             <div>
               <Label className="text-xs">Service Contract</Label>
-              <Select value={form.contract_id || ""} onValueChange={(v) => setForm({ ...form, contract_id: v })}>
+              <Select value={form.contract_id || "none"} onValueChange={(v) => setForm({ ...form, contract_id: v === "none" ? null : v })}>
                 <SelectTrigger><SelectValue placeholder="Link to service contract" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">None</SelectItem>
+                  <SelectItem value="none">None</SelectItem>
                   {contracts.filter((c: any) => !form.customer_id || c.customer_name === customers.find((cu: any) => cu.id === form.customer_id)?.name).map((c: any) => <SelectItem key={c.id} value={c.id}>{c.contract_number} - {c.customer_name} ({c.contract_type})</SelectItem>)}
                 </SelectContent>
               </Select>
