@@ -34,13 +34,24 @@ export default function CreateServiceContract() {
     },
   });
 
+  const { data: templates = [] } = useQuery({
+    queryKey: ["contract-templates"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("contract_templates").select("*").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
   const [form, setForm] = useState({
+    template_id: "",
     customer_id: "",
     customer_name: "",
     contract_type: "AMC",
     coverage_type: "Comprehensive",
     start_date: "",
     end_date: "",
+    service_value: 0,
     value: 0,
     billing_frequency: "Quarterly",
     auto_renew: false,
@@ -70,6 +81,51 @@ export default function CreateServiceContract() {
     contact_phone: "",
     asset_name: "",
   });
+
+  // Compute annual value from service value & billing frequency
+  const billingMultiplier: Record<string, number> = { Monthly: 12, Quarterly: 4, "Half-Yearly": 2, Annual: 1, "One-Time": 1 };
+  const annualContractValue = form.service_value * (billingMultiplier[form.billing_frequency] || 4);
+
+  // Compute total contract value from annual value & contract period
+  const computeTotalContractValue = () => {
+    if (!form.start_date || !form.end_date) return 0;
+    const start = new Date(form.start_date);
+    const end = new Date(form.end_date);
+    const years = Math.max(0, (end.getTime() - start.getTime()) / (365.25 * 86400000));
+    return Math.round(annualContractValue * years);
+  };
+  const totalContractValue = computeTotalContractValue();
+
+  const applyTemplate = (templateId: string) => {
+    const t = templates.find((tpl: any) => tpl.id === templateId);
+    if (!t) return;
+    setForm(prev => ({
+      ...prev,
+      template_id: templateId,
+      contract_type: t.contract_type || prev.contract_type,
+      coverage_type: t.coverage_type || prev.coverage_type,
+      sla_response_hours: t.sla_response_hours || prev.sla_response_hours,
+      sla_resolution_hours: t.sla_resolution_hours || prev.sla_resolution_hours,
+      pm_frequency: t.pm_frequency || prev.pm_frequency,
+      pm_visits_per_year: t.pm_visits_per_year || prev.pm_visits_per_year,
+      spares_included: t.spares_included || false,
+      spares_max_value: t.spares_max_value || 0,
+      spares_coverage_details: t.spares_coverage_details || "",
+      consumables_included: t.consumables_included || false,
+      consumables_list: t.consumables_list || "",
+      inclusions: t.inclusions || "",
+      exclusions: t.exclusions || "",
+      penalty_clause: t.penalty_clause || "",
+      billing_frequency: t.billing_frequency || prev.billing_frequency,
+      working_hours: t.working_hours || prev.working_hours,
+      working_days: t.working_days || prev.working_days,
+      max_breakdowns_per_year: t.max_breakdowns_per_year || 0,
+      auto_renew: t.auto_renew || false,
+      service_value: t.annual_value ? t.annual_value / (billingMultiplier[t.billing_frequency || "Quarterly"] || 4) : prev.service_value,
+      terms: t.terms || prev.terms,
+    }));
+    toast.success(`Template "${t.name}" applied`);
+  };
 
   type CoveredAsset = {
     customer_asset_id: string;
@@ -161,7 +217,8 @@ export default function CreateServiceContract() {
         coverage_type: form.coverage_type,
         start_date: form.start_date,
         end_date: form.end_date,
-        value: form.value,
+        value: annualContractValue,
+        service_value: form.service_value,
         billing_frequency: form.billing_frequency,
         auto_renew: form.auto_renew,
         address: form.address || null,
@@ -183,6 +240,7 @@ export default function CreateServiceContract() {
         terms: form.terms || null,
         contact_person: form.contact_person || null,
         contact_phone: form.contact_phone || null,
+        template_id: form.template_id || null,
         status: "Active",
       }).select().single();
       if (error) throw error;
@@ -231,6 +289,24 @@ export default function CreateServiceContract() {
       </div>
 
       <div className="space-y-6 max-w-4xl">
+        {/* Template Selector */}
+        <div className="bg-card rounded-lg border p-5">
+          <h2 className="font-semibold text-sm text-foreground border-b pb-2 mb-4">Contract Template (Optional)</h2>
+          <div className="space-y-2">
+            <Label>Apply a Template</Label>
+            <Select value={form.template_id || "none"} onValueChange={(v) => v !== "none" ? applyTemplate(v) : setForm({ ...form, template_id: "" })}>
+              <SelectTrigger><SelectValue placeholder="Select a template to auto-fill fields" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">— No Template —</SelectItem>
+                {templates.map((t: any) => (
+                  <SelectItem key={t.id} value={t.id}>{t.name} ({t.contract_type}){t.asset_category ? ` · ${t.asset_category}` : ""}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">Selecting a template will pre-fill contract type, SLA, PM, spares, and terms fields.</p>
+          </div>
+        </div>
+
         {/* Section 1: Customer & Contract Basics */}
         <div className="bg-card rounded-lg border p-5">
           <h2 className="font-semibold text-sm text-foreground border-b pb-2 mb-4">Customer & Contract Type</h2>
@@ -280,7 +356,7 @@ export default function CreateServiceContract() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
             <div className="space-y-2">
               <Label>Start Date *</Label>
               <Input type="date" value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} />
@@ -290,10 +366,6 @@ export default function CreateServiceContract() {
               <Input type="date" value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <Label>Annual Contract Value (₹)</Label>
-              <Input type="number" value={form.value} onChange={(e) => setForm({ ...form, value: parseFloat(e.target.value) || 0 })} />
-            </div>
-            <div className="space-y-2">
               <Label>Billing Frequency</Label>
               <Select value={form.billing_frequency} onValueChange={(v) => setForm({ ...form, billing_frequency: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
@@ -301,6 +373,24 @@ export default function CreateServiceContract() {
                   {["Monthly", "Quarterly", "Half-Yearly", "Annual", "One-Time"].map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
                 </SelectContent>
               </Select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+            <div className="space-y-2">
+              <Label>Service Value (₹)</Label>
+              <Input type="number" value={form.service_value || ""} onChange={(e) => setForm({ ...form, service_value: parseFloat(e.target.value) || 0 })} placeholder="Per billing cycle" />
+              <p className="text-[10px] text-muted-foreground">Service value based on billing frequency</p>
+            </div>
+            <div className="space-y-2">
+              <Label>Annual Contract Value (₹)</Label>
+              <Input type="number" value={annualContractValue} readOnly className="bg-muted/50" />
+              <p className="text-[10px] text-muted-foreground">= Service Value × {billingMultiplier[form.billing_frequency] || 4} ({form.billing_frequency})</p>
+            </div>
+            <div className="space-y-2">
+              <Label>Total Contract Value (₹)</Label>
+              <Input type="number" value={totalContractValue} readOnly className="bg-muted/50" />
+              <p className="text-[10px] text-muted-foreground">= Annual Value × contract period</p>
             </div>
           </div>
 

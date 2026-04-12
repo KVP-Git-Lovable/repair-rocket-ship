@@ -683,6 +683,7 @@ export type Database = {
           penalty_clause: string | null
           pm_frequency: string | null
           pm_visits_per_year: number | null
+          service_value: number | null
           sla_resolution_hours: number | null
           sla_response_hours: number | null
           spares_coverage_details: string | null
@@ -690,6 +691,7 @@ export type Database = {
           spares_max_value: number | null
           start_date: string
           status: string
+          template_id: string | null
           terms: string | null
           updated_at: string
           value: number | null
@@ -719,6 +721,7 @@ export type Database = {
           penalty_clause?: string | null
           pm_frequency?: string | null
           pm_visits_per_year?: number | null
+          service_value?: number | null
           sla_resolution_hours?: number | null
           sla_response_hours?: number | null
           spares_coverage_details?: string | null
@@ -726,6 +729,7 @@ export type Database = {
           spares_max_value?: number | null
           start_date: string
           status?: string
+          template_id?: string | null
           terms?: string | null
           updated_at?: string
           value?: number | null
@@ -755,6 +759,7 @@ export type Database = {
           penalty_clause?: string | null
           pm_frequency?: string | null
           pm_visits_per_year?: number | null
+          service_value?: number | null
           sla_resolution_hours?: number | null
           sla_response_hours?: number | null
           spares_coverage_details?: string | null
@@ -762,6 +767,7 @@ export type Database = {
           spares_max_value?: number | null
           start_date?: string
           status?: string
+          template_id?: string | null
           terms?: string | null
           updated_at?: string
           value?: number | null
@@ -774,6 +780,13 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "contract_templates"
             referencedColumns: ["id"]
           },
         ]
@@ -1555,6 +1568,59 @@ export type Database = {
             columns: ["article_id"]
             isOneToOne: false
             referencedRelation: "knowledge_articles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_milestones: {
+        Row: {
+          amount: number
+          contract_id: string
+          created_at: string
+          due_date: string
+          id: string
+          invoice_number: string | null
+          milestone_number: number
+          notes: string | null
+          paid_amount: number | null
+          paid_date: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          contract_id: string
+          created_at?: string
+          due_date: string
+          id?: string
+          invoice_number?: string | null
+          milestone_number?: number
+          notes?: string | null
+          paid_amount?: number | null
+          paid_date?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          contract_id?: string
+          created_at?: string
+          due_date?: string
+          id?: string
+          invoice_number?: string | null
+          milestone_number?: number
+          notes?: string | null
+          paid_amount?: number | null
+          paid_date?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_milestones_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
             referencedColumns: ["id"]
           },
         ]
