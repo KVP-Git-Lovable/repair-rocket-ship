@@ -566,21 +566,51 @@ export default function CreateServiceContract() {
         <div className="bg-card rounded-lg border p-5">
           <div className="flex items-center justify-between border-b pb-2 mb-4">
             <h2 className="font-semibold text-sm text-foreground">Covered Assets ({coveredAssets.length})</h2>
-            <div className="flex items-center gap-2">
-              {customerAssets.length > 0 && (
-                <Select onValueChange={addFromCustomerAsset}>
-                  <SelectTrigger className="h-8 text-xs w-[200px]"><SelectValue placeholder="Add asset from master" /></SelectTrigger>
-                  <SelectContent>
-                    {customerAssets.map((a: any) => (
-                      <SelectItem key={a.id} value={a.id}>
-                        {a.asset_name} {a.serial_number ? `(${a.serial_number})` : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
           </div>
+
+          {form.customer_id && customerAssets.length > 0 && (
+            <div className="mb-4 space-y-2">
+              <div className="flex items-center gap-2 bg-muted/50 border rounded-md px-3 py-1.5">
+                <Search size={14} className="text-muted-foreground" />
+                <input
+                  value={assetSearch}
+                  onChange={(e) => setAssetSearch(e.target.value)}
+                  placeholder="Search customer assets..."
+                  className="bg-transparent text-sm outline-none w-full placeholder:text-muted-foreground"
+                />
+              </div>
+              <div className="max-h-[200px] overflow-y-auto border rounded-lg divide-y">
+                {customerAssets
+                  .filter((a: any) => {
+                    if (!assetSearch) return true;
+                    const q = assetSearch.toLowerCase();
+                    return a.asset_name.toLowerCase().includes(q) || (a.serial_number || "").toLowerCase().includes(q) || (a.model || "").toLowerCase().includes(q) || (a.category || "").toLowerCase().includes(q);
+                  })
+                  .map((a: any) => {
+                    const alreadyAdded = coveredAssets.some(ca => ca.customer_asset_id === a.id);
+                    return (
+                      <div key={a.id} className="flex items-center justify-between px-3 py-2 text-xs hover:bg-muted/50">
+                        <div>
+                          <span className="font-medium text-foreground">{a.asset_name}</span>
+                          {a.serial_number && <span className="text-muted-foreground ml-2">S/N: {a.serial_number}</span>}
+                          {a.model && <span className="text-muted-foreground ml-2">Model: {a.model}</span>}
+                          <span className="text-muted-foreground ml-2">{a.category}</span>
+                        </div>
+                        <Button
+                          variant={alreadyAdded ? "ghost" : "outline"}
+                          size="sm"
+                          className="h-6 text-[10px]"
+                          disabled={alreadyAdded}
+                          onClick={() => addFromCustomerAsset(a.id)}
+                        >
+                          {alreadyAdded ? "Added" : "Add"}
+                        </Button>
+                      </div>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
 
           {coveredAssets.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-6">
