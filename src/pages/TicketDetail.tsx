@@ -669,6 +669,9 @@ export default function TicketDetail() {
         <TicketCustomerSummary ticketId={id!} customerName={ticket.customer_name} />
       </div>
 
+      {/* Check In / Check Out */}
+      <TicketCheckInOut ticketId={id!} ticketNumber={ticket.ticket_number} customerName={ticket.customer_name} siteAddress={ticket.location_address} />
+
       {/* Appointments */}
       <TicketAppointments ticketId={id!} ticketNumber={ticket.ticket_number} customerName={ticket.customer_name} locationAddress={ticket.location_address} dispatcherName={ticket.dispatcher_name} />
 
