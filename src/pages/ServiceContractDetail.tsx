@@ -497,6 +497,51 @@ export default function ServiceContractDetail() {
         <h2 className="font-semibold text-sm text-foreground border-b pb-2 mb-3 flex items-center gap-2">
           <Shield size={14} /> Covered Assets ({coveredAssets.length})
         </h2>
+
+        {/* Add asset section (when editing) */}
+        {editing && contract?.customer_id && customerAssets.length > 0 && (
+          <div className="mb-4 space-y-2">
+            <div className="flex items-center gap-2 bg-muted/50 border rounded-md px-3 py-1.5">
+              <Search size={14} className="text-muted-foreground" />
+              <input
+                value={assetSearch}
+                onChange={(e) => setAssetSearch(e.target.value)}
+                placeholder="Search customer assets to add..."
+                className="bg-transparent text-sm outline-none w-full placeholder:text-muted-foreground"
+              />
+            </div>
+            <div className="max-h-[200px] overflow-y-auto border rounded-lg divide-y">
+              {customerAssets
+                .filter((a: any) => {
+                  if (!assetSearch) return true;
+                  const q = assetSearch.toLowerCase();
+                  return a.asset_name.toLowerCase().includes(q) || (a.serial_number || "").toLowerCase().includes(q) || (a.model || "").toLowerCase().includes(q);
+                })
+                .map((a: any) => {
+                  const alreadyAdded = coveredAssets.some((ca: any) => ca.customer_asset_id === a.id);
+                  return (
+                    <div key={a.id} className="flex items-center justify-between px-3 py-2 text-xs hover:bg-muted/50">
+                      <div>
+                        <span className="font-medium text-foreground">{a.asset_name}</span>
+                        {a.serial_number && <span className="text-muted-foreground ml-2">S/N: {a.serial_number}</span>}
+                        {a.model && <span className="text-muted-foreground ml-2">Model: {a.model}</span>}
+                      </div>
+                      <Button
+                        variant={alreadyAdded ? "ghost" : "outline"}
+                        size="sm"
+                        className="h-6 text-[10px]"
+                        disabled={alreadyAdded || addAssetMutation.isPending}
+                        onClick={() => addAssetMutation.mutate(a.id)}
+                      >
+                        {alreadyAdded ? "Added" : "Add"}
+                      </Button>
+                    </div>
+                  );
+                })}
+            </div>
+          </div>
+        )}
+
         {coveredAssets.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-4">No specific assets linked to this contract.</p>
         ) : (
@@ -510,11 +555,18 @@ export default function ServiceContractDetail() {
                       {[a.model && `Model: ${a.model}`, a.serial_number && `S/N: ${a.serial_number}`].filter(Boolean).join(" · ") || "—"}
                     </div>
                   </div>
-                  <div className="text-right text-xs text-muted-foreground">
-                    {a.same_address ? (
-                      <span className="flex items-center gap-1"><CheckCircle2 size={10} className="text-[hsl(var(--success))]" /> Contract address</span>
-                    ) : (
-                      <span>{a.site_address || "—"}</span>
+                  <div className="flex items-center gap-2">
+                    <div className="text-right text-xs text-muted-foreground">
+                      {a.same_address ? (
+                        <span className="flex items-center gap-1"><CheckCircle2 size={10} className="text-[hsl(var(--success))]" /> Contract address</span>
+                      ) : (
+                        <span>{a.site_address || "—"}</span>
+                      )}
+                    </div>
+                    {editing && (
+                      <Button variant="ghost" size="sm" className="h-6 px-1 text-destructive hover:text-destructive" onClick={() => removeAssetMutation.mutate(a.id)}>
+                        <Trash2 size={12} />
+                      </Button>
                     )}
                   </div>
                 </div>
