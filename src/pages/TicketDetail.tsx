@@ -119,6 +119,7 @@ export default function TicketDetail() {
     return asset ? `/customer-assets` : undefined;
   };
 
+  const { data: attachments = [], refetch: refetchAttachments } = useQuery({
     queryKey: ["ticket-attachments", id],
     queryFn: async () => {
       const { data, error } = await supabase.from("ticket_attachments").select("*").eq("ticket_id", id!).order("created_at", { ascending: false });
