@@ -34,6 +34,15 @@ export default function CreateServiceContract() {
     },
   });
 
+  const { data: templates = [] } = useQuery({
+    queryKey: ["contract-templates"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("contract_templates").select("*").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
   const [form, setForm] = useState({
     customer_id: "",
     customer_name: "",
