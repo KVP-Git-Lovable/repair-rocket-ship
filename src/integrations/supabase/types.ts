@@ -524,6 +524,48 @@ export type Database = {
           },
         ]
       }
+      contract_spare_parts: {
+        Row: {
+          contract_id: string
+          coverage_status: string
+          created_at: string
+          id: string
+          notes: string | null
+          spare_part_id: string
+        }
+        Insert: {
+          contract_id: string
+          coverage_status?: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          spare_part_id: string
+        }
+        Update: {
+          contract_id?: string
+          coverage_status?: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          spare_part_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_spare_parts_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_spare_parts_spare_part_id_fkey"
+            columns: ["spare_part_id"]
+            isOneToOne: false
+            referencedRelation: "spare_parts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contract_templates: {
         Row: {
           annual_value: number | null
