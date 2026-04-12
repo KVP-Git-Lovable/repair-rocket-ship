@@ -81,7 +81,44 @@ export default function TicketDetail() {
     },
   });
 
-  const { data: attachments = [], refetch: refetchAttachments } = useQuery({
+  // Fetch customer assets for asset lookup
+  const customerMatch = customers.find((c: any) => c.name === ticket?.customer_name);
+  const { data: customerAssets = [] } = useQuery({
+    queryKey: ["customer-assets-ticket", customerMatch?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("customer_assets").select("id, asset_name, site_address, model, category, serial_number").eq("customer_id", customerMatch!.id).order("asset_name");
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!customerMatch?.id,
+  });
+
+  // AI Enrich text function
+  const enrichText = async (field: "issue" | "description") => {
+    if (!editData) return;
+    setEnrichingField(field);
+    try {
+      const { data, error } = await supabase.functions.invoke("ai-ticket-analysis", {
+        body: { type: "enrich-text", field, currentValue: editData[field] || "", ticketData: { customer_name: editData.customer_name, asset_name: editData.asset_name, priority: editData.priority } },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setEditData({ ...editData, [field]: data.enriched });
+      toast.success(`${field === "issue" ? "Issue summary" : "Description"} enriched with AI`);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to enrich");
+    } finally {
+      setEnrichingField(null);
+    }
+  };
+
+  // Get asset link
+  const getAssetLink = () => {
+    if (!ticket?.asset_name) return undefined;
+    const asset = customerAssets.find((a: any) => a.asset_name === ticket.asset_name);
+    return asset ? `/customer-assets` : undefined;
+  };
+
     queryKey: ["ticket-attachments", id],
     queryFn: async () => {
       const { data, error } = await supabase.from("ticket_attachments").select("*").eq("ticket_id", id!).order("created_at", { ascending: false });
