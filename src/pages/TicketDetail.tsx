@@ -652,9 +652,6 @@ export default function TicketDetail() {
               </CollapsibleContent>
             </Collapsible>
           </div>
-
-          {/* Milestones below summary */}
-          <TicketMilestones ticketId={id!} ticketData={ticket} />
         </div>
 
         {/* Right: Main content area with tabs */}
