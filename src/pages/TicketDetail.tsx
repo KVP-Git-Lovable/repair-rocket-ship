@@ -756,6 +756,10 @@ export default function TicketDetail() {
             </div>
           )}
 
+          {activeTab === "milestones" && (
+            <TicketMilestones ticketId={id!} ticketData={ticket} />
+          )}
+
           {activeTab === "ai" && (
             <div className="space-y-3">
               <TicketAIAnalysis ticketId={id!} />
