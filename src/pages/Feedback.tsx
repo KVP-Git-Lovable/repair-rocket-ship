@@ -21,7 +21,7 @@ export default function Feedback() {
   const { user } = useAuth();
   const [addOpen, setAddOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [form, setForm] = useState({ ticket_id: "", rating: 5, feedback_text: "", category: "General" });
+  const [form, setForm] = useState({ ticket_id: "", rating: 5, feedback_text: "", category: "General", customer_name: "", customer_phone: "", customer_email: "", skill_ratings: [] as any[] });
 
   const { data: feedbacks = [] } = useQuery({
     queryKey: ["ticket-feedback"],
@@ -47,18 +47,21 @@ export default function Feedback() {
       const { error } = await supabase.from("ticket_feedback").insert({
         ticket_id: form.ticket_id,
         ticket_number: ticket?.ticket_number,
-        customer_name: ticket?.customer_name || "Unknown",
+        customer_name: form.customer_name || ticket?.customer_name || "Unknown",
         rating: form.rating,
         feedback_text: form.feedback_text || null,
         category: form.category,
         submitted_by: user?.id,
+        customer_phone: form.customer_phone || null,
+        customer_email: form.customer_email || null,
+        skill_ratings: form.skill_ratings.length > 0 ? form.skill_ratings : null,
       });
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ticket-feedback"] });
       setAddOpen(false);
-      setForm({ ticket_id: "", rating: 5, feedback_text: "", category: "General" });
+      setForm({ ticket_id: "", rating: 5, feedback_text: "", category: "General", customer_name: "", customer_phone: "", customer_email: "", skill_ratings: [] });
       toast.success("Feedback submitted");
     },
     onError: (e) => toast.error(e.message),
@@ -100,6 +103,14 @@ export default function Feedback() {
                 </Select>
               </div>
               <div className="space-y-1.5">
+                <Label>Customer Name *</Label>
+                <Input value={form.customer_name} onChange={(e) => setForm({ ...form, customer_name: e.target.value })} placeholder="Full name of person giving feedback" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5"><Label>Phone</Label><Input value={form.customer_phone} onChange={(e) => setForm({ ...form, customer_phone: e.target.value })} placeholder="Phone number" /></div>
+                <div className="space-y-1.5"><Label>Email</Label><Input value={form.customer_email} onChange={(e) => setForm({ ...form, customer_email: e.target.value })} placeholder="Email" /></div>
+              </div>
+              <div className="space-y-1.5">
                 <Label>Rating</Label>
                 {renderStars(form.rating, true, (r) => setForm({ ...form, rating: r }))}
               </div>
@@ -111,7 +122,7 @@ export default function Feedback() {
                 </Select>
               </div>
               <div className="space-y-1.5"><Label>Comments</Label><Textarea value={form.feedback_text} onChange={(e) => setForm({ ...form, feedback_text: e.target.value })} placeholder="Customer comments..." rows={3} /></div>
-              <Button onClick={() => addFeedback.mutate()} className="w-full" disabled={addFeedback.isPending || !form.ticket_id}>{addFeedback.isPending ? "Submitting..." : "Submit Feedback"}</Button>
+              <Button onClick={() => addFeedback.mutate()} className="w-full" disabled={addFeedback.isPending || !form.ticket_id || !form.customer_name}>{addFeedback.isPending ? "Submitting..." : "Submit Feedback"}</Button>
             </div>
           </DialogContent>
         </Dialog>
@@ -135,7 +146,11 @@ export default function Feedback() {
             <div className="flex items-start justify-between mb-2">
               <div>
                 <div className="font-medium text-sm text-foreground">{f.customer_name}</div>
-                <div className="text-xs text-muted-foreground">{f.ticket_number} · {f.category} · {format(new Date(f.created_at), "MMM d, yyyy")}</div>
+                <div className="text-xs text-muted-foreground">
+                  {f.ticket_number} · {f.category} · {format(new Date(f.created_at), "MMM d, yyyy")}
+                  {f.customer_phone && <span> · {f.customer_phone}</span>}
+                  {f.customer_email && <span> · {f.customer_email}</span>}
+                </div>
               </div>
               {renderStars(f.rating)}
             </div>

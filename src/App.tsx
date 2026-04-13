@@ -39,6 +39,7 @@ import NotFound from "./pages/NotFound";
 import AIAssistant from "./pages/AIAssistant";
 import ContractTemplates from "./pages/ContractTemplates";
 import PaymentSchedules from "./pages/PaymentSchedules";
+import SkillsCompetency from "./pages/SkillsCompetency";
 
 const queryClient = new QueryClient();
 
@@ -67,6 +68,7 @@ function ProtectedRoutes() {
         <Route path="/dispatchers" element={<Dispatchers />} />
         <Route path="/dispatchers/:id" element={<EngineerDetail />} />
         <Route path="/coordinators" element={<Coordinators />} />
+        <Route path="/skills-competency" element={<SkillsCompetency />} />
         <Route path="/appointments" element={<Appointments />} />
         <Route path="/customers" element={<Customers />} />
         <Route path="/assets" element={<CustomerAssets />} />

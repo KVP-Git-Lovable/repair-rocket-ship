@@ -19,6 +19,7 @@ import TicketAIAnalysis from "@/components/ticket/TicketAIAnalysis";
 import TicketCustomerSummary from "@/components/ticket/TicketCustomerSummary";
 import TicketMilestones from "@/components/ticket/TicketMilestones";
 import TicketCheckInOut from "@/components/ticket/TicketCheckInOut";
+import EngineerRecommendation from "@/components/ticket/EngineerRecommendation";
 const priorityClass: Record<string, string> = { Critical: "status-critical", High: "status-critical", Medium: "status-progress", Low: "status-open" };
 const statusClass: Record<string, string> = { Open: "status-open", "In Progress": "status-progress", Escalated: "status-critical", Resolved: "status-resolved" };
 
@@ -562,13 +563,20 @@ export default function TicketDetail() {
           <div className="space-y-1">
             <Label className="text-xs text-muted-foreground">Service Engineer (Field)</Label>
             {editing ? (
-              <Select value={editData.engineer_name || "Unassigned"} onValueChange={(v) => setEditData({ ...editData, engineer_name: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Unassigned">Unassigned</SelectItem>
-                  {dispatchers.map((d: any) => <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <>
+                <Select value={editData.engineer_name || "Unassigned"} onValueChange={(v) => setEditData({ ...editData, engineer_name: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Unassigned">Unassigned</SelectItem>
+                    {dispatchers.map((d: any) => <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <EngineerRecommendation
+                  assetName={editData.asset_name}
+                  assetCategory={customerAssets.find((a: any) => a.asset_name === editData.asset_name)?.category}
+                  onSelect={(name) => setEditData({ ...editData, engineer_name: name })}
+                />
+              </>
             ) : (
               <ClickableField label="Engineer" value={(ticket as any).engineer_name || "Unassigned"} href={getDispatcherLink((ticket as any).engineer_name)} />
             )}

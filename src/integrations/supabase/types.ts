@@ -482,6 +482,45 @@ export type Database = {
           },
         ]
       }
+      competency_framework: {
+        Row: {
+          color: string | null
+          created_at: string
+          description: string | null
+          id: string
+          level_name: string
+          max_score: number
+          min_score: number
+          requirements: string | null
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          level_name: string
+          max_score?: number
+          min_score?: number
+          requirements?: string | null
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          color?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          level_name?: string
+          max_score?: number
+          min_score?: number
+          requirements?: string | null
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       contract_covered_assets: {
         Row: {
           asset_category: string | null
@@ -1119,6 +1158,7 @@ export type Database = {
           qualification: string | null
           rating: number | null
           region: string | null
+          reports_to: string | null
           role: string
           skills: string[] | null
           specialization: string | null
@@ -1145,6 +1185,7 @@ export type Database = {
           qualification?: string | null
           rating?: number | null
           region?: string | null
+          reports_to?: string | null
           role?: string
           skills?: string[] | null
           specialization?: string | null
@@ -1171,6 +1212,7 @@ export type Database = {
           qualification?: string | null
           rating?: number | null
           region?: string | null
+          reports_to?: string | null
           role?: string
           skills?: string[] | null
           specialization?: string | null
@@ -1179,7 +1221,56 @@ export type Database = {
           updated_at?: string
           user_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "dispatchers_reports_to_fkey"
+            columns: ["reports_to"]
+            isOneToOne: false
+            referencedRelation: "dispatchers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      engineer_availability: {
+        Row: {
+          created_at: string
+          date: string
+          dispatcher_id: string
+          end_time: string | null
+          id: string
+          notes: string | null
+          start_time: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          date: string
+          dispatcher_id: string
+          end_time?: string | null
+          id?: string
+          notes?: string | null
+          start_time?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          dispatcher_id?: string
+          end_time?: string | null
+          id?: string
+          notes?: string | null
+          start_time?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "engineer_availability_dispatcher_id_fkey"
+            columns: ["dispatcher_id"]
+            isOneToOne: false
+            referencedRelation: "dispatchers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       engineer_certifications: {
         Row: {
@@ -1231,43 +1322,63 @@ export type Database = {
       engineer_skills: {
         Row: {
           avg_resolution_hours: number | null
+          brand_id: string | null
           created_at: string
           dispatcher_id: string
           id: string
           last_used: string | null
           proficiency_level: number
+          skill_master_id: string | null
           skill_name: string
           tickets_resolved: number
           updated_at: string
         }
         Insert: {
           avg_resolution_hours?: number | null
+          brand_id?: string | null
           created_at?: string
           dispatcher_id: string
           id?: string
           last_used?: string | null
           proficiency_level?: number
+          skill_master_id?: string | null
           skill_name: string
           tickets_resolved?: number
           updated_at?: string
         }
         Update: {
           avg_resolution_hours?: number | null
+          brand_id?: string | null
           created_at?: string
           dispatcher_id?: string
           id?: string
           last_used?: string | null
           proficiency_level?: number
+          skill_master_id?: string | null
           skill_name?: string
           tickets_resolved?: number
           updated_at?: string
         }
         Relationships: [
           {
+            foreignKeyName: "engineer_skills_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "engineer_skills_dispatcher_id_fkey"
             columns: ["dispatcher_id"]
             isOneToOne: false
             referencedRelation: "dispatchers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "engineer_skills_skill_master_id_fkey"
+            columns: ["skill_master_id"]
+            isOneToOne: false
+            referencedRelation: "skill_master"
             referencedColumns: ["id"]
           },
         ]
@@ -1907,6 +2018,44 @@ export type Database = {
         }
         Relationships: []
       }
+      skill_master: {
+        Row: {
+          brand_id: string | null
+          category: string
+          created_at: string
+          description: string | null
+          id: string
+          skill_name: string
+          updated_at: string
+        }
+        Insert: {
+          brand_id?: string | null
+          category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          skill_name: string
+          updated_at?: string
+        }
+        Update: {
+          brand_id?: string | null
+          category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          skill_name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "skill_master_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       spare_parts: {
         Row: {
           category: string
@@ -2101,10 +2250,13 @@ export type Database = {
         Row: {
           category: string
           created_at: string
+          customer_email: string | null
           customer_name: string
+          customer_phone: string | null
           feedback_text: string | null
           id: string
           rating: number
+          skill_ratings: Json | null
           submitted_by: string | null
           ticket_id: string
           ticket_number: string | null
@@ -2112,10 +2264,13 @@ export type Database = {
         Insert: {
           category?: string
           created_at?: string
+          customer_email?: string | null
           customer_name: string
+          customer_phone?: string | null
           feedback_text?: string | null
           id?: string
           rating?: number
+          skill_ratings?: Json | null
           submitted_by?: string | null
           ticket_id: string
           ticket_number?: string | null
@@ -2123,10 +2278,13 @@ export type Database = {
         Update: {
           category?: string
           created_at?: string
+          customer_email?: string | null
           customer_name?: string
+          customer_phone?: string | null
           feedback_text?: string | null
           id?: string
           rating?: number
+          skill_ratings?: Json | null
           submitted_by?: string | null
           ticket_id?: string
           ticket_number?: string | null

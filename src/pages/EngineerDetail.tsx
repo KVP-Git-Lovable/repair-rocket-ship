@@ -27,28 +27,49 @@ const proficiencyColors = ["", "text-muted-foreground", "text-[hsl(var(--info))]
 const priorityBadge: Record<string, string> = { Critical: "status-critical", High: "status-critical", Medium: "status-progress", Low: "status-open" };
 const ticketStatusBadge: Record<string, string> = { Open: "status-open", "In Progress": "status-progress", Escalated: "status-critical", Resolved: "status-resolved" };
 
-function computeCompetency(tickets: any[], feedbacks: any[], skills: any[], experience: number) {
+function computeCompetency(tickets: any[], feedbacks: any[], skills: any[], experience: number, certifications: any[], framework: any[]) {
   const ticketCount = tickets.length;
   const resolvedCount = tickets.filter(t => t.status === "Resolved").length;
   const resolutionRate = ticketCount > 0 ? (resolvedCount / ticketCount) * 100 : 0;
 
   const avgRating = feedbacks.length > 0 ? feedbacks.reduce((s: number, f: any) => s + f.rating, 0) / feedbacks.length : 0;
-
   const avgProficiency = skills.length > 0 ? skills.reduce((s: number, sk: any) => s + sk.proficiency_level, 0) / skills.length : 0;
 
-  // Weighted score: resolution rate (30%), avg rating (25%), avg skill (25%), experience (20%)
+  // Factor in certifications (max 10 = 100%)
+  const certScore = Math.min(certifications.filter((c: any) => c.status === "Active").length, 10) * 10;
+
+  // Factor in feedback skill ratings
+  const skillRatings = feedbacks.flatMap((f: any) => (f.skill_ratings || []).map((r: any) => r.rating)).filter(Boolean);
+  const avgSkillRating = skillRatings.length > 0 ? skillRatings.reduce((a: number, b: number) => a + b, 0) / skillRatings.length : 0;
+
+  // Weighted score: resolution (25%), rating (20%), skills (20%), experience (15%), certs (10%), skill ratings (10%)
   const score = Math.round(
-    (resolutionRate * 0.30) +
-    (avgRating * 20 * 0.25) +  // normalize 5-star to 100
-    (avgProficiency * 20 * 0.25) + // normalize 5-level to 100
-    (Math.min(experience, 10) * 10 * 0.20) // normalize 10yr to 100
+    (resolutionRate * 0.25) +
+    (avgRating * 20 * 0.20) +
+    (avgProficiency * 20 * 0.20) +
+    (Math.min(experience, 10) * 10 * 0.15) +
+    (certScore * 0.10) +
+    (avgSkillRating * 20 * 0.10)
   );
 
-  let level = "Early";
-  if (score >= 70) level = "Expert";
-  else if (score >= 40) level = "Building Competency";
+  const clampedScore = Math.min(100, score);
 
-  return { score: Math.min(100, score), level };
+  // Map to framework level
+  let level = "Unrated";
+  let color = "#6b7280";
+  if (framework.length > 0) {
+    const match = framework.find((f: any) => clampedScore >= f.min_score && clampedScore <= f.max_score);
+    if (match) {
+      level = match.level_name;
+      color = match.color;
+    }
+  } else {
+    if (clampedScore >= 70) level = "Expert";
+    else if (clampedScore >= 40) level = "Building Competency";
+    else level = "Early";
+  }
+
+  return { score: clampedScore, level, color };
 }
 
 export default function EngineerDetail() {
@@ -58,7 +79,7 @@ export default function EngineerDetail() {
   const [editing, setEditing] = useState(false);
   const [editData, setEditData] = useState<any>(null);
   const [skillDialogOpen, setSkillDialogOpen] = useState(false);
-  const [newSkill, setNewSkill] = useState({ skill_name: "", proficiency_level: 1 });
+  const [newSkill, setNewSkill] = useState({ skill_name: "", proficiency_level: 1, skill_master_id: "", brand_id: "" });
 
   const { data: engineer, isLoading } = useQuery({
     queryKey: ["engineer", id],
@@ -68,6 +89,70 @@ export default function EngineerDetail() {
       return data;
     },
     enabled: !!id,
+  });
+
+  // Hierarchy - who this engineer reports to
+  const { data: reportsToEngineer } = useQuery({
+    queryKey: ["reports-to", engineer?.reports_to],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("dispatchers").select("id, name").eq("id", (engineer as any).reports_to).single();
+      if (error) return null;
+      return data;
+    },
+    enabled: !!(engineer as any)?.reports_to,
+  });
+
+  // Direct reports
+  const { data: directReports = [] } = useQuery({
+    queryKey: ["direct-reports", id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("dispatchers").select("id, name, role, status").eq("reports_to", id!).order("name");
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!id,
+  });
+
+  // Dispatchers who manage this engineer
+  const { data: managingDispatchers = [] } = useQuery({
+    queryKey: ["managing-dispatchers", id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("dispatcher_engineers").select("*, dispatchers!dispatcher_engineers_dispatcher_id_fkey(id, name, role)").eq("engineer_id", id!);
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!id,
+  });
+
+  // All dispatchers for reports_to dropdown
+  const { data: allDispatchers = [] } = useQuery({
+    queryKey: ["all-dispatchers-for-hierarchy"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("dispatchers").select("id, name, role").order("name");
+      if (error) throw error;
+      return data.filter((d: any) => d.id !== id);
+    },
+    enabled: !!id,
+  });
+
+  // Skill master for dropdown
+  const { data: skillMaster = [] } = useQuery({
+    queryKey: ["skill-master"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("skill_master").select("*, brands(name)").order("skill_name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Competency framework
+  const { data: competencyFramework = [] } = useQuery({
+    queryKey: ["competency-framework"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("competency_framework").select("*").order("sort_order");
+      if (error) throw error;
+      return data;
+    },
   });
 
   const { data: skills = [] } = useQuery({
@@ -196,15 +281,20 @@ export default function EngineerDetail() {
 
   const addSkill = useMutation({
     mutationFn: async () => {
+      const sm = skillMaster.find((s: any) => s.id === newSkill.skill_master_id);
       const { error } = await supabase.from("engineer_skills").insert({
-        dispatcher_id: id, skill_name: newSkill.skill_name, proficiency_level: newSkill.proficiency_level,
+        dispatcher_id: id,
+        skill_name: sm ? sm.skill_name : newSkill.skill_name,
+        proficiency_level: newSkill.proficiency_level,
+        skill_master_id: newSkill.skill_master_id || null,
+        brand_id: sm?.brand_id || newSkill.brand_id || null,
       });
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["engineer_skills", id] });
       setSkillDialogOpen(false);
-      setNewSkill({ skill_name: "", proficiency_level: 1 });
+      setNewSkill({ skill_name: "", proficiency_level: 1, skill_master_id: "", brand_id: "" });
       toast.success("Skill added");
     },
     onError: (e) => toast.error(e.message),
@@ -213,7 +303,7 @@ export default function EngineerDetail() {
   if (isLoading) return <div className="bg-card rounded-lg border p-12 text-center text-sm text-muted-foreground">Loading...</div>;
   if (!engineer) return <div className="bg-card rounded-lg border p-12 text-center text-sm text-muted-foreground">Engineer not found</div>;
 
-  const competency = computeCompetency(tickets, feedbacks, skills, Number(engineer.experience_years) || 0);
+  const competency = computeCompetency(tickets, feedbacks, skills, Number(engineer.experience_years) || 0, certifications, competencyFramework);
   const resolvedTickets = tickets.filter((t: any) => t.status === "Resolved").length;
   const avgFeedbackRating = feedbacks.length ? (feedbacks.reduce((s: number, f: any) => s + f.rating, 0) / feedbacks.length).toFixed(1) : "—";
   const totalRevenue = invoices.reduce((s: number, i: any) => s + Number(i.total || 0), 0);
@@ -246,8 +336,8 @@ export default function EngineerDetail() {
     return elapsed > slaHours && t.status !== "Resolved";
   }).length;
 
-  const competencyColor = competency.level === "Expert" ? "text-[hsl(var(--success))]" : competency.level === "Building Competency" ? "text-[hsl(var(--warning))]" : "text-muted-foreground";
-  const competencyBg = competency.level === "Expert" ? "bg-[hsl(var(--success))]" : competency.level === "Building Competency" ? "bg-[hsl(var(--warning))]" : "bg-muted-foreground";
+  const competencyColor = `text-foreground`;
+  const competencyBg = `bg-muted-foreground`;
 
   const startEdit = () => { setEditData({ ...engineer }); setEditing(true); };
   const saveEdit = () => {
@@ -259,6 +349,7 @@ export default function EngineerDetail() {
       aspiration: editData.aspiration, experience_years: editData.experience_years,
       certifications: editData.certifications,
       date_of_joining: editData.date_of_joining || null,
+      reports_to: editData.reports_to || null,
     });
   };
 
