@@ -155,7 +155,7 @@ export default function TicketDetail() {
   const getAssetLink = () => {
     if (!ticket?.asset_name) return undefined;
     const asset = customerAssets.find((a: any) => a.asset_name === ticket.asset_name);
-    return asset ? `/customer-assets` : undefined;
+    return asset ? `/customer-assets?asset=${asset.id}` : undefined;
   };
 
   const { data: attachments = [], refetch: refetchAttachments } = useQuery({
@@ -419,6 +419,189 @@ export default function TicketDetail() {
         </div>
       </div>
 
+      {/* === HORIZONTAL CUSTOMER SUMMARY BAR === */}
+      <div className="bg-card rounded-lg border p-3">
+        <div className="flex items-center gap-4 flex-wrap text-xs">
+          <div className="flex items-center gap-1.5">
+            <Users size={13} className="text-primary shrink-0" />
+            <span className="text-muted-foreground">Customer:</span>
+            <ClickableField label="Customer" value={ticket.customer_name} href={getCustomerLink()} />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="text-muted-foreground">Asset:</span>
+            <ClickableField label="Asset" value={ticket.asset_name || "—"} href={getAssetLink()} />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="text-muted-foreground">Engineer:</span>
+            <ClickableField label="Engineer" value={(ticket as any).engineer_name || "Unassigned"} href={getDispatcherLink((ticket as any).engineer_name)} />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="text-muted-foreground">Location:</span>
+            {ticket.location_address ? (
+              <a href={getGoogleMapsLink(ticket.location_address)} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-primary hover:underline inline-flex items-center gap-1">
+                <MapPin size={10} /> {ticket.location_address.substring(0, 25)}{ticket.location_address.length > 25 ? "..." : ""} <ExternalLink size={10} />
+              </a>
+            ) : <span className="text-foreground">—</span>}
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="text-muted-foreground">Scheduled:</span>
+            <span className="text-foreground">{ticket.scheduled_date || "—"}</span>
+          </div>
+
+          <div className="flex-1" />
+
+          <Collapsible open={detailsOpen || editing} onOpenChange={setDetailsOpen}>
+            <CollapsibleTrigger asChild>
+              {!editing && (
+                <button className="flex items-center gap-1 text-xs text-primary hover:underline">
+                  {detailsOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                  {detailsOpen ? "Hide Details" : "Show All Details"}
+                </button>
+              )}
+            </CollapsibleTrigger>
+          </Collapsible>
+        </div>
+
+        <Collapsible open={detailsOpen || editing} onOpenChange={setDetailsOpen}>
+          <CollapsibleContent>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-3 mt-3 border-t text-xs">
+              <div>
+                <span className="text-muted-foreground">Contact</span>
+                <p className="text-sm text-foreground">{ticket.contact_phone || customerContact?.phone || "—"}</p>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Coordinator</span>
+                <div><ClickableField label="Dispatcher" value={ticket.dispatcher_name || "Unassigned"} href={getDispatcherLink(ticket.dispatcher_name)} /></div>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Source</span>
+                <p className="text-sm text-foreground">{ticket.source || "Phone"}</p>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Contact Person</span>
+                <p className="text-sm text-foreground">{customerContact?.contact_person || "—"}</p>
+              </div>
+
+              {editing && (
+                <>
+                  <div className="col-span-2 md:col-span-4 grid grid-cols-2 md:grid-cols-4 gap-3 pt-2 border-t">
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">Customer</Label>
+                      <Select value={editData.customer_name} onValueChange={(v) => setEditData({ ...editData, customer_name: v })}>
+                        <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent>{customers.map((c: any) => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">Contact Phone</Label>
+                      <Input value={editData.contact_phone || ""} onChange={(e) => setEditData({ ...editData, contact_phone: e.target.value })} className="h-8 text-xs" />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">Asset</Label>
+                      {customerAssets.length > 0 ? (
+                        <Select value={editData.asset_name || ""} onValueChange={(v) => {
+                          const asset = customerAssets.find((a: any) => a.asset_name === v);
+                          setEditData({ ...editData, asset_name: v, location_address: asset?.site_address || editData.location_address });
+                        }}>
+                          <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Select asset" /></SelectTrigger>
+                          <SelectContent>{customerAssets.map((a: any) => <SelectItem key={a.id} value={a.asset_name}>{a.asset_name} ({a.model || a.category})</SelectItem>)}</SelectContent>
+                        </Select>
+                      ) : (
+                        <Input value={editData.asset_name || ""} onChange={(e) => setEditData({ ...editData, asset_name: e.target.value })} className="h-8 text-xs" />
+                      )}
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">Location / Site</Label>
+                      <Input value={editData.location_address || ""} onChange={(e) => setEditData({ ...editData, location_address: e.target.value })} className="h-8 text-xs" />
+                    </div>
+                  </div>
+                  <div className="col-span-2 md:col-span-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">Priority</Label>
+                      <Select value={editData.priority} onValueChange={(v) => setEditData({ ...editData, priority: v })}>
+                        <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent>{["Critical", "High", "Medium", "Low"].map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">Status</Label>
+                      <Select value={editData.status} onValueChange={(v) => setEditData({ ...editData, status: v })}>
+                        <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent>{["Open", "In Progress", "Escalated", "Resolved"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">Source</Label>
+                      <Select value={editData.source || "Phone"} onValueChange={(v) => setEditData({ ...editData, source: v })}>
+                        <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent>{["Phone", "Email", "Walk-in", "Portal", "WhatsApp", "Referral"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">SLA</Label>
+                      <Input value={editData.sla || ""} onChange={(e) => setEditData({ ...editData, sla: e.target.value })} className="h-8 text-xs" placeholder="e.g. 4h, 8h" />
+                    </div>
+                  </div>
+                  <div className="col-span-2 md:col-span-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">Ticket Category</Label>
+                      <Select value={editData.ticket_category || "Service Ticket"} onValueChange={(v) => setEditData({ ...editData, ticket_category: v })}>
+                        <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent>{TICKET_CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">Support Mode</Label>
+                      <Select value={editData.support_mode || "Site Visit"} onValueChange={(v) => setEditData({ ...editData, support_mode: v })}>
+                        <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent>{["Phone Support", "Site Visit", "Escalated to OEM", "Repair Center"].map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">Coordinator</Label>
+                      <Select value={editData.dispatcher_name || "Unassigned"} onValueChange={(v) => setEditData({ ...editData, dispatcher_name: v })}>
+                        <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Unassigned">Unassigned</SelectItem>
+                          {dispatchers.map((d: any) => <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">Scheduled Date</Label>
+                      <Input type="date" value={editData.scheduled_date || ""} onChange={(e) => setEditData({ ...editData, scheduled_date: e.target.value })} className="h-8 text-xs" />
+                    </div>
+                  </div>
+                  <div className="col-span-2 md:col-span-4">
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">Service Engineer</Label>
+                      <Select value={editData.engineer_name || "Unassigned"} onValueChange={(v) => setEditData({ ...editData, engineer_name: v })}>
+                        <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Unassigned">Unassigned</SelectItem>
+                          {dispatchers.map((d: any) => <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      <EngineerRecommendation
+                        assetName={editData.asset_name}
+                        assetCategory={customerAssets.find((a: any) => a.asset_name === editData.asset_name)?.category}
+                        onSelect={(name) => setEditData({ ...editData, engineer_name: name })}
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {!editing && (
+                <div className="col-span-2 md:col-span-4 text-xs text-muted-foreground pt-1 border-t">
+                  Created: {format(new Date(ticket.created_at), "MMM d, yyyy h:mm a")}
+                </div>
+              )}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      </div>
+
       {/* === QUICK ACCESS BUTTONS === */}
       <div className="flex gap-2 flex-wrap">
         <Button variant={activeTab === "activity" ? "default" : "outline"} size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setActiveTab("activity")}>
@@ -450,212 +633,8 @@ export default function TicketDetail() {
         </Button>
       </div>
 
-      {/* === ROLL-UP SUMMARY + DETAILS === */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        {/* Left: Compact summary card */}
-        <div className="lg:col-span-1 space-y-3">
-          {/* Roll-up summary */}
-          <div className="bg-card rounded-lg border p-4 space-y-3">
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-              <div>
-                <span className="text-muted-foreground">Customer</span>
-                <div><ClickableField label="Customer" value={ticket.customer_name} href={getCustomerLink()} /></div>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Contact</span>
-                <p className="text-sm text-foreground">{ticket.contact_phone || customerContact?.phone || "—"}</p>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Asset</span>
-                <div><ClickableField label="Asset" value={ticket.asset_name || "—"} href={getAssetLink()} /></div>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Location</span>
-                {ticket.location_address ? (
-                  <a href={getGoogleMapsLink(ticket.location_address)} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-primary hover:underline inline-flex items-center gap-1">
-                    <MapPin size={10} /> {ticket.location_address.substring(0, 30)}{ticket.location_address.length > 30 ? "..." : ""} <ExternalLink size={10} />
-                  </a>
-                ) : <p className="text-sm text-foreground">—</p>}
-              </div>
-              <div>
-                <span className="text-muted-foreground">Coordinator</span>
-                <div><ClickableField label="Dispatcher" value={ticket.dispatcher_name || "Unassigned"} href={getDispatcherLink(ticket.dispatcher_name)} /></div>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Engineer</span>
-                <div><ClickableField label="Engineer" value={(ticket as any).engineer_name || "Unassigned"} href={getDispatcherLink((ticket as any).engineer_name)} /></div>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Source</span>
-                <p className="text-sm text-foreground">{ticket.source || "Phone"}</p>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Scheduled</span>
-                <p className="text-sm text-foreground">{ticket.scheduled_date || "—"}</p>
-              </div>
-            </div>
-
-            {/* Expandable full edit fields */}
-            <Collapsible open={detailsOpen || editing} onOpenChange={setDetailsOpen}>
-              <CollapsibleTrigger asChild>
-                {!editing && (
-                  <button className="flex items-center gap-1 text-xs text-primary hover:underline w-full justify-center pt-1 border-t">
-                    {detailsOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-                    {detailsOpen ? "Hide Details" : "Show All Details"}
-                  </button>
-                )}
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <div className="space-y-3 pt-3 border-t mt-2">
-                  {/* Customer & Location */}
-                  {editing && (
-                    <>
-                      <div className="space-y-1">
-                        <Label className="text-xs text-muted-foreground">Customer</Label>
-                        <Select value={editData.customer_name} onValueChange={(v) => setEditData({ ...editData, customer_name: v })}>
-                          <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                          <SelectContent>{customers.map((c: any) => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}</SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-xs text-muted-foreground">Contact Phone</Label>
-                        <Input value={editData.contact_phone || ""} onChange={(e) => setEditData({ ...editData, contact_phone: e.target.value })} className="h-8 text-xs" />
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-xs text-muted-foreground">Asset</Label>
-                        {customerAssets.length > 0 ? (
-                          <Select value={editData.asset_name || ""} onValueChange={(v) => {
-                            const asset = customerAssets.find((a: any) => a.asset_name === v);
-                            setEditData({ ...editData, asset_name: v, location_address: asset?.site_address || editData.location_address });
-                          }}>
-                            <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Select asset" /></SelectTrigger>
-                            <SelectContent>{customerAssets.map((a: any) => <SelectItem key={a.id} value={a.asset_name}>{a.asset_name} ({a.model || a.category})</SelectItem>)}</SelectContent>
-                          </Select>
-                        ) : (
-                          <Input value={editData.asset_name || ""} onChange={(e) => setEditData({ ...editData, asset_name: e.target.value })} className="h-8 text-xs" />
-                        )}
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-xs text-muted-foreground">Location / Site</Label>
-                        <Input value={editData.location_address || ""} onChange={(e) => setEditData({ ...editData, location_address: e.target.value })} className="h-8 text-xs" />
-                      </div>
-                    </>
-                  )}
-
-                  {/* Assignment fields */}
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="space-y-1">
-                      <Label className="text-xs text-muted-foreground">Priority</Label>
-                      {editing ? (
-                        <Select value={editData.priority} onValueChange={(v) => setEditData({ ...editData, priority: v })}>
-                          <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                          <SelectContent>{["Critical", "High", "Medium", "Low"].map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
-                        </Select>
-                      ) : <p className="text-xs font-medium text-foreground">{ticket.priority}</p>}
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs text-muted-foreground">Status</Label>
-                      {editing ? (
-                        <Select value={editData.status} onValueChange={(v) => setEditData({ ...editData, status: v })}>
-                          <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                          <SelectContent>{["Open", "In Progress", "Escalated", "Resolved"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
-                        </Select>
-                      ) : <p className="text-xs font-medium text-foreground">{ticket.status}</p>}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="space-y-1">
-                      <Label className="text-xs text-muted-foreground">Source</Label>
-                      {editing ? (
-                        <Select value={editData.source || "Phone"} onValueChange={(v) => setEditData({ ...editData, source: v })}>
-                          <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                          <SelectContent>{["Phone", "Email", "Walk-in", "Portal", "WhatsApp", "Referral"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
-                        </Select>
-                      ) : <p className="text-xs text-foreground">{ticket.source || "Phone"}</p>}
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs text-muted-foreground">SLA</Label>
-                      {editing ? (
-                        <Input value={editData.sla || ""} onChange={(e) => setEditData({ ...editData, sla: e.target.value })} className="h-8 text-xs" placeholder="e.g. 4h, 8h" />
-                      ) : <p className={`text-xs font-medium ${ticket.sla === "Breached" ? "text-destructive" : "text-foreground"}`}>{ticket.sla || "—"}</p>}
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Ticket Category</Label>
-                    {editing ? (
-                      <Select value={editData.ticket_category || "Service Ticket"} onValueChange={(v) => setEditData({ ...editData, ticket_category: v })}>
-                        <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                        <SelectContent>{TICKET_CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-                      </Select>
-                    ) : <p className="text-xs text-foreground">{(ticket as any).ticket_category || "Service Ticket"}</p>}
-                  </div>
-
-                  <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Support Mode</Label>
-                    {editing ? (
-                      <Select value={editData.support_mode || "Site Visit"} onValueChange={(v) => setEditData({ ...editData, support_mode: v })}>
-                        <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                        <SelectContent>{["Phone Support", "Site Visit", "Escalated to OEM", "Repair Center"].map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
-                      </Select>
-                    ) : <p className="text-xs text-foreground">{(ticket as any).support_mode || "—"}</p>}
-                  </div>
-
-                  {editing && (
-                    <>
-                      <div className="space-y-1">
-                        <Label className="text-xs text-muted-foreground">Coordinator</Label>
-                        <Select value={editData.dispatcher_name || "Unassigned"} onValueChange={(v) => setEditData({ ...editData, dispatcher_name: v })}>
-                          <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="Unassigned">Unassigned</SelectItem>
-                            {dispatchers.map((d: any) => <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-xs text-muted-foreground">Service Engineer</Label>
-                        <Select value={editData.engineer_name || "Unassigned"} onValueChange={(v) => setEditData({ ...editData, engineer_name: v })}>
-                          <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="Unassigned">Unassigned</SelectItem>
-                            {dispatchers.map((d: any) => <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                        <EngineerRecommendation
-                          assetName={editData.asset_name}
-                          assetCategory={customerAssets.find((a: any) => a.asset_name === editData.asset_name)?.category}
-                          onSelect={(name) => setEditData({ ...editData, engineer_name: name })}
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-xs text-muted-foreground">Scheduled Date</Label>
-                        <Input type="date" value={editData.scheduled_date || ""} onChange={(e) => setEditData({ ...editData, scheduled_date: e.target.value })} className="h-8 text-xs" />
-                      </div>
-                    </>
-                  )}
-
-                  {/* Read-only details when not editing */}
-                  {!editing && (
-                    <>
-                      <div className="space-y-1">
-                        <Label className="text-xs text-muted-foreground">Contact Person</Label>
-                        <p className="text-xs text-foreground">{customerContact?.contact_person || "—"}</p>
-                      </div>
-                      <div className="text-xs text-muted-foreground pt-1 border-t">
-                        Created: {format(new Date(ticket.created_at), "MMM d, yyyy h:mm a")}
-                      </div>
-                    </>
-                  )}
-                </div>
-              </CollapsibleContent>
-            </Collapsible>
-          </div>
-        </div>
-
-        {/* Right: Main content area with tabs */}
-        <div className="lg:col-span-2">
+      {/* === MAIN CONTENT AREA (full width) === */}
+      <div>
           {/* === TAB CONTENT === */}
           {activeTab === "activity" && (
             <div className="bg-card rounded-lg border p-4">
