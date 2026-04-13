@@ -124,6 +124,16 @@ export default function TicketDetail() {
     enabled: !!id,
   });
 
+  const { data: milestoneCount = 0 } = useQuery({
+    queryKey: ["ticket-milestones-count", id],
+    queryFn: async () => {
+      const { count, error } = await supabase.from("ticket_milestones").select("*", { count: "exact", head: true }).eq("ticket_id", id!);
+      if (error) throw error;
+      return count || 0;
+    },
+    enabled: !!id,
+  });
+
   const enrichText = async (field: "issue" | "description") => {
     if (!editData) return;
     setEnrichingField(field);
