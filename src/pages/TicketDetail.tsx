@@ -269,7 +269,7 @@ export default function TicketDetail() {
 
   const saveEdit = () => {
     if (!editData) return;
-    updateTicket.mutate({
+    const updates = {
       customer_name: editData.customer_name, issue: editData.issue, description: editData.description,
       priority: editData.priority, status: editData.status, source: editData.source, sla: editData.sla,
       dispatcher_name: editData.dispatcher_name, engineer_name: editData.engineer_name,
@@ -277,6 +277,38 @@ export default function TicketDetail() {
       contact_phone: editData.contact_phone, resolution_notes: editData.resolution_notes,
       scheduled_date: editData.scheduled_date, support_mode: editData.support_mode,
       ticket_category: editData.ticket_category,
+    };
+    updateTicket.mutate(updates, {
+      onSuccess: () => {
+        // Auto-create appointment if engineer + scheduled_date are set and weren't before
+        const engineerSet = editData.engineer_name && editData.engineer_name !== "Unassigned";
+        const dateSet = !!editData.scheduled_date;
+        const prevEngineer = ticket?.engineer_name;
+        const prevDate = ticket?.scheduled_date;
+        const isNew = engineerSet && dateSet && (!prevEngineer || prevEngineer === "Unassigned" || !prevDate || editData.scheduled_date !== prevDate || editData.engineer_name !== prevEngineer);
+        if (isNew) {
+          supabase.from("appointments").insert({
+            title: `Service Visit - ${ticket.ticket_number}`,
+            customer_name: editData.customer_name || ticket.customer_name,
+            dispatcher_name: editData.engineer_name,
+            appointment_date: editData.scheduled_date,
+            appointment_time: "09:00",
+            duration: "1h",
+            location: editData.location_address || ticket.location_address || null,
+            type: editData.ticket_category || "Service Ticket",
+            status: "Scheduled",
+            ticket_id: id!,
+            ticket_number: ticket.ticket_number,
+          }).then(({ error }) => {
+            if (!error) {
+              queryClient.invalidateQueries({ queryKey: ["ticket-appointments", id] });
+              queryClient.invalidateQueries({ queryKey: ["ticket-appointments-count", id] });
+              queryClient.invalidateQueries({ queryKey: ["appointments"] });
+              toast.success("Appointment auto-created for scheduled date");
+            }
+          });
+        }
+      }
     });
   };
 
