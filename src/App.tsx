@@ -39,6 +39,7 @@ import NotFound from "./pages/NotFound";
 import AIAssistant from "./pages/AIAssistant";
 import ContractTemplates from "./pages/ContractTemplates";
 import PaymentSchedules from "./pages/PaymentSchedules";
+import SkillsCompetency from "./pages/SkillsCompetency";
 
 const queryClient = new QueryClient();
 
