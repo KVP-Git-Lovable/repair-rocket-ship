@@ -139,6 +139,7 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
         status: "Open",
         ticket_type: "Issue",
         support_mode: form.support_mode,
+        ticket_category: form.ticket_category,
         created_by: user?.id,
       });
       if (error) throw error;
@@ -146,7 +147,7 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
       setOpen(false);
-      setForm({ customer_id: "", customer_name: "", asset_name: "", location_address: "", issue: "", description: "", priority: "Medium", source: "Phone", sla: "8h", dispatcher_name: "Unassigned", engineer_name: "Unassigned", contact_phone: "", scheduled_date: "", ticket_type: "Issue", support_mode: "Site Visit" });
+      setForm({ customer_id: "", customer_name: "", asset_name: "", location_address: "", issue: "", description: "", priority: "Medium", source: "Phone", sla: "8h", dispatcher_name: "Unassigned", engineer_name: "Unassigned", contact_phone: "", scheduled_date: "", ticket_type: "Issue", support_mode: "Site Visit", ticket_category: "Service Ticket" });
       toast.success("Ticket created");
     },
     onError: (e) => toast.error(e.message),
