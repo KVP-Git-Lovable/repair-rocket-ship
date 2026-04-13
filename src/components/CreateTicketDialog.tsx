@@ -271,15 +271,26 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
               )}
             </div>
           </div>
-          {/* Support Mode */}
-          <div className="space-y-2">
-            <Label>Support Mode</Label>
-            <Select value={form.support_mode} onValueChange={(v) => setForm({ ...form, support_mode: v })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {["Phone Support", "Site Visit", "Escalated to OEM", "Repair Center"].map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
-              </SelectContent>
-            </Select>
+          {/* Support Mode & Ticket Category */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label>Support Mode</Label>
+              <Select value={form.support_mode} onValueChange={(v) => setForm({ ...form, support_mode: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {["Phone Support", "Site Visit", "Escalated to OEM", "Repair Center"].map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Ticket Category</Label>
+              <Select value={form.ticket_category} onValueChange={(v) => setForm({ ...form, ticket_category: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {["Maintenance", "Repair", "Inspection", "Installation", "Service Ticket"].map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           {/* Assignment & Schedule */}
