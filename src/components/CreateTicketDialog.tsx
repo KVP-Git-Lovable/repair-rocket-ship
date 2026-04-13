@@ -122,7 +122,7 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
   const createTicket = useMutation({
     mutationFn: async () => {
       const ticketNumber = `TKT-${String(ticketCount + 1001).padStart(4, "0")}`;
-      const { error } = await supabase.from("tickets").insert({
+      const { data: inserted, error } = await supabase.from("tickets").insert({
         ticket_number: ticketNumber,
         customer_name: form.customer_name,
         issue: form.issue,
@@ -141,11 +141,32 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
         support_mode: form.support_mode,
         ticket_category: form.ticket_category,
         created_by: user?.id,
-      });
+      }).select("id, ticket_number").single();
       if (error) throw error;
+
+      // Auto-create appointment if engineer + scheduled_date are set
+      const engineerSet = form.engineer_name && form.engineer_name !== "Unassigned";
+      const dateSet = !!form.scheduled_date;
+      if (engineerSet && dateSet && inserted) {
+        await supabase.from("appointments").insert({
+          title: `Service Visit - ${inserted.ticket_number}`,
+          customer_name: form.customer_name,
+          dispatcher_name: form.engineer_name,
+          appointment_date: form.scheduled_date,
+          appointment_time: "09:00",
+          duration: "1h",
+          location: form.location_address || null,
+          type: form.ticket_category || "Service Ticket",
+          status: "Scheduled",
+          ticket_id: inserted.id,
+          ticket_number: inserted.ticket_number,
+          created_by: user?.id,
+        });
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
+      queryClient.invalidateQueries({ queryKey: ["appointments"] });
       setOpen(false);
       setForm({ customer_id: "", customer_name: "", asset_name: "", location_address: "", issue: "", description: "", priority: "Medium", source: "Phone", sla: "8h", dispatcher_name: "Unassigned", engineer_name: "Unassigned", contact_phone: "", scheduled_date: "", ticket_type: "Issue", support_mode: "Site Visit", ticket_category: "Service Ticket" });
       toast.success("Ticket created");
