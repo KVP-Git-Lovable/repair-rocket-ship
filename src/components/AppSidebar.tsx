@@ -36,6 +36,7 @@ const navGroups = [
   {
     label: "Operations",
     items: [
+      { to: "/brands", icon: Layers, label: "Brands" },
       { to: "/products", icon: Package, label: "Product Master" },
       { to: "/assets", icon: Package, label: "Asset Master" },
       { to: "/checklist-templates", icon: ClipboardList, label: "Checklists" },

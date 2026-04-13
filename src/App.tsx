@@ -32,6 +32,7 @@ import CaseClosure from "./pages/CaseClosure";
 import Defects from "./pages/Defects";
 import Escalation from "./pages/Escalation";
 import ProductMaster from "./pages/ProductMaster";
+import Brands from "./pages/Brands";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
@@ -70,6 +71,7 @@ function ProtectedRoutes() {
         <Route path="/customers" element={<Customers />} />
         <Route path="/assets" element={<CustomerAssets />} />
         <Route path="/products" element={<ProductMaster />} />
+        <Route path="/brands" element={<Brands />} />
         <Route path="/preventive-maintenance" element={<PreventiveMaintenance />} />
         <Route path="/checklist-templates" element={<ChecklistTemplates />} />
         <Route path="/spare-parts" element={<SpareParts />} />
