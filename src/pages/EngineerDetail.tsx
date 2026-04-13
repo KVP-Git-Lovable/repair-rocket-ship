@@ -303,7 +303,7 @@ export default function EngineerDetail() {
   if (isLoading) return <div className="bg-card rounded-lg border p-12 text-center text-sm text-muted-foreground">Loading...</div>;
   if (!engineer) return <div className="bg-card rounded-lg border p-12 text-center text-sm text-muted-foreground">Engineer not found</div>;
 
-  const competency = computeCompetency(tickets, feedbacks, skills, Number(engineer.experience_years) || 0);
+  const competency = computeCompetency(tickets, feedbacks, skills, Number(engineer.experience_years) || 0, certifications, competencyFramework);
   const resolvedTickets = tickets.filter((t: any) => t.status === "Resolved").length;
   const avgFeedbackRating = feedbacks.length ? (feedbacks.reduce((s: number, f: any) => s + f.rating, 0) / feedbacks.length).toFixed(1) : "—";
   const totalRevenue = invoices.reduce((s: number, i: any) => s + Number(i.total || 0), 0);
