@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Edit, Save, Trash2, Upload, FileText, X, Paperclip, Timer, ExternalLink, MapPin, Brain, Users, Plus, Pencil, Sparkles, RefreshCw, Calendar, ClipboardCheck, Wrench, MessageSquare, LogIn, ChevronDown, ChevronUp, BookOpen } from "lucide-react";
+import { ArrowLeft, Edit, Save, Trash2, Upload, FileText, X, Paperclip, Timer, ExternalLink, MapPin, Brain, Users, Plus, Pencil, Sparkles, RefreshCw, Calendar, ClipboardCheck, Wrench, MessageSquare, LogIn, ChevronDown, ChevronUp, BookOpen, Milestone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -118,6 +118,16 @@ export default function TicketDetail() {
     queryKey: ["ticket-checklists-count", id],
     queryFn: async () => {
       const { count, error } = await supabase.from("ticket_checklists").select("*", { count: "exact", head: true }).eq("ticket_id", id!);
+      if (error) throw error;
+      return count || 0;
+    },
+    enabled: !!id,
+  });
+
+  const { data: milestoneCount = 0 } = useQuery({
+    queryKey: ["ticket-milestones-count", id],
+    queryFn: async () => {
+      const { count, error } = await supabase.from("ticket_milestones").select("*", { count: "exact", head: true }).eq("ticket_id", id!);
       if (error) throw error;
       return count || 0;
     },
@@ -259,7 +269,7 @@ export default function TicketDetail() {
 
   const saveEdit = () => {
     if (!editData) return;
-    updateTicket.mutate({
+    const updates = {
       customer_name: editData.customer_name, issue: editData.issue, description: editData.description,
       priority: editData.priority, status: editData.status, source: editData.source, sla: editData.sla,
       dispatcher_name: editData.dispatcher_name, engineer_name: editData.engineer_name,
@@ -267,6 +277,38 @@ export default function TicketDetail() {
       contact_phone: editData.contact_phone, resolution_notes: editData.resolution_notes,
       scheduled_date: editData.scheduled_date, support_mode: editData.support_mode,
       ticket_category: editData.ticket_category,
+    };
+    updateTicket.mutate(updates, {
+      onSuccess: () => {
+        // Auto-create appointment if engineer + scheduled_date are set and weren't before
+        const engineerSet = editData.engineer_name && editData.engineer_name !== "Unassigned";
+        const dateSet = !!editData.scheduled_date;
+        const prevEngineer = ticket?.engineer_name;
+        const prevDate = ticket?.scheduled_date;
+        const isNew = engineerSet && dateSet && (!prevEngineer || prevEngineer === "Unassigned" || !prevDate || editData.scheduled_date !== prevDate || editData.engineer_name !== prevEngineer);
+        if (isNew) {
+          supabase.from("appointments").insert({
+            title: `Service Visit - ${ticket.ticket_number}`,
+            customer_name: editData.customer_name || ticket.customer_name,
+            dispatcher_name: editData.engineer_name,
+            appointment_date: editData.scheduled_date,
+            appointment_time: "09:00",
+            duration: "1h",
+            location: editData.location_address || ticket.location_address || null,
+            type: editData.ticket_category || "Service Ticket",
+            status: "Scheduled",
+            ticket_id: id!,
+            ticket_number: ticket.ticket_number,
+          }).then(({ error }) => {
+            if (!error) {
+              queryClient.invalidateQueries({ queryKey: ["ticket-appointments", id] });
+              queryClient.invalidateQueries({ queryKey: ["ticket-appointments-count", id] });
+              queryClient.invalidateQueries({ queryKey: ["appointments"] });
+              toast.success("Appointment auto-created for scheduled date");
+            }
+          });
+        }
+      }
     });
   };
 
@@ -396,6 +438,9 @@ export default function TicketDetail() {
         </Button>
         <Button variant={activeTab === "attachments" ? "default" : "outline"} size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setActiveTab("attachments")}>
           <Paperclip size={13} /> Files ({attachments.length})
+        </Button>
+        <Button variant={activeTab === "milestones" ? "default" : "outline"} size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setActiveTab("milestones")}>
+          <Milestone size={13} /> Milestones ({milestoneCount})
         </Button>
         <Button variant={activeTab === "ai" ? "default" : "outline"} size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setActiveTab("ai")}>
           <Brain size={13} /> AI Insights
@@ -607,9 +652,6 @@ export default function TicketDetail() {
               </CollapsibleContent>
             </Collapsible>
           </div>
-
-          {/* Milestones below summary */}
-          <TicketMilestones ticketId={id!} ticketData={ticket} />
         </div>
 
         {/* Right: Main content area with tabs */}
@@ -712,6 +754,10 @@ export default function TicketDetail() {
                 </div>
               )}
             </div>
+          )}
+
+          {activeTab === "milestones" && (
+            <TicketMilestones ticketId={id!} ticketData={ticket} />
           )}
 
           {activeTab === "ai" && (
