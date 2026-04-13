@@ -563,18 +563,20 @@ export default function TicketDetail() {
           <div className="space-y-1">
             <Label className="text-xs text-muted-foreground">Service Engineer (Field)</Label>
             {editing ? (
-              <Select value={editData.engineer_name || "Unassigned"} onValueChange={(v) => setEditData({ ...editData, engineer_name: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Unassigned">Unassigned</SelectItem>
-                  {dispatchers.map((d: any) => <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-              <EngineerRecommendation
-                assetName={editData.asset_name}
-                assetCategory={customerAssets.find((a: any) => a.asset_name === editData.asset_name)?.category}
-                onSelect={(name) => setEditData({ ...editData, engineer_name: name })}
-              />
+              <>
+                <Select value={editData.engineer_name || "Unassigned"} onValueChange={(v) => setEditData({ ...editData, engineer_name: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Unassigned">Unassigned</SelectItem>
+                    {dispatchers.map((d: any) => <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <EngineerRecommendation
+                  assetName={editData.asset_name}
+                  assetCategory={customerAssets.find((a: any) => a.asset_name === editData.asset_name)?.category}
+                  onSelect={(name) => setEditData({ ...editData, engineer_name: name })}
+                />
+              </>
             ) : (
               <ClickableField label="Engineer" value={(ticket as any).engineer_name || "Unassigned"} href={getDispatcherLink((ticket as any).engineer_name)} />
             )}
