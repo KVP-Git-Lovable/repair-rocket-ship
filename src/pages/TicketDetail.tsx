@@ -750,7 +750,6 @@ export default function TicketDetail() {
             <TicketKnowledgeArticles issue={ticket.issue} assetName={ticket.asset_name} description={ticket.description} />
           )}
         </div>
-      </div>
 
       {/* Delete confirmation */}
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
