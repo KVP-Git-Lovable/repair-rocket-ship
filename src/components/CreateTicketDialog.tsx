@@ -38,6 +38,7 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
     scheduled_date: "",
     ticket_type: "Issue",
     support_mode: "Site Visit",
+    ticket_category: "Service Ticket",
   });
 
   const { data: customers = [] } = useQuery({
