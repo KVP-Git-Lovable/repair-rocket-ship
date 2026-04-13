@@ -439,6 +439,9 @@ export default function TicketDetail() {
         <Button variant={activeTab === "attachments" ? "default" : "outline"} size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setActiveTab("attachments")}>
           <Paperclip size={13} /> Files ({attachments.length})
         </Button>
+        <Button variant={activeTab === "milestones" ? "default" : "outline"} size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setActiveTab("milestones")}>
+          <Milestone size={13} /> Milestones ({milestoneCount})
+        </Button>
         <Button variant={activeTab === "ai" ? "default" : "outline"} size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setActiveTab("ai")}>
           <Brain size={13} /> AI Insights
         </Button>
