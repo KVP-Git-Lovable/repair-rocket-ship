@@ -2407,6 +2407,7 @@ export type Database = {
           source: string | null
           status: string
           support_mode: string | null
+          ticket_category: string
           ticket_number: string
           ticket_type: string
           updated_at: string
@@ -2436,6 +2437,7 @@ export type Database = {
           source?: string | null
           status?: string
           support_mode?: string | null
+          ticket_category?: string
           ticket_number: string
           ticket_type?: string
           updated_at?: string
@@ -2465,6 +2467,7 @@ export type Database = {
           source?: string | null
           status?: string
           support_mode?: string | null
+          ticket_category?: string
           ticket_number?: string
           ticket_type?: string
           updated_at?: string

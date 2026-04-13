@@ -38,6 +38,7 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
     scheduled_date: "",
     ticket_type: "Issue",
     support_mode: "Site Visit",
+    ticket_category: "Service Ticket",
   });
 
   const { data: customers = [] } = useQuery({
@@ -138,6 +139,7 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
         status: "Open",
         ticket_type: "Issue",
         support_mode: form.support_mode,
+        ticket_category: form.ticket_category,
         created_by: user?.id,
       });
       if (error) throw error;
@@ -145,7 +147,7 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
       setOpen(false);
-      setForm({ customer_id: "", customer_name: "", asset_name: "", location_address: "", issue: "", description: "", priority: "Medium", source: "Phone", sla: "8h", dispatcher_name: "Unassigned", engineer_name: "Unassigned", contact_phone: "", scheduled_date: "", ticket_type: "Issue", support_mode: "Site Visit" });
+      setForm({ customer_id: "", customer_name: "", asset_name: "", location_address: "", issue: "", description: "", priority: "Medium", source: "Phone", sla: "8h", dispatcher_name: "Unassigned", engineer_name: "Unassigned", contact_phone: "", scheduled_date: "", ticket_type: "Issue", support_mode: "Site Visit", ticket_category: "Service Ticket" });
       toast.success("Ticket created");
     },
     onError: (e) => toast.error(e.message),
@@ -269,15 +271,26 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
               )}
             </div>
           </div>
-          {/* Support Mode */}
-          <div className="space-y-2">
-            <Label>Support Mode</Label>
-            <Select value={form.support_mode} onValueChange={(v) => setForm({ ...form, support_mode: v })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {["Phone Support", "Site Visit", "Escalated to OEM", "Repair Center"].map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
-              </SelectContent>
-            </Select>
+          {/* Support Mode & Ticket Category */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label>Support Mode</Label>
+              <Select value={form.support_mode} onValueChange={(v) => setForm({ ...form, support_mode: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {["Phone Support", "Site Visit", "Escalated to OEM", "Repair Center"].map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Ticket Category</Label>
+              <Select value={form.ticket_category} onValueChange={(v) => setForm({ ...form, ticket_category: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {["Maintenance", "Repair", "Inspection", "Installation", "Service Ticket"].map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           {/* Assignment & Schedule */}
