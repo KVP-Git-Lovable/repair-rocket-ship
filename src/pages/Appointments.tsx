@@ -1,6 +1,6 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useRef } from "react";
 import { format, addDays, startOfWeek, isSameDay, isToday, parseISO } from "date-fns";
-import { Calendar as CalendarIcon, Plus, Clock, MapPin, User, ChevronLeft, ChevronRight, List, LayoutGrid, Ticket, Pencil, Trash2, X, Filter, ExternalLink } from "lucide-react";
+import { Calendar as CalendarIcon, Plus, Clock, MapPin, User, ChevronLeft, ChevronRight, List, LayoutGrid, Ticket, Pencil, Trash2, X, Filter, ExternalLink, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -54,7 +54,106 @@ function getDurationMinutes(d: string) {
 
 function getSlotIndex(time: string) {
   const idx = timeSlots.indexOf(time);
-  return idx >= 0 ? idx : 2; // default 09:00
+  return idx >= 0 ? idx : 2;
+}
+
+// Hover card component for appointments
+function AppointmentHoverCard({ apt, navigate }: { apt: any; navigate: (path: string) => void }) {
+  return (
+    <div className="w-72 p-3 space-y-2">
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className={`status-badge text-[10px] ${typeColors[apt.type] || "status-open"}`}>{apt.type}</span>
+        <span className={`status-badge text-[10px] ${statusBadgeClass[apt.status] || "status-open"}`}>{apt.status}</span>
+      </div>
+      <h4 className="font-semibold text-sm text-foreground leading-tight">{apt.title}</h4>
+      <div className="space-y-1.5 text-xs">
+        <div className="flex items-center gap-2 text-muted-foreground">
+          <User size={12} className="shrink-0" />
+          <span className="text-foreground">{apt.customer_name}</span>
+        </div>
+        {apt.dispatcher_name && (
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Wrench size={12} className="shrink-0" />
+            <span className="text-foreground">{apt.dispatcher_name}</span>
+          </div>
+        )}
+        <div className="flex items-center gap-2 text-muted-foreground">
+          <Clock size={12} className="shrink-0" />
+          <span className="text-foreground">{apt.appointment_date} · {apt.appointment_time} · {apt.duration}</span>
+        </div>
+        {apt.location && (
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <MapPin size={12} className="shrink-0" />
+            <span className="text-foreground truncate">{apt.location}</span>
+          </div>
+        )}
+      </div>
+      {apt.ticket_number && (
+        <button
+          onClick={(e) => { e.stopPropagation(); navigate(`/tickets/${apt.ticket_id}`); }}
+          className="flex items-center gap-1.5 text-xs text-primary hover:underline mt-1"
+        >
+          <Ticket size={12} /> {apt.ticket_number} <ExternalLink size={10} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+// Wrapper that shows hover card on appointment blocks
+function HoverableAppointment({ apt, navigate, children, className, ...rest }: any) {
+  const [hovered, setHovered] = useState(false);
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const hoverTimeout = useRef<ReturnType<typeof setTimeout>>();
+  const leaveTimeout = useRef<ReturnType<typeof setTimeout>>();
+
+  const handleMouseEnter = (e: React.MouseEvent) => {
+    clearTimeout(leaveTimeout.current);
+    hoverTimeout.current = setTimeout(() => {
+      const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      setPos({ x: rect.right + 8, y: rect.top });
+      setHovered(true);
+    }, 300);
+  };
+
+  const handleMouseLeave = () => {
+    clearTimeout(hoverTimeout.current);
+    leaveTimeout.current = setTimeout(() => setHovered(false), 200);
+  };
+
+  const handleCardEnter = () => {
+    clearTimeout(leaveTimeout.current);
+  };
+
+  const handleCardLeave = () => {
+    leaveTimeout.current = setTimeout(() => setHovered(false), 150);
+  };
+
+  return (
+    <>
+      <div
+        className={className}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+        {...rest}
+      >
+        {children}
+      </div>
+      {hovered && pos && (
+        <div
+          className="fixed z-[100] bg-popover border rounded-lg shadow-lg animate-in fade-in-0 zoom-in-95 duration-150"
+          style={{
+            top: Math.min(pos.y, window.innerHeight - 240),
+            left: Math.min(pos.x, window.innerWidth - 300),
+          }}
+          onMouseEnter={handleCardEnter}
+          onMouseLeave={handleCardLeave}
+        >
+          <AppointmentHoverCard apt={apt} navigate={navigate} />
+        </div>
+      )}
+    </>
+  );
 }
 
 export default function Appointments() {
@@ -117,7 +216,7 @@ export default function Appointments() {
   const { data: tickets = [] } = useQuery({
     queryKey: ["tickets-open"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("tickets").select("id, ticket_number, issue, customer_name, location_address, dispatcher_name").in("status", ["Open", "In Progress", "Escalated"]).order("created_at", { ascending: false });
+      const { data, error } = await supabase.from("tickets").select("id, ticket_number, issue, customer_name, location_address, dispatcher_name, asset_name").in("status", ["Open", "In Progress", "Escalated"]).order("created_at", { ascending: false });
       if (error) throw error;
       return data;
     },
@@ -231,6 +330,16 @@ export default function Appointments() {
     setDetailApt(apt);
     setEditData({ ...apt });
     setEditMode(false);
+  };
+
+  // Click-to-create: open dialog with pre-filled date and time
+  const handleSlotClick = (date: Date, time: string) => {
+    setNewApt(prev => ({
+      ...prev,
+      appointment_date: format(date, "yyyy-MM-dd"),
+      appointment_time: time,
+    }));
+    setDialogOpen(true);
   };
 
   // Drag and drop handlers
@@ -453,10 +562,30 @@ export default function Appointments() {
               return (
                 <div key={slot} className="flex min-h-[60px]" onDragOver={handleDragOver} onDrop={(e) => handleDrop(e, selectedDate, slot)}>
                   <div className="w-16 sm:w-20 shrink-0 py-3 px-3 text-xs text-muted-foreground font-medium border-r bg-muted/30">{slot}</div>
-                  <div className="flex-1 p-2 flex flex-col gap-1.5">
+                  <div
+                    className="flex-1 p-2 flex flex-col gap-1.5 cursor-pointer hover:bg-accent/20 transition-colors"
+                    onClick={(e) => {
+                      // Only trigger if clicking the empty area, not an appointment
+                      if ((e.target as HTMLElement).closest('[data-apt]')) return;
+                      handleSlotClick(selectedDate, slot);
+                    }}
+                  >
+                    {slotApts.length === 0 && (
+                      <div className="flex items-center justify-center h-full min-h-[36px] text-xs text-muted-foreground/40 select-none">
+                        <Plus size={12} className="mr-1" /> Click to schedule
+                      </div>
+                    )}
                     {slotApts.map((apt: any) => (
-                      <div key={apt.id} draggable onDragStart={(e) => handleDragStart(e, apt)} onClick={() => openDetail(apt)}
-                        className="flex items-start gap-3 rounded-md bg-accent/50 border border-accent p-2.5 hover:bg-accent transition-colors cursor-pointer">
+                      <HoverableAppointment
+                        key={apt.id}
+                        apt={apt}
+                        navigate={navigate}
+                        data-apt
+                        draggable
+                        onDragStart={(e: React.DragEvent) => handleDragStart(e, apt)}
+                        onClick={() => openDetail(apt)}
+                        className="flex items-start gap-3 rounded-md bg-accent/50 border border-accent p-2.5 hover:bg-accent transition-colors cursor-pointer"
+                      >
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-medium text-sm text-foreground">{apt.title}</span>
@@ -474,7 +603,7 @@ export default function Appointments() {
                             </button>
                           )}
                         </div>
-                      </div>
+                      </HoverableAppointment>
                     ))}
                   </div>
                 </div>
@@ -507,19 +636,34 @@ export default function Appointments() {
                     {weekDays.map((day) => {
                       const slotApts = getAppointmentsForDay(day).filter((a: any) => a.appointment_time === slot || a.appointment_time === timeSlots[timeSlots.indexOf(slot) + 1]);
                       return (
-                        <div key={day.toISOString()} className="border-r last:border-r-0 border-b p-1 space-y-1"
-                          onDragOver={handleDragOver} onDrop={(e) => handleDrop(e, day, slot)}>
+                        <div key={day.toISOString()}
+                          className="border-r last:border-r-0 border-b p-1 space-y-1 cursor-pointer hover:bg-accent/10 transition-colors"
+                          onDragOver={handleDragOver}
+                          onDrop={(e) => handleDrop(e, day, slot)}
+                          onClick={(e) => {
+                            if ((e.target as HTMLElement).closest('[data-apt]')) return;
+                            handleSlotClick(day, slot);
+                          }}
+                        >
                           {slotApts.map((apt: any) => (
-                            <div key={apt.id} draggable onDragStart={(e) => handleDragStart(e, apt)} onClick={() => openDetail(apt)}
+                            <HoverableAppointment
+                              key={apt.id}
+                              apt={apt}
+                              navigate={navigate}
+                              data-apt
+                              draggable
+                              onDragStart={(e: React.DragEvent) => handleDragStart(e, apt)}
+                              onClick={(e: React.MouseEvent) => { e.stopPropagation(); openDetail(apt); }}
                               className={cn("rounded px-1.5 py-1 cursor-pointer overflow-hidden border-l-2 transition-colors hover:brightness-95",
                                 apt.type === "Service Ticket" ? "bg-primary/10 border-l-primary" :
                                 apt.type === "Repair" ? "bg-destructive/10 border-l-destructive" :
                                 apt.type === "Inspection" ? "bg-warning/10 border-l-warning" :
                                 "bg-accent/60 border-l-accent-foreground/30"
-                              )}>
+                              )}
+                            >
                               <div className="text-[11px] font-medium text-foreground truncate leading-tight">{apt.customer_name || apt.title}</div>
                               <div className="text-[10px] text-muted-foreground truncate leading-tight">{apt.dispatcher_name || "Unassigned"}</div>
-                            </div>
+                            </HoverableAppointment>
                           ))}
                         </div>
                       );
