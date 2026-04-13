@@ -27,28 +27,49 @@ const proficiencyColors = ["", "text-muted-foreground", "text-[hsl(var(--info))]
 const priorityBadge: Record<string, string> = { Critical: "status-critical", High: "status-critical", Medium: "status-progress", Low: "status-open" };
 const ticketStatusBadge: Record<string, string> = { Open: "status-open", "In Progress": "status-progress", Escalated: "status-critical", Resolved: "status-resolved" };
 
-function computeCompetency(tickets: any[], feedbacks: any[], skills: any[], experience: number) {
+function computeCompetency(tickets: any[], feedbacks: any[], skills: any[], experience: number, certifications: any[], framework: any[]) {
   const ticketCount = tickets.length;
   const resolvedCount = tickets.filter(t => t.status === "Resolved").length;
   const resolutionRate = ticketCount > 0 ? (resolvedCount / ticketCount) * 100 : 0;
 
   const avgRating = feedbacks.length > 0 ? feedbacks.reduce((s: number, f: any) => s + f.rating, 0) / feedbacks.length : 0;
-
   const avgProficiency = skills.length > 0 ? skills.reduce((s: number, sk: any) => s + sk.proficiency_level, 0) / skills.length : 0;
 
-  // Weighted score: resolution rate (30%), avg rating (25%), avg skill (25%), experience (20%)
+  // Factor in certifications (max 10 = 100%)
+  const certScore = Math.min(certifications.filter((c: any) => c.status === "Active").length, 10) * 10;
+
+  // Factor in feedback skill ratings
+  const skillRatings = feedbacks.flatMap((f: any) => (f.skill_ratings || []).map((r: any) => r.rating)).filter(Boolean);
+  const avgSkillRating = skillRatings.length > 0 ? skillRatings.reduce((a: number, b: number) => a + b, 0) / skillRatings.length : 0;
+
+  // Weighted score: resolution (25%), rating (20%), skills (20%), experience (15%), certs (10%), skill ratings (10%)
   const score = Math.round(
-    (resolutionRate * 0.30) +
-    (avgRating * 20 * 0.25) +  // normalize 5-star to 100
-    (avgProficiency * 20 * 0.25) + // normalize 5-level to 100
-    (Math.min(experience, 10) * 10 * 0.20) // normalize 10yr to 100
+    (resolutionRate * 0.25) +
+    (avgRating * 20 * 0.20) +
+    (avgProficiency * 20 * 0.20) +
+    (Math.min(experience, 10) * 10 * 0.15) +
+    (certScore * 0.10) +
+    (avgSkillRating * 20 * 0.10)
   );
 
-  let level = "Early";
-  if (score >= 70) level = "Expert";
-  else if (score >= 40) level = "Building Competency";
+  const clampedScore = Math.min(100, score);
 
-  return { score: Math.min(100, score), level };
+  // Map to framework level
+  let level = "Unrated";
+  let color = "#6b7280";
+  if (framework.length > 0) {
+    const match = framework.find((f: any) => clampedScore >= f.min_score && clampedScore <= f.max_score);
+    if (match) {
+      level = match.level_name;
+      color = match.color;
+    }
+  } else {
+    if (clampedScore >= 70) level = "Expert";
+    else if (clampedScore >= 40) level = "Building Competency";
+    else level = "Early";
+  }
+
+  return { score: clampedScore, level, color };
 }
 
 export default function EngineerDetail() {
