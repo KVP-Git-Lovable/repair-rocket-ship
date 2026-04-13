@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Edit, Save, Trash2, Upload, FileText, X, Paperclip, Timer, ExternalLink, MapPin, Brain, Users, Plus, Pencil, Sparkles, RefreshCw, Calendar, ClipboardCheck, Wrench, MessageSquare, LogIn, ChevronDown, ChevronUp, BookOpen } from "lucide-react";
+import { ArrowLeft, Edit, Save, Trash2, Upload, FileText, X, Paperclip, Timer, ExternalLink, MapPin, Brain, Users, Plus, Pencil, Sparkles, RefreshCw, Calendar, ClipboardCheck, Wrench, MessageSquare, LogIn, ChevronDown, ChevronUp, BookOpen, Milestone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
