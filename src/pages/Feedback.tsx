@@ -146,7 +146,11 @@ export default function Feedback() {
             <div className="flex items-start justify-between mb-2">
               <div>
                 <div className="font-medium text-sm text-foreground">{f.customer_name}</div>
-                <div className="text-xs text-muted-foreground">{f.ticket_number} · {f.category} · {format(new Date(f.created_at), "MMM d, yyyy")}</div>
+                <div className="text-xs text-muted-foreground">
+                  {f.ticket_number} · {f.category} · {format(new Date(f.created_at), "MMM d, yyyy")}
+                  {f.customer_phone && <span> · {f.customer_phone}</span>}
+                  {f.customer_email && <span> · {f.customer_email}</span>}
+                </div>
               </div>
               {renderStars(f.rating)}
             </div>
