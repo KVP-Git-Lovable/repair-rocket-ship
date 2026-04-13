@@ -58,7 +58,7 @@ export default function EngineerDetail() {
   const [editing, setEditing] = useState(false);
   const [editData, setEditData] = useState<any>(null);
   const [skillDialogOpen, setSkillDialogOpen] = useState(false);
-  const [newSkill, setNewSkill] = useState({ skill_name: "", proficiency_level: 1 });
+  const [newSkill, setNewSkill] = useState({ skill_name: "", proficiency_level: 1, skill_master_id: "", brand_id: "" });
 
   const { data: engineer, isLoading } = useQuery({
     queryKey: ["engineer", id],
@@ -68,6 +68,70 @@ export default function EngineerDetail() {
       return data;
     },
     enabled: !!id,
+  });
+
+  // Hierarchy - who this engineer reports to
+  const { data: reportsToEngineer } = useQuery({
+    queryKey: ["reports-to", engineer?.reports_to],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("dispatchers").select("id, name").eq("id", (engineer as any).reports_to).single();
+      if (error) return null;
+      return data;
+    },
+    enabled: !!(engineer as any)?.reports_to,
+  });
+
+  // Direct reports
+  const { data: directReports = [] } = useQuery({
+    queryKey: ["direct-reports", id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("dispatchers").select("id, name, role, status").eq("reports_to", id!).order("name");
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!id,
+  });
+
+  // Dispatchers who manage this engineer
+  const { data: managingDispatchers = [] } = useQuery({
+    queryKey: ["managing-dispatchers", id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("dispatcher_engineers").select("*, dispatchers!dispatcher_engineers_dispatcher_id_fkey(id, name, role)").eq("engineer_id", id!);
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!id,
+  });
+
+  // All dispatchers for reports_to dropdown
+  const { data: allDispatchers = [] } = useQuery({
+    queryKey: ["all-dispatchers-for-hierarchy"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("dispatchers").select("id, name, role").order("name");
+      if (error) throw error;
+      return data.filter((d: any) => d.id !== id);
+    },
+    enabled: !!id,
+  });
+
+  // Skill master for dropdown
+  const { data: skillMaster = [] } = useQuery({
+    queryKey: ["skill-master"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("skill_master").select("*, brands(name)").order("skill_name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Competency framework
+  const { data: competencyFramework = [] } = useQuery({
+    queryKey: ["competency-framework"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("competency_framework").select("*").order("sort_order");
+      if (error) throw error;
+      return data;
+    },
   });
 
   const { data: skills = [] } = useQuery({
@@ -196,15 +260,20 @@ export default function EngineerDetail() {
 
   const addSkill = useMutation({
     mutationFn: async () => {
+      const sm = skillMaster.find((s: any) => s.id === newSkill.skill_master_id);
       const { error } = await supabase.from("engineer_skills").insert({
-        dispatcher_id: id, skill_name: newSkill.skill_name, proficiency_level: newSkill.proficiency_level,
+        dispatcher_id: id,
+        skill_name: sm ? sm.skill_name : newSkill.skill_name,
+        proficiency_level: newSkill.proficiency_level,
+        skill_master_id: newSkill.skill_master_id || null,
+        brand_id: sm?.brand_id || newSkill.brand_id || null,
       });
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["engineer_skills", id] });
       setSkillDialogOpen(false);
-      setNewSkill({ skill_name: "", proficiency_level: 1 });
+      setNewSkill({ skill_name: "", proficiency_level: 1, skill_master_id: "", brand_id: "" });
       toast.success("Skill added");
     },
     onError: (e) => toast.error(e.message),
