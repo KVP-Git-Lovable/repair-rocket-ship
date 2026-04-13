@@ -336,8 +336,8 @@ export default function EngineerDetail() {
     return elapsed > slaHours && t.status !== "Resolved";
   }).length;
 
-  const competencyColor = competency.level === "Expert" ? "text-[hsl(var(--success))]" : competency.level === "Building Competency" ? "text-[hsl(var(--warning))]" : "text-muted-foreground";
-  const competencyBg = competency.level === "Expert" ? "bg-[hsl(var(--success))]" : competency.level === "Building Competency" ? "bg-[hsl(var(--warning))]" : "bg-muted-foreground";
+  const competencyColor = `text-foreground`;
+  const competencyBg = `bg-muted-foreground`;
 
   const startEdit = () => { setEditData({ ...engineer }); setEditing(true); };
   const saveEdit = () => {
@@ -349,6 +349,7 @@ export default function EngineerDetail() {
       aspiration: editData.aspiration, experience_years: editData.experience_years,
       certifications: editData.certifications,
       date_of_joining: editData.date_of_joining || null,
+      reports_to: editData.reports_to || null,
     });
   };
 
