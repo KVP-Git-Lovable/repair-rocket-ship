@@ -30,6 +30,7 @@ const navGroups = [
     items: [
       { to: "/coordinators", icon: Users, label: "Dispatchers" },
       { to: "/dispatchers", icon: Briefcase, label: "Service Engineers" },
+      { to: "/skills-competency", icon: Layers, label: "Skills & Competency" },
       { to: "/customers", icon: Briefcase, label: "Customers" },
     ],
   },
