@@ -35,8 +35,15 @@ export default function BagInventory() {
   const [useDialogOpen, setUseDialogOpen] = useState(false);
   const [toolDialogOpen, setToolDialogOpen] = useState(false);
 
-  const [newReq, setNewReq] = useState({ part_name: "", sku: "", quantity_requested: 1, notes: "" });
-  const [usePart, setUsePart] = useState({ bag_inventory_id: "", quantity_used: 1, ticket_number: "", customer_name: "" });
+  const [reqLines, setReqLines] = useState<{ spare_part_id: string; part_name: string; sku: string; quantity_requested: number }[]>([
+    { spare_part_id: "", part_name: "", sku: "", quantity_requested: 1 },
+  ]);
+  const [reqNotes, setReqNotes] = useState("");
+  const [usageLines, setUsageLines] = useState<{ bag_inventory_id: string; quantity_used: number }[]>([
+    { bag_inventory_id: "", quantity_used: 1 },
+  ]);
+  const [usageTicketId, setUsageTicketId] = useState("");
+  const [usageCustomerId, setUsageCustomerId] = useState("");
   const [newTool, setNewTool] = useState({ tool_name: "", tool_category: "General", serial_number: "", notes: "" });
 
   const { data: dispatchers = [] } = useQuery({
