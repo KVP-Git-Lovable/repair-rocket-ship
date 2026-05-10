@@ -56,6 +56,21 @@ export default function TicketSpareRequest({ ticketId, ticketNumber }: Props) {
     enabled: !!ticketNumber,
   });
 
+  // Get parts used (logged from Bag Inventory) for this ticket
+  const { data: usageLogs = [] } = useQuery({
+    queryKey: ["ticket-usage-logs", ticketId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("bag_usage_log")
+        .select("*")
+        .or(`ticket_id.eq.${ticketId},ticket_number.eq.${ticketNumber}`)
+        .order("used_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!ticketId,
+  });
+
   const createRequisition = useMutation({
     mutationFn: async () => {
       if (!selectedDispatcher) throw new Error("Select an engineer");
