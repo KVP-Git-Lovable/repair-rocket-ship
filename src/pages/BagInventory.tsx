@@ -239,6 +239,8 @@ export default function BagInventory() {
     },
     onError: (e: any) => toast.error(e.message),
   });
+
+  const addTool = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from("engineer_tools").insert({
         dispatcher_id: dispatcherId,
