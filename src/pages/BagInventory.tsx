@@ -97,25 +97,56 @@ export default function BagInventory() {
     enabled: !!dispatcherId,
   });
 
+  const { data: sparePartsMaster = [] } = useQuery({
+    queryKey: ["spare_parts_master"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("spare_parts").select("id, name, sku, category").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: customers = [] } = useQuery({
+    queryKey: ["customers_lookup"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("customers").select("id, name").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: openTickets = [] } = useQuery({
+    queryKey: ["tickets_lookup"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("tickets").select("id, ticket_number, customer_name, customer_id").order("created_at", { ascending: false }).limit(200);
+      if (error) throw error;
+      return data;
+    },
+  });
+
   const createRequisition = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("bag_requisitions").insert({
+      const valid = reqLines.filter(l => l.part_name && l.quantity_requested > 0);
+      if (valid.length === 0) throw new Error("Add at least one part");
+      const rows = valid.map(l => ({
         dispatcher_id: dispatcherId,
-        part_name: newReq.part_name,
-        sku: newReq.sku,
-        quantity_requested: newReq.quantity_requested,
-        notes: newReq.notes,
+        part_name: l.part_name,
+        sku: l.sku || null,
+        quantity_requested: l.quantity_requested,
+        notes: reqNotes || null,
         requested_by: user?.id,
-      });
+      }));
+      const { error } = await supabase.from("bag_requisitions").insert(rows);
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bag_requisitions", dispatcherId] });
       setReqDialogOpen(false);
-      setNewReq({ part_name: "", sku: "", quantity_requested: 1, notes: "" });
+      setReqLines([{ spare_part_id: "", part_name: "", sku: "", quantity_requested: 1 }]);
+      setReqNotes("");
       toast.success("Requisition submitted");
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message),
   });
 
   const approveRequisition = useMutation({
@@ -123,7 +154,6 @@ export default function BagInventory() {
       const req = requisitions.find((r: any) => r.id === reqId);
       if (!req) return;
 
-      // Approve the requisition
       await supabase.from("bag_requisitions").update({
         status: "fulfilled",
         quantity_approved: (req as any).quantity_requested,
@@ -131,7 +161,6 @@ export default function BagInventory() {
         updated_at: new Date().toISOString(),
       }).eq("id", reqId);
 
-      // Check if part exists in bag already
       const existing = bagItems.find((b: any) => b.part_name === (req as any).part_name);
       if (existing) {
         await supabase.from("bag_inventory").update({
@@ -153,7 +182,7 @@ export default function BagInventory() {
       queryClient.invalidateQueries({ queryKey: ["bag_requisitions", dispatcherId] });
       toast.success("Requisition approved & bag updated");
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message),
   });
 
   const rejectRequisition = useMutation({
@@ -172,34 +201,44 @@ export default function BagInventory() {
 
   const recordUsage = useMutation({
     mutationFn: async () => {
-      const item = bagItems.find((b: any) => b.id === usePart.bag_inventory_id) as any;
-      if (!item || item.quantity < usePart.quantity_used) throw new Error("Insufficient stock");
+      const valid = usageLines.filter(l => l.bag_inventory_id && l.quantity_used > 0);
+      if (valid.length === 0) throw new Error("Select at least one part");
 
-      await supabase.from("bag_inventory").update({
-        quantity: item.quantity - usePart.quantity_used,
-        last_updated: new Date().toISOString(),
-      }).eq("id", item.id);
+      const ticket = openTickets.find((t: any) => t.id === usageTicketId);
+      const customer = customers.find((c: any) => c.id === usageCustomerId) || (ticket ? { id: ticket.customer_id, name: ticket.customer_name } : null);
 
-      await supabase.from("bag_usage_log").insert({
-        bag_inventory_id: item.id,
-        dispatcher_id: dispatcherId,
-        part_name: item.part_name,
-        quantity_used: usePart.quantity_used,
-        ticket_number: usePart.ticket_number,
-        customer_name: usePart.customer_name,
-      });
+      for (const line of valid) {
+        const item = bagItems.find((b: any) => b.id === line.bag_inventory_id) as any;
+        if (!item) throw new Error("Part not found");
+        if (item.quantity < line.quantity_used) throw new Error(`Insufficient stock for ${item.part_name}`);
+
+        await supabase.from("bag_inventory").update({
+          quantity: item.quantity - line.quantity_used,
+          last_updated: new Date().toISOString(),
+        }).eq("id", item.id);
+
+        await supabase.from("bag_usage_log").insert({
+          bag_inventory_id: item.id,
+          dispatcher_id: dispatcherId,
+          part_name: item.part_name,
+          quantity_used: line.quantity_used,
+          ticket_id: ticket?.id || null,
+          ticket_number: ticket?.ticket_number || null,
+          customer_name: customer?.name || null,
+        });
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bag_inventory", dispatcherId] });
       queryClient.invalidateQueries({ queryKey: ["bag_usage_log", dispatcherId] });
       setUseDialogOpen(false);
-      setUsePart({ bag_inventory_id: "", quantity_used: 1, ticket_number: "", customer_name: "" });
+      setUsageLines([{ bag_inventory_id: "", quantity_used: 1 }]);
+      setUsageTicketId("");
+      setUsageCustomerId("");
       toast.success("Part usage recorded, bag updated");
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message),
   });
-
-  const addTool = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from("engineer_tools").insert({
         dispatcher_id: dispatcherId,
