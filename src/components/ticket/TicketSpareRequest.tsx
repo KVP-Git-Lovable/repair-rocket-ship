@@ -126,6 +126,30 @@ export default function TicketSpareRequest({ ticketId, ticketNumber }: Props) {
         </div>
       )}
 
+      <div className="mt-5 pt-3 border-t">
+        <h3 className="font-semibold text-sm text-foreground flex items-center gap-2 mb-3">
+          <Package size={14} /> Parts Used ({usageLogs.length})
+        </h3>
+        {usageLogs.length === 0 ? (
+          <p className="text-sm text-muted-foreground text-center py-3">No parts recorded as used for this ticket yet. Log usage from Bag Inventory.</p>
+        ) : (
+          <div className="space-y-2">
+            {usageLogs.map((u: any) => (
+              <div key={u.id} className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
+                <CheckCircle size={13} className="text-[hsl(var(--success,142_76%_36%))]" />
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-medium text-foreground">{u.part_name}</div>
+                  <div className="text-xs text-muted-foreground mt-0.5">
+                    Qty Used: {u.quantity_used}{u.customer_name ? ` · ${u.customer_name}` : ""} · {format(new Date(u.used_at), "MMM d, yyyy HH:mm")}
+                  </div>
+                </div>
+                <span className="status-badge text-[10px] status-resolved">used</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>Request Spare Part for {ticketNumber}</DialogTitle></DialogHeader>
