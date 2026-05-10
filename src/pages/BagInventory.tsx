@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Package, Wrench, Plus, Minus, ArrowRight, ClipboardList, AlertTriangle, CheckCircle, Clock, XCircle, Search } from "lucide-react";
+import { Package, Wrench, Plus, Minus, ArrowRight, ClipboardList, AlertTriangle, CheckCircle, Clock, XCircle, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -35,8 +35,15 @@ export default function BagInventory() {
   const [useDialogOpen, setUseDialogOpen] = useState(false);
   const [toolDialogOpen, setToolDialogOpen] = useState(false);
 
-  const [newReq, setNewReq] = useState({ part_name: "", sku: "", quantity_requested: 1, notes: "" });
-  const [usePart, setUsePart] = useState({ bag_inventory_id: "", quantity_used: 1, ticket_number: "", customer_name: "" });
+  const [reqLines, setReqLines] = useState<{ spare_part_id: string; part_name: string; sku: string; quantity_requested: number }[]>([
+    { spare_part_id: "", part_name: "", sku: "", quantity_requested: 1 },
+  ]);
+  const [reqNotes, setReqNotes] = useState("");
+  const [usageLines, setUsageLines] = useState<{ bag_inventory_id: string; quantity_used: number }[]>([
+    { bag_inventory_id: "", quantity_used: 1 },
+  ]);
+  const [usageTicketId, setUsageTicketId] = useState("");
+  const [usageCustomerId, setUsageCustomerId] = useState("");
   const [newTool, setNewTool] = useState({ tool_name: "", tool_category: "General", serial_number: "", notes: "" });
 
   const { data: dispatchers = [] } = useQuery({
@@ -90,25 +97,56 @@ export default function BagInventory() {
     enabled: !!dispatcherId,
   });
 
+  const { data: sparePartsMaster = [] } = useQuery({
+    queryKey: ["spare_parts_master"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("spare_parts").select("id, name, sku, category").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: customers = [] } = useQuery({
+    queryKey: ["customers_lookup"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("customers").select("id, name").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: openTickets = [] } = useQuery({
+    queryKey: ["tickets_lookup"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("tickets").select("id, ticket_number, customer_name, customer_id").order("created_at", { ascending: false }).limit(200);
+      if (error) throw error;
+      return data;
+    },
+  });
+
   const createRequisition = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("bag_requisitions").insert({
+      const valid = reqLines.filter(l => l.part_name && l.quantity_requested > 0);
+      if (valid.length === 0) throw new Error("Add at least one part");
+      const rows = valid.map(l => ({
         dispatcher_id: dispatcherId,
-        part_name: newReq.part_name,
-        sku: newReq.sku,
-        quantity_requested: newReq.quantity_requested,
-        notes: newReq.notes,
+        part_name: l.part_name,
+        sku: l.sku || null,
+        quantity_requested: l.quantity_requested,
+        notes: reqNotes || null,
         requested_by: user?.id,
-      });
+      }));
+      const { error } = await supabase.from("bag_requisitions").insert(rows);
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bag_requisitions", dispatcherId] });
       setReqDialogOpen(false);
-      setNewReq({ part_name: "", sku: "", quantity_requested: 1, notes: "" });
+      setReqLines([{ spare_part_id: "", part_name: "", sku: "", quantity_requested: 1 }]);
+      setReqNotes("");
       toast.success("Requisition submitted");
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message),
   });
 
   const approveRequisition = useMutation({
@@ -116,7 +154,6 @@ export default function BagInventory() {
       const req = requisitions.find((r: any) => r.id === reqId);
       if (!req) return;
 
-      // Approve the requisition
       await supabase.from("bag_requisitions").update({
         status: "fulfilled",
         quantity_approved: (req as any).quantity_requested,
@@ -124,7 +161,6 @@ export default function BagInventory() {
         updated_at: new Date().toISOString(),
       }).eq("id", reqId);
 
-      // Check if part exists in bag already
       const existing = bagItems.find((b: any) => b.part_name === (req as any).part_name);
       if (existing) {
         await supabase.from("bag_inventory").update({
@@ -146,7 +182,7 @@ export default function BagInventory() {
       queryClient.invalidateQueries({ queryKey: ["bag_requisitions", dispatcherId] });
       toast.success("Requisition approved & bag updated");
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message),
   });
 
   const rejectRequisition = useMutation({
@@ -165,31 +201,43 @@ export default function BagInventory() {
 
   const recordUsage = useMutation({
     mutationFn: async () => {
-      const item = bagItems.find((b: any) => b.id === usePart.bag_inventory_id) as any;
-      if (!item || item.quantity < usePart.quantity_used) throw new Error("Insufficient stock");
+      const valid = usageLines.filter(l => l.bag_inventory_id && l.quantity_used > 0);
+      if (valid.length === 0) throw new Error("Select at least one part");
 
-      await supabase.from("bag_inventory").update({
-        quantity: item.quantity - usePart.quantity_used,
-        last_updated: new Date().toISOString(),
-      }).eq("id", item.id);
+      const ticket = openTickets.find((t: any) => t.id === usageTicketId);
+      const customer = customers.find((c: any) => c.id === usageCustomerId) || (ticket ? { id: ticket.customer_id, name: ticket.customer_name } : null);
 
-      await supabase.from("bag_usage_log").insert({
-        bag_inventory_id: item.id,
-        dispatcher_id: dispatcherId,
-        part_name: item.part_name,
-        quantity_used: usePart.quantity_used,
-        ticket_number: usePart.ticket_number,
-        customer_name: usePart.customer_name,
-      });
+      for (const line of valid) {
+        const item = bagItems.find((b: any) => b.id === line.bag_inventory_id) as any;
+        if (!item) throw new Error("Part not found");
+        if (item.quantity < line.quantity_used) throw new Error(`Insufficient stock for ${item.part_name}`);
+
+        await supabase.from("bag_inventory").update({
+          quantity: item.quantity - line.quantity_used,
+          last_updated: new Date().toISOString(),
+        }).eq("id", item.id);
+
+        await supabase.from("bag_usage_log").insert({
+          bag_inventory_id: item.id,
+          dispatcher_id: dispatcherId,
+          part_name: item.part_name,
+          quantity_used: line.quantity_used,
+          ticket_id: ticket?.id || null,
+          ticket_number: ticket?.ticket_number || null,
+          customer_name: customer?.name || null,
+        });
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bag_inventory", dispatcherId] });
       queryClient.invalidateQueries({ queryKey: ["bag_usage_log", dispatcherId] });
       setUseDialogOpen(false);
-      setUsePart({ bag_inventory_id: "", quantity_used: 1, ticket_number: "", customer_name: "" });
+      setUsageLines([{ bag_inventory_id: "", quantity_used: 1 }]);
+      setUsageTicketId("");
+      setUsageCustomerId("");
       toast.success("Part usage recorded, bag updated");
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message),
   });
 
   const addTool = useMutation({
@@ -291,31 +339,61 @@ export default function BagInventory() {
                 <DialogTrigger asChild>
                   <Button size="sm" className="gap-1.5"><Plus size={14} /> Request Parts</Button>
                 </DialogTrigger>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="sm:max-w-2xl">
                   <DialogHeader><DialogTitle>Requisition Parts for {selectedName}</DialogTitle></DialogHeader>
-                  <div className="space-y-4 pt-2">
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-2">
-                        <Label>Part Name *</Label>
-                        <Input value={newReq.part_name} onChange={(e) => setNewReq({ ...newReq, part_name: e.target.value })} placeholder="Part name" />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>SKU</Label>
-                        <Input value={newReq.sku} onChange={(e) => setNewReq({ ...newReq, sku: e.target.value })} placeholder="SKU code" />
-                      </div>
+                  <div className="space-y-3 pt-2">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs font-semibold">Parts ({reqLines.length})</Label>
+                      <Button type="button" size="sm" variant="outline" className="gap-1 h-7 text-xs"
+                        onClick={() => setReqLines([...reqLines, { spare_part_id: "", part_name: "", sku: "", quantity_requested: 1 }])}>
+                        <Plus size={12} /> Add Part
+                      </Button>
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-2">
-                        <Label>Quantity</Label>
-                        <Input type="number" min={1} value={newReq.quantity_requested} onChange={(e) => setNewReq({ ...newReq, quantity_requested: parseInt(e.target.value) || 1 })} />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Notes</Label>
-                        <Input value={newReq.notes} onChange={(e) => setNewReq({ ...newReq, notes: e.target.value })} placeholder="Reason" />
-                      </div>
+                    <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1">
+                      {reqLines.map((line, idx) => (
+                        <div key={idx} className="grid grid-cols-12 gap-2 items-end p-2 rounded-md border bg-muted/30">
+                          <div className="col-span-7 space-y-1">
+                            <Label className="text-[10px]">Spare Part *</Label>
+                            <Select value={line.spare_part_id} onValueChange={(v) => {
+                              const sp = sparePartsMaster.find((s: any) => s.id === v);
+                              const updated = [...reqLines];
+                              updated[idx] = { ...updated[idx], spare_part_id: v, part_name: sp?.name || "", sku: sp?.sku || "" };
+                              setReqLines(updated);
+                            }}>
+                              <SelectTrigger className="h-9"><SelectValue placeholder="Lookup spare part" /></SelectTrigger>
+                              <SelectContent>
+                                {sparePartsMaster.map((sp: any) => (
+                                  <SelectItem key={sp.id} value={sp.id}>{sp.name}{sp.sku ? ` (${sp.sku})` : ""} — {sp.category}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="col-span-3 space-y-1">
+                            <Label className="text-[10px]">Quantity</Label>
+                            <Input type="number" min={1} className="h-9" value={line.quantity_requested}
+                              onChange={(e) => {
+                                const updated = [...reqLines];
+                                updated[idx] = { ...updated[idx], quantity_requested: parseInt(e.target.value) || 1 };
+                                setReqLines(updated);
+                              }} />
+                          </div>
+                          <div className="col-span-2 flex justify-end">
+                            <Button type="button" variant="ghost" size="sm" className="h-9 px-2 text-destructive"
+                              onClick={() => setReqLines(reqLines.filter((_, i) => i !== idx))}
+                              disabled={reqLines.length === 1}>
+                              <Trash2 size={14} />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                    <Button onClick={() => createRequisition.mutate()} className="w-full" disabled={!newReq.part_name || createRequisition.isPending}>
-                      Submit Requisition
+                    <div className="space-y-1">
+                      <Label className="text-xs">Notes</Label>
+                      <Input value={reqNotes} onChange={(e) => setReqNotes(e.target.value)} placeholder="Reason or context for requisition" />
+                    </div>
+                    <Button onClick={() => createRequisition.mutate()} className="w-full"
+                      disabled={!reqLines.some(l => l.part_name) || createRequisition.isPending}>
+                      Submit Requisition ({reqLines.filter(l => l.part_name).length} parts)
                     </Button>
                   </div>
                 </DialogContent>
@@ -325,36 +403,89 @@ export default function BagInventory() {
                 <DialogTrigger asChild>
                   <Button size="sm" variant="outline" className="gap-1.5"><Minus size={14} /> Record Usage</Button>
                 </DialogTrigger>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="sm:max-w-2xl">
                   <DialogHeader><DialogTitle>Record Part Usage</DialogTitle></DialogHeader>
-                  <div className="space-y-4 pt-2">
-                    <div className="space-y-2">
-                      <Label>Select Part *</Label>
-                      <Select value={usePart.bag_inventory_id} onValueChange={(v) => setUsePart({ ...usePart, bag_inventory_id: v })}>
-                        <SelectTrigger><SelectValue placeholder="Choose part" /></SelectTrigger>
-                        <SelectContent>
-                          {bagItems.filter((b: any) => b.quantity > 0).map((b: any) => (
-                            <SelectItem key={b.id} value={b.id}>{b.part_name} (Qty: {b.quantity})</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                  <div className="space-y-3 pt-2">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs">Service Ticket</Label>
+                        <Select value={usageTicketId} onValueChange={(v) => {
+                          setUsageTicketId(v);
+                          const t = openTickets.find((x: any) => x.id === v);
+                          if (t?.customer_id) setUsageCustomerId(t.customer_id);
+                        }}>
+                          <SelectTrigger><SelectValue placeholder="Lookup ticket" /></SelectTrigger>
+                          <SelectContent>
+                            {openTickets.map((t: any) => (
+                              <SelectItem key={t.id} value={t.id}>{t.ticket_number} — {t.customer_name}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Customer</Label>
+                        <Select value={usageCustomerId} onValueChange={setUsageCustomerId}>
+                          <SelectTrigger><SelectValue placeholder="Lookup customer" /></SelectTrigger>
+                          <SelectContent>
+                            {customers.map((c: any) => (
+                              <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
-                    <div className="grid grid-cols-3 gap-3">
-                      <div className="space-y-2">
-                        <Label>Qty Used</Label>
-                        <Input type="number" min={1} value={usePart.quantity_used} onChange={(e) => setUsePart({ ...usePart, quantity_used: parseInt(e.target.value) || 1 })} />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Ticket #</Label>
-                        <Input value={usePart.ticket_number} onChange={(e) => setUsePart({ ...usePart, ticket_number: e.target.value })} placeholder="TKT-1042" />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Customer</Label>
-                        <Input value={usePart.customer_name} onChange={(e) => setUsePart({ ...usePart, customer_name: e.target.value })} placeholder="Name" />
-                      </div>
+
+                    <div className="flex items-center justify-between pt-1">
+                      <Label className="text-xs font-semibold">Parts Used ({usageLines.length})</Label>
+                      <Button type="button" size="sm" variant="outline" className="gap-1 h-7 text-xs"
+                        onClick={() => setUsageLines([...usageLines, { bag_inventory_id: "", quantity_used: 1 }])}>
+                        <Plus size={12} /> Add Part
+                      </Button>
                     </div>
-                    <Button onClick={() => recordUsage.mutate()} className="w-full" disabled={!usePart.bag_inventory_id || recordUsage.isPending}>
-                      Record Usage
+                    <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                      {usageLines.map((line, idx) => {
+                        const item: any = bagItems.find((b: any) => b.id === line.bag_inventory_id);
+                        return (
+                          <div key={idx} className="grid grid-cols-12 gap-2 items-end p-2 rounded-md border bg-muted/30">
+                            <div className="col-span-8 space-y-1">
+                              <Label className="text-[10px]">Part (from bag)</Label>
+                              <Select value={line.bag_inventory_id} onValueChange={(v) => {
+                                const updated = [...usageLines];
+                                updated[idx] = { ...updated[idx], bag_inventory_id: v };
+                                setUsageLines(updated);
+                              }}>
+                                <SelectTrigger className="h-9"><SelectValue placeholder="Choose part from bag" /></SelectTrigger>
+                                <SelectContent>
+                                  {bagItems.filter((b: any) => b.quantity > 0).map((b: any) => (
+                                    <SelectItem key={b.id} value={b.id}>{b.part_name} (Qty avail: {b.quantity})</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div className="col-span-2 space-y-1">
+                              <Label className="text-[10px]">Qty</Label>
+                              <Input type="number" min={1} max={item?.quantity ?? undefined} className="h-9" value={line.quantity_used}
+                                onChange={(e) => {
+                                  const updated = [...usageLines];
+                                  updated[idx] = { ...updated[idx], quantity_used: parseInt(e.target.value) || 1 };
+                                  setUsageLines(updated);
+                                }} />
+                            </div>
+                            <div className="col-span-2 flex justify-end">
+                              <Button type="button" variant="ghost" size="sm" className="h-9 px-2 text-destructive"
+                                onClick={() => setUsageLines(usageLines.filter((_, i) => i !== idx))}
+                                disabled={usageLines.length === 1}>
+                                <Trash2 size={14} />
+                              </Button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <Button onClick={() => recordUsage.mutate()} className="w-full"
+                      disabled={!usageLines.some(l => l.bag_inventory_id) || recordUsage.isPending}>
+                      Record Usage ({usageLines.filter(l => l.bag_inventory_id).length} parts)
                     </Button>
                   </div>
                 </DialogContent>
