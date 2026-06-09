@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Plus, Search, FileText, Edit, Trash2, Loader2 } from "lucide-react";
 import TemplateSpareParts from "@/components/contract/TemplateSpareParts";
+import EscalationMatrix, { type EscalationLevel } from "@/components/contract/EscalationMatrix";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -80,6 +81,7 @@ export default function ContractTemplates() {
         annual_value: form.annual_value || 0,
         terms: form.terms || null,
         asset_category: form.asset_category || null,
+        escalation_matrix: form.escalation_matrix || [],
         updated_at: new Date().toISOString(),
       };
       if (form.id) {
@@ -112,7 +114,7 @@ export default function ContractTemplates() {
   });
 
   const openCreate = () => {
-    setForm({ contract_type: "AMC", coverage_type: "Comprehensive", sla_response_hours: 4, sla_resolution_hours: 24, pm_frequency: "Quarterly", pm_visits_per_year: 4, billing_frequency: "Quarterly", working_hours: "9 AM - 6 PM", working_days: "Mon-Sat" });
+    setForm({ contract_type: "AMC", coverage_type: "Comprehensive", sla_response_hours: 4, sla_resolution_hours: 24, pm_frequency: "Quarterly", pm_visits_per_year: 4, billing_frequency: "Quarterly", working_hours: "9 AM - 6 PM", working_days: "Mon-Sat", escalation_matrix: [{ level: 1, name: "", phone: "", email: "" }] });
     setEditing(false);
     setDialogOpen(true);
   };
@@ -255,6 +257,16 @@ export default function ContractTemplates() {
             <div><Label className="text-xs">Exclusions</Label><Textarea value={form.exclusions || ""} onChange={(e) => setForm({ ...form, exclusions: e.target.value })} rows={2} /></div>
             <div><Label className="text-xs">Penalty Clause</Label><Textarea value={form.penalty_clause || ""} onChange={(e) => setForm({ ...form, penalty_clause: e.target.value })} rows={2} /></div>
             <div><Label className="text-xs">Terms & Conditions</Label><Textarea value={form.terms || ""} onChange={(e) => setForm({ ...form, terms: e.target.value })} rows={3} placeholder="General terms and conditions..." /></div>
+
+            <div className="border-t pt-4">
+              <Label className="text-xs font-semibold">Escalation Matrix</Label>
+              <p className="text-xs text-muted-foreground mb-2">Define escalation contacts that will be applied when this template is used.</p>
+              <EscalationMatrix
+                value={(form.escalation_matrix as EscalationLevel[]) || []}
+                onChange={(levels) => setForm({ ...form, escalation_matrix: levels })}
+              />
+            </div>
+            
             
             {/* Linked Spare Parts - only show for saved templates */}
             {form.id && (

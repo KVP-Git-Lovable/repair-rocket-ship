@@ -12,6 +12,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import SparePartsPickerLocal, { type LocalSparePart } from "@/components/contract/SparePartsPickerLocal";
+import EscalationMatrix, { type EscalationLevel } from "@/components/contract/EscalationMatrix";
 
 export default function CreateServiceContract() {
   const navigate = useNavigate();
@@ -100,6 +101,9 @@ export default function CreateServiceContract() {
   const applyTemplate = (templateId: string) => {
     const t = templates.find((tpl: any) => tpl.id === templateId);
     if (!t) return;
+    if (Array.isArray(t.escalation_matrix) && t.escalation_matrix.length > 0) {
+      setEscalationMatrix(t.escalation_matrix as EscalationLevel[]);
+    }
     setForm(prev => ({
       ...prev,
       template_id: templateId,
@@ -146,6 +150,9 @@ export default function CreateServiceContract() {
   const [coveredAssets, setCoveredAssets] = useState<CoveredAsset[]>([]);
   const [linkedSpareParts, setLinkedSpareParts] = useState<LocalSparePart[]>([]);
   const [assetSearch, setAssetSearch] = useState("");
+  const [escalationMatrix, setEscalationMatrix] = useState<EscalationLevel[]>([
+    { level: 1, name: "", phone: "", email: "" },
+  ]);
 
   const selectedCustomer = useMemo(() => customers.find((c: any) => c.id === form.customer_id), [customers, form.customer_id]);
 
@@ -244,6 +251,7 @@ export default function CreateServiceContract() {
         contact_person: form.contact_person || null,
         contact_phone: form.contact_phone || null,
         template_id: form.template_id || null,
+        escalation_matrix: escalationMatrix as any,
         status: "Active",
       }).select().single();
       if (error) throw error;
@@ -705,6 +713,13 @@ export default function CreateServiceContract() {
               ))}
             </div>
           )}
+        </div>
+
+        {/* Escalation Matrix */}
+        <div className="bg-card rounded-lg border p-5">
+          <h2 className="font-semibold text-sm text-foreground border-b pb-2 mb-4">Escalation Matrix</h2>
+          <p className="text-xs text-muted-foreground mb-3">Define escalation contacts (L1, L2, L3...) for SLA breaches and issue resolution.</p>
+          <EscalationMatrix value={escalationMatrix} onChange={setEscalationMatrix} />
         </div>
 
         {/* Section 5: Terms */}
