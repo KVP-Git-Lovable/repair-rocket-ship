@@ -73,6 +73,15 @@ const navGroups = [
       { to: "/video-call", icon: Video, label: "Expert Video Call" },
     ],
   },
+  {
+    label: "Administration",
+    items: [
+      { to: "/settings/users", icon: Users, label: "Users" },
+      { to: "/settings/roles", icon: Shield, label: "User Roles" },
+      { to: "/settings/hierarchy", icon: Briefcase, label: "User Hierarchy" },
+      { to: "/settings/permissions", icon: Settings, label: "Permission Sets" },
+    ],
+  },
 ];
 
 interface AppSidebarProps {
