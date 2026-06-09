@@ -1,0 +1,2 @@
+ALTER TABLE public.contracts ADD COLUMN IF NOT EXISTS escalation_matrix JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE public.contract_templates ADD COLUMN IF NOT EXISTS escalation_matrix JSONB NOT NULL DEFAULT '[]'::jsonb;

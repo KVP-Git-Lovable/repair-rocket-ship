@@ -690,6 +690,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           description: string | null
+          escalation_matrix: Json
           exclusions: string | null
           id: string
           inclusions: string | null
@@ -720,6 +721,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string | null
+          escalation_matrix?: Json
           exclusions?: string | null
           id?: string
           inclusions?: string | null
@@ -750,6 +752,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string | null
+          escalation_matrix?: Json
           exclusions?: string | null
           id?: string
           inclusions?: string | null
@@ -787,6 +790,7 @@ export type Database = {
           customer_id: string | null
           customer_name: string
           end_date: string
+          escalation_matrix: Json
           exclusions: string | null
           id: string
           inclusions: string | null
@@ -825,6 +829,7 @@ export type Database = {
           customer_id?: string | null
           customer_name: string
           end_date: string
+          escalation_matrix?: Json
           exclusions?: string | null
           id?: string
           inclusions?: string | null
@@ -863,6 +868,7 @@ export type Database = {
           customer_id?: string | null
           customer_name?: string
           end_date?: string
+          escalation_matrix?: Json
           exclusions?: string | null
           id?: string
           inclusions?: string | null
