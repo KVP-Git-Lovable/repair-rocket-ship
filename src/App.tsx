@@ -41,6 +41,11 @@ import AIAssistant from "./pages/AIAssistant";
 import ContractTemplates from "./pages/ContractTemplates";
 import PaymentSchedules from "./pages/PaymentSchedules";
 import SkillsCompetency from "./pages/SkillsCompetency";
+import SettingsHome from "./pages/admin/SettingsHome";
+import AdminUsers from "./pages/admin/Users";
+import AdminUserRoles from "./pages/admin/UserRoles";
+import AdminUserHierarchy from "./pages/admin/UserHierarchy";
+import AdminPermissionSets from "./pages/admin/PermissionSets";
 
 const queryClient = new QueryClient();
 
@@ -94,7 +99,11 @@ function ProtectedRoutes() {
         <Route path="/defects" element={<Defects />} />
         <Route path="/escalation" element={<Escalation />} />
         <Route path="/video-call" element={<ExpertVideoCall />} />
-        <Route path="/settings" element={<PlaceholderPage />} />
+        <Route path="/settings" element={<SettingsHome />} />
+        <Route path="/settings/users" element={<AdminUsers />} />
+        <Route path="/settings/roles" element={<AdminUserRoles />} />
+        <Route path="/settings/hierarchy" element={<AdminUserHierarchy />} />
+        <Route path="/settings/permissions" element={<AdminPermissionSets />} />
       </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>
