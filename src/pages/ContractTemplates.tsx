@@ -257,6 +257,16 @@ export default function ContractTemplates() {
             <div><Label className="text-xs">Exclusions</Label><Textarea value={form.exclusions || ""} onChange={(e) => setForm({ ...form, exclusions: e.target.value })} rows={2} /></div>
             <div><Label className="text-xs">Penalty Clause</Label><Textarea value={form.penalty_clause || ""} onChange={(e) => setForm({ ...form, penalty_clause: e.target.value })} rows={2} /></div>
             <div><Label className="text-xs">Terms & Conditions</Label><Textarea value={form.terms || ""} onChange={(e) => setForm({ ...form, terms: e.target.value })} rows={3} placeholder="General terms and conditions..." /></div>
+
+            <div className="border-t pt-4">
+              <Label className="text-xs font-semibold">Escalation Matrix</Label>
+              <p className="text-xs text-muted-foreground mb-2">Define escalation contacts that will be applied when this template is used.</p>
+              <EscalationMatrix
+                value={(form.escalation_matrix as EscalationLevel[]) || []}
+                onChange={(levels) => setForm({ ...form, escalation_matrix: levels })}
+              />
+            </div>
+            
             
             {/* Linked Spare Parts - only show for saved templates */}
             {form.id && (
