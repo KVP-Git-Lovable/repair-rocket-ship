@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Plus, Search, FileText, Edit, Trash2, Loader2 } from "lucide-react";
 import TemplateSpareParts from "@/components/contract/TemplateSpareParts";
+import EscalationMatrix, { type EscalationLevel } from "@/components/contract/EscalationMatrix";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -80,6 +81,7 @@ export default function ContractTemplates() {
         annual_value: form.annual_value || 0,
         terms: form.terms || null,
         asset_category: form.asset_category || null,
+        escalation_matrix: form.escalation_matrix || [],
         updated_at: new Date().toISOString(),
       };
       if (form.id) {
