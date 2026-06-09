@@ -114,7 +114,7 @@ export default function ContractTemplates() {
   });
 
   const openCreate = () => {
-    setForm({ contract_type: "AMC", coverage_type: "Comprehensive", sla_response_hours: 4, sla_resolution_hours: 24, pm_frequency: "Quarterly", pm_visits_per_year: 4, billing_frequency: "Quarterly", working_hours: "9 AM - 6 PM", working_days: "Mon-Sat" });
+    setForm({ contract_type: "AMC", coverage_type: "Comprehensive", sla_response_hours: 4, sla_resolution_hours: 24, pm_frequency: "Quarterly", pm_visits_per_year: 4, billing_frequency: "Quarterly", working_hours: "9 AM - 6 PM", working_days: "Mon-Sat", escalation_matrix: [{ level: 1, name: "", phone: "", email: "" }] });
     setEditing(false);
     setDialogOpen(true);
   };
