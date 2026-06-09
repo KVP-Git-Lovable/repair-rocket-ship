@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Edit, Save, Trash2, Shield, Clock, Wrench, CheckCircle2, XCircle, Calendar, DollarSign, FileText, MapPin, Zap, Search, Plus } from "lucide-react";
 import ContractSpareParts from "@/components/contract/ContractSpareParts";
 import ContractPaymentMilestones from "@/components/contract/ContractPaymentMilestones";
+import EscalationMatrix, { type EscalationLevel } from "@/components/contract/EscalationMatrix";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -619,6 +620,18 @@ export default function ServiceContractDetail() {
         ) : (
           <p className="text-sm text-muted-foreground whitespace-pre-wrap">{data.terms || "Not specified."}</p>
         )}
+      </div>
+
+      {/* Escalation Matrix */}
+      <div className="bg-card rounded-lg border p-5 mb-4">
+        <h2 className="font-semibold text-sm text-foreground border-b pb-2 mb-3 flex items-center gap-2">
+          <Shield size={14} /> Escalation Matrix
+        </h2>
+        <EscalationMatrix
+          value={(data.escalation_matrix as EscalationLevel[]) || []}
+          onChange={(levels) => setField("escalation_matrix", levels)}
+          readOnly={!editing}
+        />
       </div>
 
       {/* Payment Milestones */}
