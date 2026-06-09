@@ -31,6 +31,7 @@ import Feedback from "./pages/Feedback";
 import CaseClosure from "./pages/CaseClosure";
 import Defects from "./pages/Defects";
 import Escalation from "./pages/Escalation";
+import ExpertVideoCall from "./pages/ExpertVideoCall";
 import ProductMaster from "./pages/ProductMaster";
 import Brands from "./pages/Brands";
 import PlaceholderPage from "./pages/PlaceholderPage";
@@ -92,7 +93,7 @@ function ProtectedRoutes() {
         <Route path="/case-closure" element={<CaseClosure />} />
         <Route path="/defects" element={<Defects />} />
         <Route path="/escalation" element={<Escalation />} />
-        <Route path="/video-call" element={<Escalation />} />
+        <Route path="/video-call" element={<ExpertVideoCall />} />
         <Route path="/settings" element={<PlaceholderPage />} />
       </Route>
       <Route path="*" element={<NotFound />} />
