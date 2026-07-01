@@ -96,6 +96,44 @@ export default function Users() {
     fetchAll();
   };
 
+  const handleCreate = async () => {
+    if (!addForm.email || !addForm.password) {
+      toast({ title: "Missing fields", description: "Email and password are required.", variant: "destructive" });
+      return;
+    }
+    setCreating(true);
+    const redirectUrl = `${window.location.origin}/`;
+    const { data, error } = await supabase.auth.signUp({
+      email: addForm.email,
+      password: addForm.password,
+      options: {
+        emailRedirectTo: redirectUrl,
+        data: { full_name: addForm.full_name, username: addForm.username },
+      },
+    });
+    if (error) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+      setCreating(false);
+      return;
+    }
+    const newId = data.user?.id;
+    if (newId) {
+      await supabase.from("profiles").update({
+        username: addForm.username || null,
+        full_name: addForm.full_name || null,
+        email: addForm.email,
+        role_id: addForm.role_id === "none" ? null : addForm.role_id,
+        reports_to: addForm.reports_to === "none" ? null : addForm.reports_to,
+        status: "active",
+      }).eq("id", newId);
+    }
+    toast({ title: "User created", description: "The user account has been created." });
+    setAddOpen(false);
+    setAddForm({ email: "", password: "", full_name: "", username: "", role_id: "none", reports_to: "none" });
+    setCreating(false);
+    fetchAll();
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
