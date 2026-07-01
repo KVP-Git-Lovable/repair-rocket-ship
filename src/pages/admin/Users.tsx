@@ -37,6 +37,9 @@ export default function Users() {
   const [editOpen, setEditOpen] = useState(false);
   const [editing, setEditing] = useState<ProfileRow | null>(null);
   const [form, setForm] = useState({ username: "", role_id: "none", reports_to: "none", status: "active" });
+  const [addOpen, setAddOpen] = useState(false);
+  const [addForm, setAddForm] = useState({ email: "", password: "", full_name: "", username: "", role_id: "none", reports_to: "none" });
+  const [creating, setCreating] = useState(false);
 
   const fetchAll = async () => {
     setLoading(true);
@@ -93,6 +96,44 @@ export default function Users() {
     fetchAll();
   };
 
+  const handleCreate = async () => {
+    if (!addForm.email || !addForm.password) {
+      toast({ title: "Missing fields", description: "Email and password are required.", variant: "destructive" });
+      return;
+    }
+    setCreating(true);
+    const redirectUrl = `${window.location.origin}/`;
+    const { data, error } = await supabase.auth.signUp({
+      email: addForm.email,
+      password: addForm.password,
+      options: {
+        emailRedirectTo: redirectUrl,
+        data: { full_name: addForm.full_name, username: addForm.username },
+      },
+    });
+    if (error) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+      setCreating(false);
+      return;
+    }
+    const newId = data.user?.id;
+    if (newId) {
+      await supabase.from("profiles").update({
+        username: addForm.username || null,
+        full_name: addForm.full_name || null,
+        email: addForm.email,
+        role_id: addForm.role_id === "none" ? null : addForm.role_id,
+        reports_to: addForm.reports_to === "none" ? null : addForm.reports_to,
+        status: "active",
+      }).eq("id", newId);
+    }
+    toast({ title: "User created", description: "The user account has been created." });
+    setAddOpen(false);
+    setAddForm({ email: "", password: "", full_name: "", username: "", role_id: "none", reports_to: "none" });
+    setCreating(false);
+    fetchAll();
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -105,7 +146,7 @@ export default function Users() {
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
-          <Button disabled title="Users are created when they sign up; assign role and manager here.">
+          <Button onClick={() => setAddOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
             Add User
           </Button>
@@ -202,6 +243,56 @@ export default function Users() {
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" onClick={() => setEditOpen(false)}>Cancel</Button>
               <Button onClick={handleSave}>Save</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={addOpen} onOpenChange={setAddOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader><DialogTitle>Add User</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Full Name</Label>
+              <Input value={addForm.full_name} onChange={e => setAddForm(f => ({ ...f, full_name: e.target.value }))} />
+            </div>
+            <div className="space-y-2">
+              <Label>Username</Label>
+              <Input value={addForm.username} onChange={e => setAddForm(f => ({ ...f, username: e.target.value }))} />
+            </div>
+            <div className="space-y-2">
+              <Label>Email *</Label>
+              <Input type="email" value={addForm.email} onChange={e => setAddForm(f => ({ ...f, email: e.target.value }))} />
+            </div>
+            <div className="space-y-2">
+              <Label>Password *</Label>
+              <Input type="password" value={addForm.password} onChange={e => setAddForm(f => ({ ...f, password: e.target.value }))} />
+            </div>
+            <div className="space-y-2">
+              <Label>Role</Label>
+              <Select value={addForm.role_id} onValueChange={v => setAddForm(f => ({ ...f, role_id: v }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Unassigned</SelectItem>
+                  {roles.map(r => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Reports To</Label>
+              <Select value={addForm.reports_to} onValueChange={v => setAddForm(f => ({ ...f, reports_to: v }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">None</SelectItem>
+                  {users.map(u => (
+                    <SelectItem key={u.id} value={u.id}>{u.username || u.full_name || u.email}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={() => setAddOpen(false)} disabled={creating}>Cancel</Button>
+              <Button onClick={handleCreate} disabled={creating}>{creating ? "Creating..." : "Create User"}</Button>
             </div>
           </div>
         </DialogContent>
