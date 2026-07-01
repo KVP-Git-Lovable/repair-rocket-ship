@@ -73,6 +73,7 @@ export default function AppLayout() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+          </div>
         </header>
         {/* Page content */}
         <main className="flex-1 overflow-y-auto p-4 md:p-6">
