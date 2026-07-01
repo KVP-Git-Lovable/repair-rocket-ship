@@ -37,6 +37,9 @@ export default function Users() {
   const [editOpen, setEditOpen] = useState(false);
   const [editing, setEditing] = useState<ProfileRow | null>(null);
   const [form, setForm] = useState({ username: "", role_id: "none", reports_to: "none", status: "active" });
+  const [addOpen, setAddOpen] = useState(false);
+  const [addForm, setAddForm] = useState({ email: "", password: "", full_name: "", username: "", role_id: "none", reports_to: "none" });
+  const [creating, setCreating] = useState(false);
 
   const fetchAll = async () => {
     setLoading(true);
