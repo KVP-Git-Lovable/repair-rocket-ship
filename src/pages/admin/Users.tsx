@@ -146,7 +146,7 @@ export default function Users() {
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
-          <Button disabled title="Users are created when they sign up; assign role and manager here.">
+          <Button onClick={() => setAddOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
             Add User
           </Button>
