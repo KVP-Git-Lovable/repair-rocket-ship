@@ -8,7 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
+import CollapsibleSection from "@/components/contract/CollapsibleSection";
+import { CommercialSection, CoverageSection, PenaltySection, PmProgramSection, RenewalSection, ScopeSection, SlaSection } from "@/components/contract/ContractTermsSections";
+import { getPmProgram, newContractTerms, normalizeFrequency, pickContractTerms, pmTaskLabel } from "@/lib/contractTerms";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,8 +19,6 @@ import { toast } from "sonner";
 
 const contractTypes = ["AMC", "Warranty", "Service Agreement"];
 const coverageTypes = ["Comprehensive", "Non-Comprehensive", "Labor-Only"];
-const pmFrequencies = ["Monthly", "Quarterly", "Half-Yearly", "Yearly"];
-const billingFrequencies = ["Monthly", "Quarterly", "Half-Yearly", "Yearly"];
 
 export default function ContractTemplates() {
   const isMobile = useIsMobile();
@@ -57,13 +57,14 @@ export default function ContractTemplates() {
   const saveMutation = useMutation({
     mutationFn: async () => {
       const payload = {
+        ...pickContractTerms(form),
         name: form.name,
         description: form.description || null,
         contract_type: form.contract_type || "AMC",
         coverage_type: form.coverage_type || "Comprehensive",
         sla_response_hours: form.sla_response_hours || 4,
         sla_resolution_hours: form.sla_resolution_hours || 24,
-        pm_frequency: form.pm_frequency || "Quarterly",
+        pm_frequency: getPmProgram(form)[0].frequency,
         pm_visits_per_year: form.pm_visits_per_year || 4,
         spares_included: form.spares_included || false,
         spares_max_value: form.spares_max_value || 0,
@@ -73,7 +74,7 @@ export default function ContractTemplates() {
         inclusions: form.inclusions || null,
         exclusions: form.exclusions || null,
         penalty_clause: form.penalty_clause || null,
-        billing_frequency: form.billing_frequency || "Quarterly",
+        billing_frequency: normalizeFrequency(form.billing_frequency || "Quarterly"),
         working_hours: form.working_hours || "9 AM - 6 PM",
         working_days: form.working_days || "Mon-Sat",
         max_breakdowns_per_year: form.max_breakdowns_per_year || null,
@@ -113,8 +114,10 @@ export default function ContractTemplates() {
     onError: (e) => toast.error(e.message),
   });
 
+  const patch = (changes: Record<string, any>) => setForm((prev: any) => ({ ...prev, ...changes }));
+
   const openCreate = () => {
-    setForm({ contract_type: "AMC", coverage_type: "Comprehensive", sla_response_hours: 4, sla_resolution_hours: 24, pm_frequency: "Quarterly", pm_visits_per_year: 4, billing_frequency: "Quarterly", working_hours: "9 AM - 6 PM", working_days: "Mon-Sat", escalation_matrix: [{ level: 1, name: "", phone: "", email: "" }] });
+    setForm({ ...newContractTerms(), contract_type: "AMC", coverage_type: "Comprehensive", sla_response_hours: 4, sla_resolution_hours: 24, pm_frequency: "Quarterly", pm_visits_per_year: 4, billing_frequency: "Quarterly", working_hours: "9 AM - 6 PM", working_days: "Mon-Sat", escalation_matrix: [{ level: 1, name: "", phone: "", email: "" }] });
     setEditing(false);
     setDialogOpen(true);
   };
@@ -163,7 +166,7 @@ export default function ContractTemplates() {
               <div className="space-y-1 text-xs text-muted-foreground mb-3">
                 {t.asset_category && <div>Asset: {t.asset_category}</div>}
                 <div>Coverage: {t.coverage_type} · SLA: {t.sla_response_hours}h / {t.sla_resolution_hours}h</div>
-                <div>PM: {t.pm_frequency} ({t.pm_visits_per_year}x/yr) · Billing: {t.billing_frequency}</div>
+                <div>PM: {getPmProgram(t).map(pmTaskLabel).join(", ")} ({t.pm_visits_per_year}x/yr) · Billing: {t.billing_frequency}</div>
                 {t.spares_included && <div>Spares included (Max: ₹{Number(t.spares_max_value || 0).toLocaleString()})</div>}
                 {t.annual_value > 0 && <div>Annual Value: ₹{Number(t.annual_value).toLocaleString()}</div>}
               </div>
@@ -179,104 +182,64 @@ export default function ContractTemplates() {
       <Dialog open={dialogOpen} onOpenChange={(o) => { if (!o) { setDialogOpen(false); setForm({}); } else setDialogOpen(true); }}>
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{editing ? "Edit Template" : "Create Contract Template"}</DialogTitle></DialogHeader>
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label className="text-xs">Template Name *</Label><Input value={form.name || ""} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Standard AMC - HVAC" /></div>
-              <div><Label className="text-xs">Contract Type</Label>
-                <Select value={form.contract_type || "AMC"} onValueChange={(v) => setForm({ ...form, contract_type: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>{contractTypes.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
-                </Select>
+          <div className="space-y-3">
+            <CollapsibleSection title="Basic Details" summary={[form.contract_type, form.coverage_type].filter(Boolean).join(" · ")} defaultOpen>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div><Label className="text-xs">Template Name *</Label><Input value={form.name || ""} onChange={(e) => patch({ name: e.target.value })} placeholder="e.g. Standard AMC - HVAC" /></div>
+                <div><Label className="text-xs">Contract Type</Label>
+                  <Select value={form.contract_type || "AMC"} onValueChange={(v) => patch({ contract_type: v })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>{contractTypes.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
               </div>
-            </div>
-            <div><Label className="text-xs">Description</Label><Textarea value={form.description || ""} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} placeholder="Template description..." /></div>
+              <div><Label className="text-xs">Description</Label><Textarea value={form.description || ""} onChange={(e) => patch({ description: e.target.value })} rows={2} placeholder="Template description..." /></div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div><Label className="text-xs">Asset Covered (Category)</Label>
+                  <Select value={form.asset_category || "none"} onValueChange={(v) => patch({ asset_category: v === "none" ? null : v })}>
+                    <SelectTrigger><SelectValue placeholder="Select asset category" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">— None —</SelectItem>
+                      {assetCategories.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div><Label className="text-xs">Coverage Type</Label>
+                  <Select value={form.coverage_type || "Comprehensive"} onValueChange={(v) => patch({ coverage_type: v })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>{coverageTypes.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+                <div><Label className="text-xs">Annual Value (₹)</Label><Input type="number" value={form.annual_value || ""} onChange={(e) => patch({ annual_value: Number(e.target.value) })} /></div>
+              </div>
+            </CollapsibleSection>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label className="text-xs">Asset Covered (Category)</Label>
-                <Select value={form.asset_category || "none"} onValueChange={(v) => setForm({ ...form, asset_category: v === "none" ? null : v })}>
-                  <SelectTrigger><SelectValue placeholder="Select asset category" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">— None —</SelectItem>
-                    {assetCategories.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div><Label className="text-xs">Coverage Type</Label>
-                <Select value={form.coverage_type || "Comprehensive"} onValueChange={(v) => setForm({ ...form, coverage_type: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>{coverageTypes.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label className="text-xs">Annual Value (₹)</Label><Input type="number" value={form.annual_value || ""} onChange={(e) => setForm({ ...form, annual_value: Number(e.target.value) })} /></div>
-              <div />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label className="text-xs">SLA Response (hours)</Label><Input type="number" value={form.sla_response_hours || ""} onChange={(e) => setForm({ ...form, sla_response_hours: Number(e.target.value) })} /></div>
-              <div><Label className="text-xs">SLA Resolution (hours)</Label><Input type="number" value={form.sla_resolution_hours || ""} onChange={(e) => setForm({ ...form, sla_resolution_hours: Number(e.target.value) })} /></div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label className="text-xs">PM Frequency</Label>
-                <Select value={form.pm_frequency || "Quarterly"} onValueChange={(v) => setForm({ ...form, pm_frequency: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>{pmFrequencies.map((f) => <SelectItem key={f} value={f}>{f}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-              <div><Label className="text-xs">PM Visits / Year</Label><Input type="number" value={form.pm_visits_per_year || ""} onChange={(e) => setForm({ ...form, pm_visits_per_year: Number(e.target.value) })} /></div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label className="text-xs">Billing Frequency</Label>
-                <Select value={form.billing_frequency || "Quarterly"} onValueChange={(v) => setForm({ ...form, billing_frequency: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>{billingFrequencies.map((f) => <SelectItem key={f} value={f}>{f}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-              <div><Label className="text-xs">Max Breakdowns / Year</Label><Input type="number" value={form.max_breakdowns_per_year || ""} onChange={(e) => setForm({ ...form, max_breakdowns_per_year: Number(e.target.value) })} /></div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label className="text-xs">Working Hours</Label><Input value={form.working_hours || ""} onChange={(e) => setForm({ ...form, working_hours: e.target.value })} /></div>
-              <div><Label className="text-xs">Working Days</Label><Input value={form.working_days || ""} onChange={(e) => setForm({ ...form, working_days: e.target.value })} /></div>
-            </div>
+            <RenewalSection value={form} onChange={patch} />
+            <ScopeSection value={form} onChange={patch} />
+            <CoverageSection value={form} onChange={patch}>
+              {/* Linked spare parts need a saved template */}
+              {form.id ? (
+                <TemplateSpareParts templateId={form.id} />
+              ) : (
+                <p className="text-xs text-muted-foreground">Save the template first, then you can link specific spare parts.</p>
+              )}
+            </CoverageSection>
+            <PenaltySection value={form} onChange={patch} />
+            <SlaSection value={form} onChange={patch} />
+            <PmProgramSection value={form} onChange={patch} />
+            <CommercialSection value={form} onChange={patch} showBillingFrequency />
 
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2"><Switch checked={form.spares_included || false} onCheckedChange={(v) => setForm({ ...form, spares_included: v })} /><Label className="text-xs">Spares Included</Label></div>
-              <div className="flex items-center gap-2"><Switch checked={form.auto_renew || false} onCheckedChange={(v) => setForm({ ...form, auto_renew: v })} /><Label className="text-xs">Auto Renew</Label></div>
-            </div>
+            <CollapsibleSection title="Terms & Conditions" summary={form.terms ? "Added" : "None"}>
+              <Textarea aria-label="Terms & Conditions" value={form.terms || ""} onChange={(e) => patch({ terms: e.target.value })} rows={4} placeholder="General terms and conditions..." />
+            </CollapsibleSection>
 
-            {form.spares_included && (
-              <div className="grid grid-cols-2 gap-3 p-3 bg-muted/50 rounded-lg">
-                <div><Label className="text-xs">Max Spares Value (₹/Year)</Label><Input type="number" value={form.spares_max_value || ""} onChange={(e) => setForm({ ...form, spares_max_value: Number(e.target.value) })} /></div>
-                <div><Label className="text-xs">Spares Coverage Details</Label><Input value={form.spares_coverage_details || ""} onChange={(e) => setForm({ ...form, spares_coverage_details: e.target.value })} /></div>
-                <div className="flex items-center gap-2"><Switch checked={form.consumables_included || false} onCheckedChange={(v) => setForm({ ...form, consumables_included: v })} /><Label className="text-xs">Consumables Included</Label></div>
-                {form.consumables_included && <div><Label className="text-xs">Consumables List</Label><Input value={form.consumables_list || ""} onChange={(e) => setForm({ ...form, consumables_list: e.target.value })} /></div>}
-              </div>
-            )}
-
-            <div><Label className="text-xs">Inclusions</Label><Textarea value={form.inclusions || ""} onChange={(e) => setForm({ ...form, inclusions: e.target.value })} rows={2} /></div>
-            <div><Label className="text-xs">Exclusions</Label><Textarea value={form.exclusions || ""} onChange={(e) => setForm({ ...form, exclusions: e.target.value })} rows={2} /></div>
-            <div><Label className="text-xs">Penalty Clause</Label><Textarea value={form.penalty_clause || ""} onChange={(e) => setForm({ ...form, penalty_clause: e.target.value })} rows={2} /></div>
-            <div><Label className="text-xs">Terms & Conditions</Label><Textarea value={form.terms || ""} onChange={(e) => setForm({ ...form, terms: e.target.value })} rows={3} placeholder="General terms and conditions..." /></div>
-
-            <div className="border-t pt-4">
-              <Label className="text-xs font-semibold">Escalation Matrix</Label>
-              <p className="text-xs text-muted-foreground mb-2">Define escalation contacts that will be applied when this template is used.</p>
+            <CollapsibleSection title="Escalation Matrix" summary={`${(form.escalation_matrix || []).length} level(s)`}>
+              <p className="text-xs text-muted-foreground">Define escalation contacts that will be applied when this template is used.</p>
               <EscalationMatrix
                 value={(form.escalation_matrix as EscalationLevel[]) || []}
-                onChange={(levels) => setForm({ ...form, escalation_matrix: levels })}
+                onChange={(levels) => patch({ escalation_matrix: levels })}
               />
-            </div>
-            
-            
-            {/* Linked Spare Parts - only show for saved templates */}
-            {form.id && (
-              <div className="border-t pt-4">
-                <TemplateSpareParts templateId={form.id} />
-              </div>
-            )}
-            {!form.id && (
-              <p className="text-xs text-muted-foreground bg-muted/50 rounded-lg p-3">💡 Save the template first, then you can link specific spare parts.</p>
-            )}
+            </CollapsibleSection>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => { setDialogOpen(false); setForm({}); }}>Cancel</Button>

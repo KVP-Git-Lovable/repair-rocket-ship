@@ -1,12 +1,14 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import CollapsibleSection from "@/components/contract/CollapsibleSection";
+import { CommercialSection, CoverageSection, PenaltySection, PmProgramSection, RenewalSection, ScopeSection, SlaSection } from "@/components/contract/ContractTermsSections";
+import { BILLING_FREQUENCIES, BILLING_MULTIPLIER, buildMilestones, contractFieldsFromTemplate, newContractTerms, pickContractTerms } from "@/lib/contractTerms";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,6 +48,7 @@ export default function CreateServiceContract() {
   });
 
   const [form, setForm] = useState({
+    ...newContractTerms(),
     template_id: "",
     customer_id: "",
     customer_name: "",
@@ -85,8 +88,7 @@ export default function CreateServiceContract() {
   });
 
   // Compute annual value from service value & billing frequency
-  const billingMultiplier: Record<string, number> = { Monthly: 12, Quarterly: 4, "Half-Yearly": 2, Annual: 1, "One-Time": 1 };
-  const annualContractValue = form.service_value * (billingMultiplier[form.billing_frequency] || 4);
+  const annualContractValue = form.service_value * (BILLING_MULTIPLIER[form.billing_frequency] || 4);
 
   // Compute total contract value from annual value & contract period
   const computeTotalContractValue = () => {
@@ -98,37 +100,39 @@ export default function CreateServiceContract() {
   };
   const totalContractValue = computeTotalContractValue();
 
-  const applyTemplate = (templateId: string) => {
+  const latestTemplate = useRef("");
+  const [loadingParts, setLoadingParts] = useState(false);
+
+  const applyTemplate = async (templateId: string) => {
     const t = templates.find((tpl: any) => tpl.id === templateId);
     if (!t) return;
+    latestTemplate.current = templateId;
     if (Array.isArray(t.escalation_matrix) && t.escalation_matrix.length > 0) {
       setEscalationMatrix(t.escalation_matrix as EscalationLevel[]);
     }
-    setForm(prev => ({
-      ...prev,
-      template_id: templateId,
-      contract_type: t.contract_type || prev.contract_type,
-      coverage_type: t.coverage_type || prev.coverage_type,
-      sla_response_hours: t.sla_response_hours || prev.sla_response_hours,
-      sla_resolution_hours: t.sla_resolution_hours || prev.sla_resolution_hours,
-      pm_frequency: t.pm_frequency || prev.pm_frequency,
-      pm_visits_per_year: t.pm_visits_per_year || prev.pm_visits_per_year,
-      spares_included: t.spares_included || false,
-      spares_max_value: t.spares_max_value || 0,
-      spares_coverage_details: t.spares_coverage_details || "",
-      consumables_included: t.consumables_included || false,
-      consumables_list: t.consumables_list || "",
-      inclusions: t.inclusions || "",
-      exclusions: t.exclusions || "",
-      penalty_clause: t.penalty_clause || "",
-      billing_frequency: t.billing_frequency || prev.billing_frequency,
-      working_hours: t.working_hours || prev.working_hours,
-      working_days: t.working_days || prev.working_days,
-      max_breakdowns_per_year: t.max_breakdowns_per_year || 0,
-      auto_renew: t.auto_renew || false,
-      service_value: t.annual_value ? t.annual_value / (billingMultiplier[t.billing_frequency || "Quarterly"] || 4) : prev.service_value,
-      terms: t.terms || prev.terms,
-    }));
+    setForm(prev => ({ ...prev, ...contractFieldsFromTemplate(t, prev), template_id: templateId }));
+
+    // Bring over the spare parts linked to the template
+    setLoadingParts(true);
+    const { data, error } = await supabase
+      .from("contract_template_spare_parts")
+      .select("spare_part_id, coverage_status, spare_parts:spare_part_id(name, sku, category)")
+      .eq("template_id", templateId)
+      .order("created_at");
+    if (latestTemplate.current !== templateId) return;
+    setLoadingParts(false);
+    if (error) {
+      setLinkedSpareParts([]);
+      toast.error(`Template applied, but its spare parts could not be loaded: ${error.message}`);
+      return;
+    }
+    setLinkedSpareParts((data || []).map((row: any) => ({
+      spare_part_id: row.spare_part_id,
+      coverage_status: row.coverage_status,
+      name: row.spare_parts?.name || "",
+      sku: row.spare_parts?.sku || null,
+      category: row.spare_parts?.category || "",
+    })));
     toast.success(`Template "${t.name}" applied`);
   };
 
@@ -165,6 +169,8 @@ export default function CreateServiceContract() {
     },
     enabled: !!form.customer_id,
   });
+
+  const patch = (changes: Record<string, any>) => setForm(prev => ({ ...prev, ...changes }));
 
   const handleCustomerChange = (customerId: string) => {
     const customer = customers.find((c: any) => c.id === customerId);
@@ -219,6 +225,7 @@ export default function CreateServiceContract() {
       const num = `${prefix}-${new Date().getFullYear()}-${String(contracts.length + 1).padStart(3, "0")}`;
 
       const { data: contract, error } = await supabase.from("contracts").insert({
+        ...(pickContractTerms(form) as any),
         contract_number: num,
         customer_id: form.customer_id || null,
         customer_name: form.customer_name,
@@ -234,8 +241,8 @@ export default function CreateServiceContract() {
         address: form.address || null,
         sla_response_hours: form.sla_response_hours,
         sla_resolution_hours: form.sla_resolution_hours,
-        working_hours: form.working_hours,
-        working_days: form.working_days,
+        working_hours: form.working_hours || "9 AM - 6 PM",
+        working_days: form.working_days || "Mon-Sat",
         pm_frequency: form.pm_frequency,
         pm_visits_per_year: form.pm_visits_per_year,
         spares_included: form.spares_included,
@@ -292,36 +299,7 @@ export default function CreateServiceContract() {
 
       // Auto-generate payment milestones
       if (contract && form.service_value > 0 && form.start_date && form.end_date) {
-        const monthsMap: Record<string, number> = { Monthly: 1, Quarterly: 3, "Half-Yearly": 6, Annual: 12, "One-Time": 0 };
-        const interval = monthsMap[form.billing_frequency] || 3;
-        const milestones: any[] = [];
-        const start = new Date(form.start_date);
-        const end = new Date(form.end_date);
-
-        if (interval === 0) {
-          milestones.push({
-            contract_id: contract.id,
-            milestone_number: 1,
-            due_date: form.start_date,
-            amount: form.service_value,
-            status: "Pending",
-          });
-        } else {
-          let current = new Date(start);
-          let num = 1;
-          while (current <= end) {
-            milestones.push({
-              contract_id: contract.id,
-              milestone_number: num,
-              due_date: current.toISOString().split("T")[0],
-              amount: form.service_value,
-              status: "Pending",
-            });
-            num++;
-            current.setMonth(current.getMonth() + interval);
-          }
-        }
-
+        const milestones = buildMilestones(contract.id, form.billing_frequency, form.service_value, form.start_date, form.end_date);
         if (milestones.length > 0) {
           await supabase.from("payment_milestones").insert(milestones);
         }
@@ -430,7 +408,7 @@ export default function CreateServiceContract() {
               <Select value={form.billing_frequency} onValueChange={(v) => setForm({ ...form, billing_frequency: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {["Monthly", "Quarterly", "Half-Yearly", "Annual", "One-Time"].map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
+                  {BILLING_FREQUENCIES.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -445,7 +423,7 @@ export default function CreateServiceContract() {
             <div className="space-y-2">
               <Label>Annual Contract Value (₹)</Label>
               <Input type="number" value={annualContractValue} readOnly className="bg-muted/50" />
-              <p className="text-[10px] text-muted-foreground">= Service Value × {billingMultiplier[form.billing_frequency] || 4} ({form.billing_frequency})</p>
+              <p className="text-[10px] text-muted-foreground">= Service Value × {BILLING_MULTIPLIER[form.billing_frequency] || 4} ({form.billing_frequency})</p>
             </div>
             <div className="space-y-2">
               <Label>Total Contract Value (₹)</Label>
@@ -453,121 +431,20 @@ export default function CreateServiceContract() {
               <p className="text-[10px] text-muted-foreground">= Annual Value × contract period</p>
             </div>
           </div>
-
-          <div className="flex items-center gap-3 mt-4">
-            <Switch checked={form.auto_renew} onCheckedChange={(v) => setForm({ ...form, auto_renew: v })} />
-            <Label>Auto-renew contract</Label>
-          </div>
         </div>
 
-        {/* Section 2: SLA */}
-        <div className="bg-card rounded-lg border p-5">
-          <h2 className="font-semibold text-sm text-foreground border-b pb-2 mb-4">SLA Terms</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="space-y-2">
-              <Label>Response Time (hours)</Label>
-              <Select value={String(form.sla_response_hours)} onValueChange={(v) => setForm({ ...form, sla_response_hours: Number(v) })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {[1, 2, 4, 8, 12, 24, 48].map(h => <SelectItem key={h} value={String(h)}>{h} hours</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Resolution Time (hours)</Label>
-              <Select value={String(form.sla_resolution_hours)} onValueChange={(v) => setForm({ ...form, sla_resolution_hours: Number(v) })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {[4, 8, 12, 24, 48, 72, 168].map(h => <SelectItem key={h} value={String(h)}>{h} hours</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Working Hours</Label>
-              <Select value={form.working_hours} onValueChange={(v) => setForm({ ...form, working_hours: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="9 AM - 6 PM">9 AM - 6 PM</SelectItem>
-                  <SelectItem value="8 AM - 8 PM">8 AM - 8 PM</SelectItem>
-                  <SelectItem value="24x7">24x7</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Working Days</Label>
-              <Select value={form.working_days} onValueChange={(v) => setForm({ ...form, working_days: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Mon-Fri">Mon-Fri</SelectItem>
-                  <SelectItem value="Mon-Sat">Mon-Sat</SelectItem>
-                  <SelectItem value="All Days">All Days (incl. holidays)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-            <div className="space-y-2">
-              <Label>Max Breakdowns / Year</Label>
-              <Input type="number" value={form.max_breakdowns_per_year} onChange={(e) => setForm({ ...form, max_breakdowns_per_year: parseInt(e.target.value) || 0 })} placeholder="0 = Unlimited" />
-            </div>
-            <div className="space-y-2">
-              <Label>Penalty Clause</Label>
-              <Input value={form.penalty_clause} onChange={(e) => setForm({ ...form, penalty_clause: e.target.value })} placeholder="e.g. 1% deduction per hour of SLA breach" />
-            </div>
-          </div>
-        </div>
-
-        {/* Section 3: PM & Spares */}
-        <div className="bg-card rounded-lg border p-5">
-          <h2 className="font-semibold text-sm text-foreground border-b pb-2 mb-4">Preventive Maintenance & Spares</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label>PM Frequency</Label>
-              <Select value={form.pm_frequency} onValueChange={(v) => {
-                const visits: Record<string, number> = { Monthly: 12, "Bi-Monthly": 6, Quarterly: 4, "Half-Yearly": 2, Annual: 1 };
-                setForm({ ...form, pm_frequency: v, pm_visits_per_year: visits[v] || 4 });
-              }}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {["Monthly", "Bi-Monthly", "Quarterly", "Half-Yearly", "Annual"].map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>PM Visits / Year</Label>
-              <Input type="number" value={form.pm_visits_per_year} onChange={(e) => setForm({ ...form, pm_visits_per_year: parseInt(e.target.value) || 0 })} />
-            </div>
-            <div className="flex items-center gap-3 pt-6">
-              <Switch checked={form.spares_included} onCheckedChange={(v) => setForm({ ...form, spares_included: v })} />
-              <Label>Spare parts included in contract</Label>
-            </div>
-          </div>
-          {form.spares_included && (
-            <div className="space-y-4 mt-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Max Spares Value (₹/Year)</Label>
-                  <Input type="number" value={form.spares_max_value} onChange={(e) => setForm({ ...form, spares_max_value: parseFloat(e.target.value) || 0 })} placeholder="e.g. 50000" />
-                </div>
-                <div className="flex items-center gap-3 pt-6">
-                  <Switch checked={form.consumables_included} onCheckedChange={(v) => setForm({ ...form, consumables_included: v })} />
-                  <Label>Consumables included</Label>
-                </div>
-              </div>
-              {form.consumables_included && (
-                <div className="space-y-2">
-                  <Label>Consumables List</Label>
-                  <Textarea value={form.consumables_list} onChange={(e) => setForm({ ...form, consumables_list: e.target.value })} placeholder="Filters, belts, lubricants, gaskets, o-rings..." rows={2} />
-                </div>
-              )}
-              <div className="space-y-2">
-                <Label>Spares Coverage Details</Label>
-                <Textarea value={form.spares_coverage_details} onChange={(e) => setForm({ ...form, spares_coverage_details: e.target.value })} placeholder="e.g. All OEM spares covered up to ₹50,000/year..." rows={3} />
-              </div>
+        <div className="space-y-3">
+          <RenewalSection value={form} onChange={patch} />
+          <ScopeSection value={form} onChange={patch} />
+          <CoverageSection value={form} onChange={patch}>
+            {(form.spares_included || linkedSpareParts.length > 0) && (
               <SparePartsPickerLocal value={linkedSpareParts} onChange={setLinkedSpareParts} />
-            </div>
-          )}
+            )}
+          </CoverageSection>
+          <PenaltySection value={form} onChange={patch} />
+          <SlaSection value={form} onChange={patch} />
+          <PmProgramSection value={form} onChange={patch} />
+          <CommercialSection value={form} onChange={patch} />
         </div>
 
         {/* Section 4: Covered Assets */}
@@ -715,36 +592,21 @@ export default function CreateServiceContract() {
           )}
         </div>
 
-        {/* Escalation Matrix */}
-        <div className="bg-card rounded-lg border p-5">
-          <h2 className="font-semibold text-sm text-foreground border-b pb-2 mb-4">Escalation Matrix</h2>
-          <p className="text-xs text-muted-foreground mb-3">Define escalation contacts (L1, L2, L3...) for SLA breaches and issue resolution.</p>
-          <EscalationMatrix value={escalationMatrix} onChange={setEscalationMatrix} />
-        </div>
+        <div className="space-y-3">
+          <CollapsibleSection title="Terms & Conditions" summary={form.terms ? "Added" : "None"}>
+            <Textarea aria-label="Terms & Conditions" value={form.terms} onChange={(e) => patch({ terms: e.target.value })} placeholder="Any other terms, conditions, or notes..." rows={4} />
+          </CollapsibleSection>
 
-        {/* Section 5: Terms */}
-        <div className="bg-card rounded-lg border p-5">
-          <h2 className="font-semibold text-sm text-foreground border-b pb-2 mb-4">Scope & Terms</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Inclusions</Label>
-              <Textarea value={form.inclusions} onChange={(e) => setForm({ ...form, inclusions: e.target.value })} placeholder="What's included: PM visits, breakdown support, remote monitoring, labor charges..." rows={4} />
-            </div>
-            <div className="space-y-2">
-              <Label>Exclusions</Label>
-              <Textarea value={form.exclusions} onChange={(e) => setForm({ ...form, exclusions: e.target.value })} placeholder="What's excluded: Civil work, electrical supply, vandalism, acts of God, consumables..." rows={4} />
-            </div>
-          </div>
-          <div className="space-y-2 mt-4">
-            <Label>Additional Terms & Conditions</Label>
-            <Textarea value={form.terms} onChange={(e) => setForm({ ...form, terms: e.target.value })} placeholder="Any other terms, conditions, or notes..." rows={3} />
-          </div>
+          <CollapsibleSection title="Escalation Matrix" summary={`${escalationMatrix.length} level(s)`}>
+            <p className="text-xs text-muted-foreground">Define escalation contacts (L1, L2, L3...) for SLA breaches and issue resolution.</p>
+            <EscalationMatrix value={escalationMatrix} onChange={setEscalationMatrix} />
+          </CollapsibleSection>
         </div>
 
         {/* Submit */}
         <div className="flex justify-end gap-3 pb-8">
           <Button variant="outline" onClick={() => navigate("/service-contracts")}>Cancel</Button>
-          <Button onClick={() => createContract.mutate()} disabled={createContract.isPending || !form.customer_name || !form.start_date || !form.end_date}>
+          <Button onClick={() => createContract.mutate()} disabled={createContract.isPending || loadingParts || !form.customer_name || !form.start_date || !form.end_date}>
             {createContract.isPending ? "Creating..." : "Create Contract"}
           </Button>
         </div>

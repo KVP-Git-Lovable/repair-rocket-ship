@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { buildMilestones } from "@/lib/contractTerms";
 
 interface Props {
   contractId: string;
@@ -50,36 +51,7 @@ export default function ContractPaymentMilestones({ contractId, billingFrequency
       // Delete existing milestones first
       await supabase.from("payment_milestones").delete().eq("contract_id", contractId);
 
-      const start = new Date(startDate);
-      const end = new Date(endDate);
-      const monthsMap: Record<string, number> = { Monthly: 1, Quarterly: 3, "Half-Yearly": 6, Annual: 12, "One-Time": 0 };
-      const interval = monthsMap[billingFrequency] || 3;
-
-      const records: any[] = [];
-      if (interval === 0) {
-        // One-time
-        records.push({
-          contract_id: contractId,
-          milestone_number: 1,
-          due_date: startDate,
-          amount: serviceValue,
-          status: "Pending",
-        });
-      } else {
-        let current = new Date(start);
-        let num = 1;
-        while (current <= end) {
-          records.push({
-            contract_id: contractId,
-            milestone_number: num,
-            due_date: current.toISOString().split("T")[0],
-            amount: serviceValue,
-            status: "Pending",
-          });
-          num++;
-          current.setMonth(current.getMonth() + interval);
-        }
-      }
+      const records = buildMilestones(contractId, billingFrequency, serviceValue, startDate, endDate);
 
       const { error } = await supabase.from("payment_milestones").insert(records);
       if (error) throw error;

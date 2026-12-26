@@ -692,11 +692,14 @@ export type Database = {
       }
       contract_templates: {
         Row: {
+          after_hours_multiplier: number | null
+          annual_escalation_percent: number | null
           annual_value: number | null
           asset_category: string | null
           auto_renew: boolean | null
           billing_frequency: string | null
           consumables_included: boolean | null
+          consumables_limit: number | null
           consumables_list: string | null
           contract_type: string
           coverage_type: string | null
@@ -707,28 +710,55 @@ export type Database = {
           exclusions: string | null
           id: string
           inclusions: string | null
+          labour_hours_included: number | null
+          labour_included: boolean | null
+          labour_rate_per_hour: number | null
           max_breakdowns_per_year: number | null
           name: string
+          payment_terms_days: number | null
+          penalty_applicable: boolean | null
+          penalty_calculation_basis: string | null
           penalty_clause: string | null
+          penalty_grace_period_days: number | null
+          penalty_max_percent: number | null
+          penalty_rate_percent: number | null
+          penalty_type: string | null
           pm_frequency: string | null
+          pm_program: NonNullable<Json>
           pm_visits_per_year: number | null
+          pricing_model: string | null
+          priority_sla: NonNullable<Json>
+          renewal_notice_days: number | null
+          service_types: string[]
+          sla_penalties_apply: boolean | null
+          sla_penalty_details: string | null
           sla_resolution_hours: number | null
           sla_response_hours: number | null
           spares_coverage_details: string | null
+          spares_coverage_percent: number | null
+          spares_excluded_items: string | null
           spares_included: boolean | null
           spares_max_value: number | null
+          target_uptime_percent: number | null
           terms: string | null
+          travel_included: boolean | null
+          travel_radius_km: number | null
+          travel_rate_per_km: number | null
           updated_at: string
+          visit_charge: number | null
           working_days: string | null
           working_hours: string | null
         }
         ComputedFields: never
         Insert: {
+          after_hours_multiplier?: number | null
+          annual_escalation_percent?: number | null
           annual_value?: number | null
           asset_category?: string | null
           auto_renew?: boolean | null
           billing_frequency?: string | null
           consumables_included?: boolean | null
+          consumables_limit?: number | null
           consumables_list?: string | null
           contract_type?: string
           coverage_type?: string | null
@@ -739,27 +769,54 @@ export type Database = {
           exclusions?: string | null
           id?: string
           inclusions?: string | null
+          labour_hours_included?: number | null
+          labour_included?: boolean | null
+          labour_rate_per_hour?: number | null
           max_breakdowns_per_year?: number | null
           name: string
+          payment_terms_days?: number | null
+          penalty_applicable?: boolean | null
+          penalty_calculation_basis?: string | null
           penalty_clause?: string | null
+          penalty_grace_period_days?: number | null
+          penalty_max_percent?: number | null
+          penalty_rate_percent?: number | null
+          penalty_type?: string | null
           pm_frequency?: string | null
+          pm_program?: NonNullable<Json>
           pm_visits_per_year?: number | null
+          pricing_model?: string | null
+          priority_sla?: NonNullable<Json>
+          renewal_notice_days?: number | null
+          service_types?: string[]
+          sla_penalties_apply?: boolean | null
+          sla_penalty_details?: string | null
           sla_resolution_hours?: number | null
           sla_response_hours?: number | null
           spares_coverage_details?: string | null
+          spares_coverage_percent?: number | null
+          spares_excluded_items?: string | null
           spares_included?: boolean | null
           spares_max_value?: number | null
+          target_uptime_percent?: number | null
           terms?: string | null
+          travel_included?: boolean | null
+          travel_radius_km?: number | null
+          travel_rate_per_km?: number | null
           updated_at?: string
+          visit_charge?: number | null
           working_days?: string | null
           working_hours?: string | null
         }
         Update: {
+          after_hours_multiplier?: number | null
+          annual_escalation_percent?: number | null
           annual_value?: number | null
           asset_category?: string | null
           auto_renew?: boolean | null
           billing_frequency?: string | null
           consumables_included?: boolean | null
+          consumables_limit?: number | null
           consumables_list?: string | null
           contract_type?: string
           coverage_type?: string | null
@@ -770,18 +827,42 @@ export type Database = {
           exclusions?: string | null
           id?: string
           inclusions?: string | null
+          labour_hours_included?: number | null
+          labour_included?: boolean | null
+          labour_rate_per_hour?: number | null
           max_breakdowns_per_year?: number | null
           name?: string
+          payment_terms_days?: number | null
+          penalty_applicable?: boolean | null
+          penalty_calculation_basis?: string | null
           penalty_clause?: string | null
+          penalty_grace_period_days?: number | null
+          penalty_max_percent?: number | null
+          penalty_rate_percent?: number | null
+          penalty_type?: string | null
           pm_frequency?: string | null
+          pm_program?: NonNullable<Json>
           pm_visits_per_year?: number | null
+          pricing_model?: string | null
+          priority_sla?: NonNullable<Json>
+          renewal_notice_days?: number | null
+          service_types?: string[]
+          sla_penalties_apply?: boolean | null
+          sla_penalty_details?: string | null
           sla_resolution_hours?: number | null
           sla_response_hours?: number | null
           spares_coverage_details?: string | null
+          spares_coverage_percent?: number | null
+          spares_excluded_items?: string | null
           spares_included?: boolean | null
           spares_max_value?: number | null
+          target_uptime_percent?: number | null
           terms?: string | null
+          travel_included?: boolean | null
+          travel_radius_km?: number | null
+          travel_rate_per_km?: number | null
           updated_at?: string
+          visit_charge?: number | null
           working_days?: string | null
           working_hours?: string | null
         }
@@ -790,10 +871,13 @@ export type Database = {
       contracts: {
         Row: {
           address: string | null
+          after_hours_multiplier: number | null
+          annual_escalation_percent: number | null
           asset_name: string | null
           auto_renew: boolean | null
           billing_frequency: string | null
           consumables_included: boolean | null
+          consumables_limit: number | null
           consumables_list: string | null
           contact_person: string | null
           contact_phone: string | null
@@ -808,32 +892,59 @@ export type Database = {
           exclusions: string | null
           id: string
           inclusions: string | null
+          labour_hours_included: number | null
+          labour_included: boolean | null
+          labour_rate_per_hour: number | null
           max_breakdowns_per_year: number | null
+          payment_terms_days: number | null
+          penalty_applicable: boolean | null
+          penalty_calculation_basis: string | null
           penalty_clause: string | null
+          penalty_grace_period_days: number | null
+          penalty_max_percent: number | null
+          penalty_rate_percent: number | null
+          penalty_type: string | null
           pm_frequency: string | null
+          pm_program: NonNullable<Json>
           pm_visits_per_year: number | null
+          pricing_model: string | null
+          priority_sla: NonNullable<Json>
+          renewal_notice_days: number | null
+          service_types: string[]
           service_value: number | null
+          sla_penalties_apply: boolean | null
+          sla_penalty_details: string | null
           sla_resolution_hours: number | null
           sla_response_hours: number | null
           spares_coverage_details: string | null
+          spares_coverage_percent: number | null
+          spares_excluded_items: string | null
           spares_included: boolean | null
           spares_max_value: number | null
           start_date: string
           status: string
+          target_uptime_percent: number | null
           template_id: string | null
           terms: string | null
+          travel_included: boolean | null
+          travel_radius_km: number | null
+          travel_rate_per_km: number | null
           updated_at: string
           value: number | null
+          visit_charge: number | null
           working_days: string | null
           working_hours: string | null
         }
         ComputedFields: never
         Insert: {
           address?: string | null
+          after_hours_multiplier?: number | null
+          annual_escalation_percent?: number | null
           asset_name?: string | null
           auto_renew?: boolean | null
           billing_frequency?: string | null
           consumables_included?: boolean | null
+          consumables_limit?: number | null
           consumables_list?: string | null
           contact_person?: string | null
           contact_phone?: string | null
@@ -848,31 +959,58 @@ export type Database = {
           exclusions?: string | null
           id?: string
           inclusions?: string | null
+          labour_hours_included?: number | null
+          labour_included?: boolean | null
+          labour_rate_per_hour?: number | null
           max_breakdowns_per_year?: number | null
+          payment_terms_days?: number | null
+          penalty_applicable?: boolean | null
+          penalty_calculation_basis?: string | null
           penalty_clause?: string | null
+          penalty_grace_period_days?: number | null
+          penalty_max_percent?: number | null
+          penalty_rate_percent?: number | null
+          penalty_type?: string | null
           pm_frequency?: string | null
+          pm_program?: NonNullable<Json>
           pm_visits_per_year?: number | null
+          pricing_model?: string | null
+          priority_sla?: NonNullable<Json>
+          renewal_notice_days?: number | null
+          service_types?: string[]
           service_value?: number | null
+          sla_penalties_apply?: boolean | null
+          sla_penalty_details?: string | null
           sla_resolution_hours?: number | null
           sla_response_hours?: number | null
           spares_coverage_details?: string | null
+          spares_coverage_percent?: number | null
+          spares_excluded_items?: string | null
           spares_included?: boolean | null
           spares_max_value?: number | null
           start_date: string
           status?: string
+          target_uptime_percent?: number | null
           template_id?: string | null
           terms?: string | null
+          travel_included?: boolean | null
+          travel_radius_km?: number | null
+          travel_rate_per_km?: number | null
           updated_at?: string
           value?: number | null
+          visit_charge?: number | null
           working_days?: string | null
           working_hours?: string | null
         }
         Update: {
           address?: string | null
+          after_hours_multiplier?: number | null
+          annual_escalation_percent?: number | null
           asset_name?: string | null
           auto_renew?: boolean | null
           billing_frequency?: string | null
           consumables_included?: boolean | null
+          consumables_limit?: number | null
           consumables_list?: string | null
           contact_person?: string | null
           contact_phone?: string | null
@@ -887,22 +1025,46 @@ export type Database = {
           exclusions?: string | null
           id?: string
           inclusions?: string | null
+          labour_hours_included?: number | null
+          labour_included?: boolean | null
+          labour_rate_per_hour?: number | null
           max_breakdowns_per_year?: number | null
+          payment_terms_days?: number | null
+          penalty_applicable?: boolean | null
+          penalty_calculation_basis?: string | null
           penalty_clause?: string | null
+          penalty_grace_period_days?: number | null
+          penalty_max_percent?: number | null
+          penalty_rate_percent?: number | null
+          penalty_type?: string | null
           pm_frequency?: string | null
+          pm_program?: NonNullable<Json>
           pm_visits_per_year?: number | null
+          pricing_model?: string | null
+          priority_sla?: NonNullable<Json>
+          renewal_notice_days?: number | null
+          service_types?: string[]
           service_value?: number | null
+          sla_penalties_apply?: boolean | null
+          sla_penalty_details?: string | null
           sla_resolution_hours?: number | null
           sla_response_hours?: number | null
           spares_coverage_details?: string | null
+          spares_coverage_percent?: number | null
+          spares_excluded_items?: string | null
           spares_included?: boolean | null
           spares_max_value?: number | null
           start_date?: string
           status?: string
+          target_uptime_percent?: number | null
           template_id?: string | null
           terms?: string | null
+          travel_included?: boolean | null
+          travel_radius_km?: number | null
+          travel_rate_per_km?: number | null
           updated_at?: string
           value?: number | null
+          visit_charge?: number | null
           working_days?: string | null
           working_hours?: string | null
         }
