@@ -1,0 +1,2 @@
+ALTER TABLE public.leave_types ADD COLUMN code text;
+UPDATE public.leave_types SET code = CASE name WHEN 'Casual Leave' THEN 'CL' WHEN 'Sick Leave' THEN 'SL' WHEN 'Earned Leave' THEN 'EL' WHEN 'Unpaid Leave' THEN 'LWP' END;

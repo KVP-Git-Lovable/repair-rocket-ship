@@ -46,6 +46,43 @@ import AdminUsers from "./pages/admin/Users";
 import AdminUserRoles from "./pages/admin/UserRoles";
 import AdminUserHierarchy from "./pages/admin/UserHierarchy";
 import AdminPermissionSets from "./pages/admin/PermissionSets";
+import Locations from "./pages/Locations";
+import Vendors from "./pages/Vendors";
+import MeterReadings from "./pages/MeterReadings";
+import MeterMaster from "./pages/master/MeterMaster";
+import InventoryDashboard from "./pages/dashboards/InventoryDashboard";
+import VMDashboard from "./pages/dashboards/VMDashboard";
+import EmployeesDashboard from "./pages/dashboards/EmployeesDashboard";
+import InventoryItems from "./pages/inventory/InventoryItems";
+import Requisitions from "./pages/inventory/Requisitions";
+import GoodsReceipt from "./pages/inventory/GoodsReceipt";
+import StockAudit from "./pages/inventory/StockAudit";
+import ConsumptionLog from "./pages/inventory/ConsumptionLog";
+import ExpiryManagement from "./pages/inventory/ExpiryManagement";
+import ReturnToVendor from "./pages/inventory/ReturnToVendor";
+import StoreTransfers from "./pages/inventory/StoreTransfers";
+import LowStockAlerts from "./pages/inventory/LowStockAlerts";
+import Planograms from "./pages/vm/Planograms";
+import ComplianceTasks from "./pages/vm/ComplianceTasks";
+import ReviewSubmissions from "./pages/vm/ReviewSubmissions";
+import EmployeeLayout from "./components/EmployeeLayout";
+import Employees from "./pages/staff/Employees";
+import EmployeeDetails from "./pages/staff/EmployeeDetails";
+import Recruitment from "./pages/staff/Recruitment";
+import RequisitionDetails from "./pages/staff/RequisitionDetails";
+import EmployeeFeedback from "./pages/staff/EmployeeFeedback";
+import PerformanceReviews from "./pages/staff/PerformanceReviews";
+import PerformanceManagement from "./pages/staff/PerformanceManagement";
+import TrainingPrograms from "./pages/staff/TrainingPrograms";
+import LearningManagement from "./pages/staff/LearningManagement";
+import EmployeeOffboarding from "./pages/staff/EmployeeOffboarding";
+import Attendance from "./pages/staff/Attendance";
+import LeaveManagement from "./pages/staff/LeaveManagement";
+import Regularization from "./pages/staff/Regularization";
+import LeaveBalances from "./pages/staff/LeaveBalances";
+import Holidays from "./pages/staff/Holidays";
+import WorkingDays from "./pages/staff/WorkingDays";
+import AttendancePolicy from "./pages/staff/AttendancePolicy";
 
 const queryClient = new QueryClient();
 
@@ -99,6 +136,44 @@ function ProtectedRoutes() {
         <Route path="/defects" element={<Defects />} />
         <Route path="/escalation" element={<Escalation />} />
         <Route path="/video-call" element={<ExpertVideoCall />} />
+        <Route path="/locations" element={<Locations />} />
+        <Route path="/vendors" element={<Vendors />} />
+        <Route path="/meter-readings" element={<MeterReadings />} />
+        <Route path="/meter-master" element={<MeterMaster />} />
+        <Route path="/inventory/dashboard" element={<InventoryDashboard />} />
+        <Route path="/inventory/items" element={<InventoryItems />} />
+        <Route path="/inventory/requisitions" element={<Requisitions />} />
+        <Route path="/inventory/grn" element={<GoodsReceipt />} />
+        <Route path="/inventory/audit" element={<StockAudit />} />
+        <Route path="/inventory/consumption" element={<ConsumptionLog />} />
+        <Route path="/inventory/expiry" element={<ExpiryManagement />} />
+        <Route path="/inventory/rtv" element={<ReturnToVendor />} />
+        <Route path="/inventory/transfers" element={<StoreTransfers />} />
+        <Route path="/inventory/alerts" element={<LowStockAlerts />} />
+        <Route path="/vm/dashboard" element={<VMDashboard />} />
+        <Route path="/vm/planograms" element={<Planograms />} />
+        <Route path="/vm/tasks" element={<ComplianceTasks />} />
+        <Route path="/vm/review" element={<ReviewSubmissions />} />
+        <Route element={<EmployeeLayout />}>
+          <Route path="/staff/dashboard" element={<EmployeesDashboard />} />
+          <Route path="/staff/employees" element={<Employees />} />
+          <Route path="/staff/employees/:id" element={<EmployeeDetails />} />
+          <Route path="/staff/recruitment" element={<Recruitment />} />
+          <Route path="/staff/recruitment/:id" element={<RequisitionDetails />} />
+          <Route path="/staff/performance" element={<PerformanceManagement />} />
+          <Route path="/staff/performance-reviews" element={<PerformanceReviews />} />
+          <Route path="/staff/training" element={<TrainingPrograms />} />
+          <Route path="/staff/lms" element={<LearningManagement />} />
+          <Route path="/staff/feedback" element={<EmployeeFeedback />} />
+          <Route path="/staff/offboarding" element={<EmployeeOffboarding />} />
+          <Route path="/staff/attendance" element={<Attendance />} />
+          <Route path="/staff/leave" element={<LeaveManagement />} />
+          <Route path="/staff/regularization" element={<Regularization />} />
+          <Route path="/staff/leave-balances" element={<LeaveBalances />} />
+          <Route path="/staff/holidays" element={<Holidays />} />
+          <Route path="/staff/working-days" element={<WorkingDays />} />
+          <Route path="/staff/policy" element={<AttendancePolicy />} />
+        </Route>
         <Route path="/settings" element={<SettingsHome />} />
         <Route path="/settings/users" element={<AdminUsers />} />
         <Route path="/settings/roles" element={<AdminUserRoles />} />

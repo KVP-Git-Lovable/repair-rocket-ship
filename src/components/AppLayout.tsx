@@ -5,6 +5,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useOfflineSync } from "@/hooks/useOfflineSync";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -15,6 +16,8 @@ export default function AppLayout() {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // Sends meter readings that were saved while offline
+  const { pendingCount, isSyncing, syncNow } = useOfflineSync();
 
   const handleSignOut = async () => {
     await signOut();
@@ -52,6 +55,11 @@ export default function AppLayout() {
             />
           </div>
           <div className="ml-auto flex items-center gap-3">
+            {pendingCount > 0 && (
+              <button onClick={syncNow} disabled={isSyncing} className="text-xs rounded-md border px-2 py-1 text-muted-foreground hover:bg-muted">
+                {isSyncing ? "Syncing..." : `${pendingCount} reading${pendingCount > 1 ? "s" : ""} waiting to sync`}
+              </button>
+            )}
             <button className="relative p-2 rounded-md hover:bg-muted transition-colors">
               <Bell size={18} className="text-muted-foreground" />
               <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-destructive" />

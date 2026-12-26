@@ -8,6 +8,48 @@
       "when": 1798274251195,
       "tag": "0000_enhance_contract_terms",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798281941575,
+      "tag": "0001_locations_vendors_inventory",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798282050903,
+      "tag": "0002_meter_readings_and_visual_merchandising",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798282107609,
+      "tag": "0003_employee_modules",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798282225760,
+      "tag": "0004_part_product_link_and_receipt_expiry",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798282572013,
+      "tag": "0005_leave_type_codes",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798282881588,
+      "tag": "0006_goods_receipt_stock_sync",
+      "breakpoints": true
     }
   ]
 }

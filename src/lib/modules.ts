@@ -42,6 +42,36 @@ export const modules: ModuleDefinition[] = [
   { key: "operations.spareparts", name: "Spare Parts", parent: "operations", route: "/spare-parts" },
   { key: "operations.baginventory", name: "Bag Inventory", parent: "operations", route: "/bag-inventory" },
   { key: "operations.checkin", name: "Check In/Out", parent: "operations", route: "/checkin-checkout" },
+  { key: "operations.locations", name: "Locations", parent: "operations", route: "/locations" },
+  { key: "operations.vendors", name: "Vendors", parent: "operations", route: "/vendors" },
+  { key: "operations.meterreadings", name: "Meter Readings", parent: "operations", route: "/meter-readings" },
+  { key: "operations.metermaster", name: "Meter Master", parent: "operations", route: "/meter-master" },
+
+  // Inventory
+  { key: "inventory", name: "Inventory" },
+  { key: "inventory.items", name: "Inventory Master", parent: "inventory", route: "/inventory/items" },
+  { key: "inventory.requisitions", name: "Purchases", parent: "inventory", route: "/inventory/requisitions" },
+  { key: "inventory.grn", name: "Goods Receipt", parent: "inventory", route: "/inventory/grn" },
+  { key: "inventory.audit", name: "Stock Audit", parent: "inventory", route: "/inventory/audit" },
+  { key: "inventory.consumption", name: "Consumption", parent: "inventory", route: "/inventory/consumption" },
+  { key: "inventory.expiry", name: "Expiry Management", parent: "inventory", route: "/inventory/expiry" },
+  { key: "inventory.rtv", name: "Return to Vendor", parent: "inventory", route: "/inventory/rtv" },
+  { key: "inventory.transfers", name: "Location Transfers", parent: "inventory", route: "/inventory/transfers" },
+  { key: "inventory.alerts", name: "Low Stock Alerts", parent: "inventory", route: "/inventory/alerts" },
+
+  // Visual Merchandising
+  { key: "vm", name: "Visual Merchandising" },
+  { key: "vm.planograms", name: "Planograms", parent: "vm", route: "/vm/planograms" },
+  { key: "vm.tasks", name: "Compliance Tasks", parent: "vm", route: "/vm/tasks" },
+  { key: "vm.review", name: "Compliance Audit", parent: "vm", route: "/vm/review" },
+
+  // Employee (Edit permission here gives access to everyone's HR records)
+  { key: "employee", name: "Employee" },
+  { key: "employee.employees", name: "Employees", parent: "employee", route: "/staff/employees" },
+  { key: "employee.recruitment", name: "Recruitment", parent: "employee", route: "/staff/recruitment" },
+  { key: "employee.performance", name: "Performance", parent: "employee", route: "/staff/performance" },
+  { key: "employee.learning", name: "Learning & Training", parent: "employee", route: "/staff/lms" },
+  { key: "employee.attendance", name: "Attendance & Leave", parent: "employee", route: "/staff/attendance" },
 
   // Contracts
   { key: "contracts", name: "Contracts" },

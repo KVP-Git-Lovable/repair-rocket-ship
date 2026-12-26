@@ -3,7 +3,9 @@ import {
   LayoutDashboard, Ticket, Users, Calendar, Package, Wrench,
   ClipboardList, BookOpen, MapPin, FileText, DollarSign, Star,
   CheckCircle, AlertTriangle, Video, Layers, Settings, ChevronLeft,
-  ChevronRight, Briefcase, Shield, Box, LogOut, CalendarClock, Bot
+  ChevronRight, ChevronDown, Briefcase, Shield, Box, LogOut, CalendarClock, Bot,
+  Building2, Gauge, Warehouse, ShoppingCart, PackageCheck, ScanLine, Flame, Undo2, ArrowLeftRight,
+  Bell, Image, Camera, ClipboardCheck, UserPlus, TrendingUp, GraduationCap, UserMinus, Clock, CalendarDays
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -42,8 +44,60 @@ const navGroups = [
       { to: "/assets", icon: Package, label: "Asset Master" },
       { to: "/checklist-templates", icon: ClipboardList, label: "Checklists" },
       { to: "/spare-parts", icon: Wrench, label: "Spare Parts" },
+      { to: "/locations", icon: MapPin, label: "Locations" },
+      { to: "/vendors", icon: Building2, label: "Vendors" },
+      { to: "/meter-readings", icon: Gauge, label: "Meter Readings" },
+      { to: "/meter-master", icon: Settings, label: "Meter Master" },
       { to: "/bag-inventory", icon: Box, label: "Bag Inventory" },
       { to: "/checkin-checkout", icon: MapPin, label: "Check In/Out" },
+    ],
+  },
+  {
+    label: "Inventory",
+    startClosed: true,
+    items: [
+      { to: "/inventory/dashboard", icon: LayoutDashboard, label: "Inventory Dashboard" },
+      { to: "/inventory/items", icon: Warehouse, label: "Inventory Master" },
+      { to: "/inventory/requisitions", icon: ShoppingCart, label: "Purchases" },
+      { to: "/inventory/grn", icon: PackageCheck, label: "Goods Receipt" },
+      { to: "/inventory/audit", icon: ScanLine, label: "Stock Audit" },
+      { to: "/inventory/consumption", icon: Flame, label: "Consumption" },
+      { to: "/inventory/expiry", icon: CalendarClock, label: "Expiry Management" },
+      { to: "/inventory/rtv", icon: Undo2, label: "Return to Vendor" },
+      { to: "/inventory/transfers", icon: ArrowLeftRight, label: "Location Transfers" },
+      { to: "/inventory/alerts", icon: Bell, label: "Low Stock Alerts" },
+    ],
+  },
+  {
+    label: "Visual Merchandising",
+    startClosed: true,
+    items: [
+      { to: "/vm/dashboard", icon: LayoutDashboard, label: "VM Dashboard" },
+      { to: "/vm/planograms", icon: Image, label: "Planograms" },
+      { to: "/vm/tasks", icon: Camera, label: "Compliance Tasks" },
+      { to: "/vm/review", icon: ClipboardCheck, label: "Compliance Audit" },
+    ],
+  },
+  {
+    label: "Employee",
+    startClosed: true,
+    items: [
+      { to: "/staff/dashboard", icon: LayoutDashboard, label: "Employee Dashboard" },
+      { to: "/staff/employees", icon: Users, label: "Employees" },
+      { to: "/staff/recruitment", icon: UserPlus, label: "Recruitment" },
+      { to: "/staff/performance", icon: TrendingUp, label: "Performance" },
+      { to: "/staff/performance-reviews", icon: Star, label: "Performance Reviews" },
+      { to: "/staff/lms", icon: GraduationCap, label: "Learning (LMS)" },
+      { to: "/staff/training", icon: BookOpen, label: "Training Programs" },
+      { to: "/staff/feedback", icon: Star, label: "Employee Feedback" },
+      { to: "/staff/offboarding", icon: UserMinus, label: "Offboarding" },
+      { to: "/staff/attendance", icon: Clock, label: "Live Attendance" },
+      { to: "/staff/leave", icon: Calendar, label: "Leave Management" },
+      { to: "/staff/regularization", icon: ClipboardList, label: "Regularization" },
+      { to: "/staff/leave-balances", icon: DollarSign, label: "Leave Balances" },
+      { to: "/staff/holidays", icon: CalendarDays, label: "Holidays" },
+      { to: "/staff/working-days", icon: CalendarDays, label: "Working Days" },
+      { to: "/staff/policy", icon: Shield, label: "Attendance Policy" },
     ],
   },
   {
@@ -92,6 +146,7 @@ export default function AppSidebar({ onNavigate }: AppSidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
   const { signOut } = useAuth();
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
 
   return (
     <aside
@@ -117,14 +172,24 @@ export default function AppSidebar({ onNavigate }: AppSidebarProps) {
 
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto py-2 px-2 space-y-4">
-        {navGroups.map((group) => (
+        {navGroups.map((group) => {
+          // Long module groups start closed unless you are inside one of their pages
+          const hasActive = group.items.some((item) => location.pathname.startsWith(item.to));
+          const open = toggled[group.label] ?? (!("startClosed" in group) || hasActive);
+          return (
           <div key={group.label}>
             {!collapsed && (
-              <span className="block px-2 mb-1 text-[10px] font-semibold uppercase tracking-widest text-[hsl(var(--sidebar-muted))]">
+              <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setToggled((t) => ({ ...t, [group.label]: !open }))}
+                className="flex w-full items-center justify-between px-2 mb-1 text-[10px] font-semibold uppercase tracking-widest text-[hsl(var(--sidebar-foreground))] opacity-60 hover:opacity-100"
+              >
                 {group.label}
-              </span>
+                {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+              </button>
             )}
-            <ul className="space-y-0.5">
+            <ul className={cn("space-y-0.5", !open && !collapsed && "hidden")}>
               {group.items.map((item) => {
                 const isActive = location.pathname === item.to;
                 return (
@@ -148,7 +213,8 @@ export default function AppSidebar({ onNavigate }: AppSidebarProps) {
               })}
             </ul>
           </div>
-        ))}
+          );
+        })}
       </nav>
 
       {/* Footer */}
