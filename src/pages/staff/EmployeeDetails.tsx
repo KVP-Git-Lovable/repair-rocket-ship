@@ -1,3 +1,4 @@
+import { useAuth } from "@/hooks/useAuth";
 import { signedUrl } from "@/lib/storage";
 import { useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
@@ -23,6 +24,7 @@ import {
 } from "lucide-react";
 
 export default function EmployeeDetails() {
+  const { isHr } = useAuth();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -327,9 +329,9 @@ export default function EmployeeDetails() {
       <Tabs defaultValue="transfers">
         <TabsList>
           <TabsTrigger value="transfers"><History className="h-3.5 w-3.5 mr-1" />Transfer History</TabsTrigger>
-          <TabsTrigger value="performance"><Star className="h-3.5 w-3.5 mr-1" />Performance</TabsTrigger>
-          <TabsTrigger value="feedback"><MessageSquare className="h-3.5 w-3.5 mr-1" />Feedback</TabsTrigger>
-          <TabsTrigger value="attachments"><Paperclip className="h-3.5 w-3.5 mr-1" />Attachments</TabsTrigger>
+          {isHr && <TabsTrigger value="performance"><Star className="h-3.5 w-3.5 mr-1" />Performance</TabsTrigger>}
+          {isHr && <TabsTrigger value="feedback"><MessageSquare className="h-3.5 w-3.5 mr-1" />Feedback</TabsTrigger>}
+          {isHr && <TabsTrigger value="attachments"><Paperclip className="h-3.5 w-3.5 mr-1" />Attachments</TabsTrigger>}
         </TabsList>
 
         {/* Transfer History */}

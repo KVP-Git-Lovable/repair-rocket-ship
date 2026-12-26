@@ -50,6 +50,13 @@
       "when": 1798282881588,
       "tag": "0006_goods_receipt_stock_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798283058277,
+      "tag": "0007_review_fixes_hr_privacy_and_stock",
+      "breakpoints": true
     }
   ]
 }
