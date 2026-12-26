@@ -52,7 +52,8 @@ interface LeaveRequest {
   approved_at: string | null;
   rejection_reason: string | null;
   created_at: string;
-  employees: { name: string; department: string };
+  employees: { name: string; department: string } | null;
+  profiles: { username: string; email: string } | null;
   leave_types: { name: string };
 }
 
@@ -144,7 +145,7 @@ export default function LeaveManagement() {
     queryFn: async () => {
       let query = (supabase
         .from("leave_requests" as any)
-        .select("*, profiles(username, email), leave_types(name)")
+        .select("*, profiles(username, email), employees(name, department), leave_types(name)")
         .order("created_at", { ascending: false })) as any;
 
       // Employees only see their own requests
@@ -466,7 +467,7 @@ export default function LeaveManagement() {
                     {pendingRequests.map((req) => (
                       <div key={req.id} className="flex items-center justify-between p-4 border rounded-lg">
                         <div className="flex-1">
-                          <div className="font-medium">{req.employees?.name}</div>
+                          <div className="font-medium">{req.employees?.name || req.profiles?.username}</div>
                           <div className="text-sm text-muted-foreground">{req.employees?.department}</div>
                           <div className="flex items-center gap-4 mt-2 text-sm">
                             <Badge variant="outline">{req.leave_types?.name}</Badge>
@@ -524,7 +525,7 @@ export default function LeaveManagement() {
                     <TableBody>
                       {allRequests.map((req) => (
                         <TableRow key={req.id}>
-                          <TableCell className="font-medium">{req.employees?.name}</TableCell>
+                          <TableCell className="font-medium">{req.employees?.name || req.profiles?.username}</TableCell>
                           <TableCell>{req.leave_types?.name}</TableCell>
                           <TableCell>
                             {format(parseISO(req.from_date), "MMM dd")} - {format(parseISO(req.to_date), "MMM dd")}

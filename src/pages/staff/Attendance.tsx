@@ -31,6 +31,7 @@ interface AttendanceRecord {
   face_verification_status: string | null;
   face_match_score: number | null;
   profiles: { username: string; email: string; profile_photo_url: string | null; face_baseline_url: string | null } | null;
+  employees: { name: string } | null;
   stores: { name: string } | null;
 }
 
@@ -109,7 +110,7 @@ export default function Attendance() {
       console.log("[Attendance] Fetching records for date:", selectedDate);
       const { data, error } = await supabase
         .from("attendance_records")
-        .select("*, profiles(username, email, profile_photo_url, face_baseline_url), stores(name)")
+        .select("*, profiles(username, email, profile_photo_url, face_baseline_url), employees(name), stores(name)")
         .eq("attendance_date", selectedDate)
         .order("check_in_time", { ascending: false });
       
@@ -417,7 +418,7 @@ export default function Attendance() {
                 {todayAttendance.map((record) => (
                   <TableRow key={record.id}>
                     <TableCell className="font-medium">
-                      {record.profiles?.username || record.profiles?.email || "Unknown"}
+                      {record.employees?.name || record.profiles?.username || record.profiles?.email || "Unknown"}
                     </TableCell>
                     <TableCell>
                       {format(parseISO(record.attendance_date), "dd MMM")}

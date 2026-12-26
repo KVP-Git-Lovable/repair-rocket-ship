@@ -24,7 +24,7 @@ const pmTypes = ["Quarterly", "Monthly", "Bi-Annual", "Annual", "Custom"];
 export default function PreventiveMaintenance() {
   const queryClient = useQueryClient();
   const [view, setView] = useState<"calendar" | "list">("calendar");
-  const [currentMonth, setCurrentMonth] = useState(new Date(2026, 2, 1));
+  const [currentMonth, setCurrentMonth] = useState(() => new Date());
   const [createOpen, setCreateOpen] = useState(false);
   const [generateOpen, setGenerateOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
@@ -249,7 +249,7 @@ export default function PreventiveMaintenance() {
             ))}
             {days.map((day) => {
               const daySchedules = schedulesForDate(day);
-              const isToday = isSameDay(day, new Date(2026, 2, 18));
+              const isToday = isSameDay(day, new Date());
               return (
                 <div
                   key={day.toISOString()}
