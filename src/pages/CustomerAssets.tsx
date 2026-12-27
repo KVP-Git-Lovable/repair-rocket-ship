@@ -1,15 +1,11 @@
 import { useState } from "react";
-import { Search, Plus, Package, Calendar, Shield, Wrench, MapPin, ChevronRight, ArrowLeft, Edit, Trash2, Save, Loader2 } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import AssetFormDialog, { assetCategories } from "@/components/asset/AssetFormDialog";
+import { Search, Plus, Package, Calendar, Shield, Wrench, MapPin, ChevronRight, ArrowLeft, Edit, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
 import { format } from "date-fns";
 
 const statusBadge: Record<string, string> = {
@@ -19,9 +15,7 @@ const lifecycleBadge: Record<string, string> = {
   Active: "status-resolved", Commissioned: "status-progress", Decommissioned: "status-critical", "Pending Install": "status-open",
 };
 
-const categories = ["All", "HVAC", "Power", "Safety", "Elevator", "Plumbing", "Electrical", "Fire System", "General"];
-const statuses = ["Operational", "Needs Repair", "Under Maintenance", "Decommissioned"];
-const lifecycleStatuses = ["Active", "Commissioned", "Decommissioned", "Pending Install"];
+const categories = ["All", ...assetCategories];
 
 const warrantyStatus = (expiry: string | null) => {
   if (!expiry) return { label: "N/A", class: "text-muted-foreground" };
@@ -35,36 +29,19 @@ const warrantyStatus = (expiry: string | null) => {
 
 export default function CustomerAssets() {
   const isMobile = useIsMobile();
-  const queryClient = useQueryClient();
   const [activeCategory, setActiveCategory] = useState("All");
   const [search, setSearch] = useState("");
-  const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
+  // The open asset lives in the address so other screens can link straight to it
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedAssetId = searchParams.get("asset");
+  const setSelectedAssetId = (id: string | null) => setSearchParams(id ? { asset: id } : {});
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState<any>({});
 
   const { data: assets = [], isLoading } = useQuery({
     queryKey: ["customer-assets"],
     queryFn: async () => {
       const { data, error } = await supabase.from("customer_assets").select("*").order("created_at", { ascending: false });
-      if (error) throw error;
-      return data;
-    },
-  });
-
-  const { data: customers = [] } = useQuery({
-    queryKey: ["customers"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("customers").select("id, name").order("name");
-      if (error) throw error;
-      return data;
-    },
-  });
-
-  const { data: products = [] } = useQuery({
-    queryKey: ["products"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("products").select("id, name, category_name, brand, model_number").order("name");
       if (error) throw error;
       return data;
     },
@@ -104,36 +81,6 @@ export default function CustomerAssets() {
     enabled: !!selectedAssetId,
   });
 
-  const saveMutation = useMutation({
-    mutationFn: async () => {
-      const customer = customers.find((c) => c.id === form.customer_id);
-      const payload = {
-        asset_name: form.asset_name, category: form.category, model: form.model || null, serial_number: form.serial_number || null,
-        customer_id: form.customer_id, customer_name: customer?.name || "", site_address: form.site_address || null,
-        install_date: form.install_date || null, warranty_expiry: form.warranty_expiry || null, amc_expiry: form.amc_expiry || null,
-        status: form.status || "Operational", lifecycle_status: form.lifecycle_status || "Active",
-        commissioning_date: form.commissioning_date || null, decommission_date: form.decommission_date || null,
-        notes: form.notes || null, product_id: form.product_id || null, contract_id: form.contract_id || null,
-        updated_at: new Date().toISOString(),
-      };
-      if (form.id) {
-        const { error } = await supabase.from("customer_assets").update(payload).eq("id", form.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from("customer_assets").insert(payload);
-        if (error) throw error;
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["customer-assets"] });
-      setCreateOpen(false);
-      setEditing(false);
-      setForm({});
-      toast.success(form.id ? "Asset updated" : "Asset registered");
-    },
-    onError: (e) => toast.error(e.message),
-  });
-
   const selectedAsset = assets.find((a) => a.id === selectedAssetId);
 
   const filtered = assets.filter((a) => {
@@ -142,17 +89,12 @@ export default function CustomerAssets() {
     return matchCategory && matchSearch;
   });
 
-  const openCreate = () => {
-    setForm({ asset_name: "", category: "General", model: "", serial_number: "", customer_id: "", site_address: "", install_date: "", warranty_expiry: "", amc_expiry: "", status: "Operational", lifecycle_status: "Active", commissioning_date: "", decommission_date: "", notes: "" });
-    setCreateOpen(true);
-  };
+  const openCreate = () => { setEditing(false); setCreateOpen(true); };
+  const openEdit = () => { setEditing(true); setCreateOpen(true); };
 
-  const openEdit = () => {
-    if (!selectedAsset) return;
-    setForm({ ...selectedAsset });
-    setEditing(true);
-    setCreateOpen(true);
-  };
+  const assetDialog = (
+    <AssetFormDialog open={createOpen} onOpenChange={setCreateOpen} asset={editing ? selectedAsset : undefined} />
+  );
 
   // Detail view
   if (selectedAsset) {
@@ -280,6 +222,7 @@ export default function CustomerAssets() {
             </div>
           )}
         </div>
+        {assetDialog}
       </div>
     );
   }
@@ -354,86 +297,7 @@ export default function CustomerAssets() {
         </>
       )}
 
-      {/* Create/Edit Dialog */}
-      <Dialog open={createOpen} onOpenChange={(o) => { if (!o) { setCreateOpen(false); setEditing(false); setForm({}); } else setCreateOpen(true); }}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>{editing ? "Edit Asset" : "Register New Asset"}</DialogTitle></DialogHeader>
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label className="text-xs">Asset Name</Label><Input value={form.asset_name || ""} onChange={(e) => setForm({ ...form, asset_name: e.target.value })} placeholder="e.g. Central HVAC Unit" /></div>
-              <div><Label className="text-xs">Category</Label>
-                <Select value={form.category || "General"} onValueChange={(v) => setForm({ ...form, category: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>{categories.filter(c => c !== "All").map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label className="text-xs">Model</Label><Input value={form.model || ""} onChange={(e) => setForm({ ...form, model: e.target.value })} /></div>
-              <div><Label className="text-xs">Serial Number</Label><Input value={form.serial_number || ""} onChange={(e) => setForm({ ...form, serial_number: e.target.value })} /></div>
-            </div>
-            <div>
-              <Label className="text-xs">Product (from Product Master)</Label>
-              <Select value={form.product_id || ""} onValueChange={(v) => {
-                const prod = products.find((p: any) => p.id === v);
-                setForm({ ...form, product_id: v, model: prod?.model_number || form.model });
-              }}>
-                <SelectTrigger><SelectValue placeholder="Link to product" /></SelectTrigger>
-                <SelectContent>{products.map((p: any) => <SelectItem key={p.id} value={p.id}>{p.name} {p.brand ? `(${p.brand})` : ""}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label className="text-xs">Service Contract</Label>
-              <Select value={form.contract_id || "none"} onValueChange={(v) => setForm({ ...form, contract_id: v === "none" ? null : v })}>
-                <SelectTrigger><SelectValue placeholder="Link to service contract" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">None</SelectItem>
-                  {contracts.filter((c: any) => !form.customer_id || c.customer_name === customers.find((cu: any) => cu.id === form.customer_id)?.name).map((c: any) => <SelectItem key={c.id} value={c.id}>{c.contract_number} - {c.customer_name} ({c.contract_type})</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label className="text-xs">Customer</Label>
-                <Select value={form.customer_id || ""} onValueChange={(v) => setForm({ ...form, customer_id: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select customer" /></SelectTrigger>
-                  <SelectContent>{customers.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-              <div><Label className="text-xs">Site Address</Label><Input value={form.site_address || ""} onChange={(e) => setForm({ ...form, site_address: e.target.value })} /></div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label className="text-xs">Status</Label>
-                <Select value={form.status || "Operational"} onValueChange={(v) => setForm({ ...form, status: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>{statuses.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-              <div><Label className="text-xs">Lifecycle Status</Label>
-                <Select value={form.lifecycle_status || "Active"} onValueChange={(v) => setForm({ ...form, lifecycle_status: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>{lifecycleStatuses.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              <div><Label className="text-xs">Install Date</Label><Input type="date" value={form.install_date || ""} onChange={(e) => setForm({ ...form, install_date: e.target.value })} /></div>
-              <div><Label className="text-xs">Commissioning Date</Label><Input type="date" value={form.commissioning_date || ""} onChange={(e) => setForm({ ...form, commissioning_date: e.target.value })} /></div>
-              <div><Label className="text-xs">Decommission Date</Label><Input type="date" value={form.decommission_date || ""} onChange={(e) => setForm({ ...form, decommission_date: e.target.value })} /></div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label className="text-xs">Warranty Expiry</Label><Input type="date" value={form.warranty_expiry || ""} onChange={(e) => setForm({ ...form, warranty_expiry: e.target.value })} /></div>
-              <div><Label className="text-xs">AMC Expiry</Label><Input type="date" value={form.amc_expiry || ""} onChange={(e) => setForm({ ...form, amc_expiry: e.target.value })} /></div>
-            </div>
-            <div><Label className="text-xs">Notes</Label><Textarea value={form.notes || ""} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={2} placeholder="Additional notes..." /></div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => { setCreateOpen(false); setEditing(false); setForm({}); }}>Cancel</Button>
-            <Button onClick={() => saveMutation.mutate()} disabled={!form.asset_name || !form.customer_id || saveMutation.isPending}>
-              {saveMutation.isPending ? "Saving..." : editing ? "Update" : "Register"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {assetDialog}
     </div>
   );
 }

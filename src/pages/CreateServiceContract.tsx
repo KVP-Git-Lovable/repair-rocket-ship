@@ -1,5 +1,6 @@
-import { useState, useMemo, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useMemo, useRef, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { safeReturnTo } from "@/lib/customerRecords";
 import { ArrowLeft, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,9 +20,12 @@ import EscalationMatrix, { type EscalationLevel } from "@/components/contract/Es
 export default function CreateServiceContract() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const presetCustomerId = searchParams.get("customer");
+  const returnTo = safeReturnTo(searchParams.get("returnTo"));
 
   const { data: customers = [] } = useQuery({
-    queryKey: ["customers"],
+    queryKey: ["customers", "contract-form"],
     queryFn: async () => {
       const { data, error } = await supabase.from("customers").select("id, name, contact_person, phone, address").order("name");
       if (error) throw error;
@@ -185,6 +189,14 @@ export default function CreateServiceContract() {
     setCoveredAssets([]);
   };
 
+  // Started from a customer record: pick that customer once the list has loaded
+  const presetApplied = useRef(false);
+  useEffect(() => {
+    if (presetApplied.current || !presetCustomerId || !customers.some((c) => c.id === presetCustomerId)) return;
+    presetApplied.current = true;
+    handleCustomerChange(presetCustomerId);
+  }, [presetCustomerId, customers]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const addFromCustomerAsset = (assetId: string) => {
     const asset = customerAssets.find((a: any) => a.id === assetId);
     if (!asset) return;
@@ -310,14 +322,14 @@ export default function CreateServiceContract() {
     onSuccess: (contract) => {
       queryClient.invalidateQueries({ queryKey: ["contracts"] });
       toast.success("Service contract created");
-      navigate(`/service-contracts/${contract.id}`);
+      navigate(returnTo || `/service-contracts/${contract.id}`);
     },
     onError: (e) => toast.error(e.message),
   });
 
   return (
     <div>
-      <button onClick={() => navigate("/service-contracts")} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
+      <button onClick={() => navigate(returnTo || "/service-contracts")} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
         <ArrowLeft size={16} /> Back to Contracts
       </button>
 
@@ -605,7 +617,7 @@ export default function CreateServiceContract() {
 
         {/* Submit */}
         <div className="flex justify-end gap-3 pb-8">
-          <Button variant="outline" onClick={() => navigate("/service-contracts")}>Cancel</Button>
+          <Button variant="outline" onClick={() => navigate(returnTo || "/service-contracts")}>Cancel</Button>
           <Button onClick={() => createContract.mutate()} disabled={createContract.isPending || loadingParts || !form.customer_name || !form.start_date || !form.end_date}>
             {createContract.isPending ? "Creating..." : "Create Contract"}
           </Button>

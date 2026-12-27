@@ -1,5 +1,6 @@
-import { useState, useMemo } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useState, useMemo, useEffect } from "react";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { safeReturnTo } from "@/lib/customerRecords";
 import { ArrowLeft, Edit, Save, Trash2, Shield, Clock, Wrench, CheckCircle2, Calendar, DollarSign, FileText, MapPin, Zap, Search } from "lucide-react";
 import ContractSpareParts from "@/components/contract/ContractSpareParts";
 import ContractPaymentMilestones from "@/components/contract/ContractPaymentMilestones";
@@ -39,6 +40,16 @@ export default function ServiceContractDetail() {
     },
     enabled: !!id,
   });
+
+  // Opened from a customer record: ?edit=1 starts editing, returnTo goes back there afterwards
+  const [searchParams, setSearchParams] = useSearchParams();
+  const returnTo = safeReturnTo(searchParams.get("returnTo"));
+  useEffect(() => {
+    if (!contract || searchParams.get("edit") !== "1") return;
+    setEditData({ ...contract });
+    setEditing(true);
+    setSearchParams((prev) => { prev.delete("edit"); return prev; }, { replace: true });
+  }, [contract, searchParams, setSearchParams]);
 
   const { data: coveredAssets = [] } = useQuery({
     queryKey: ["contract-assets", id],
@@ -115,6 +126,7 @@ export default function ServiceContractDetail() {
       queryClient.invalidateQueries({ queryKey: ["contracts"] });
       setEditing(false);
       toast.success("Contract updated");
+      if (returnTo) navigate(returnTo);
     },
     onError: (e) => toast.error(e.message),
   });
@@ -127,7 +139,7 @@ export default function ServiceContractDetail() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["contracts"] });
       toast.success("Contract deleted");
-      navigate("/service-contracts");
+      navigate(returnTo || "/service-contracts");
     },
     onError: (e) => toast.error(e.message),
   });
@@ -209,7 +221,7 @@ export default function ServiceContractDetail() {
     <div>
       {/* Header */}
       <div className="flex flex-wrap items-center gap-3 mb-6">
-        <button onClick={() => navigate("/service-contracts")} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
+        <button onClick={() => navigate(returnTo || "/service-contracts")} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
           <ArrowLeft size={16} /> Back
         </button>
         <div className="flex-1" />
@@ -221,7 +233,7 @@ export default function ServiceContractDetail() {
           </div>
         ) : (
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setEditing(false)}>Cancel</Button>
+            <Button variant="outline" size="sm" onClick={() => { setEditing(false); if (returnTo) navigate(returnTo); }}>Cancel</Button>
             <Button size="sm" onClick={saveEdit} disabled={updateContract.isPending} className="gap-1.5"><Save size={14} /> {updateContract.isPending ? "Saving..." : "Save"}</Button>
           </div>
         )}

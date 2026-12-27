@@ -130,7 +130,7 @@ export default function Tickets() {
           <h1 className="page-title">Service Tickets</h1>
           <p className="page-subtitle">Manage and track all service requests</p>
         </div>
-        <CreateTicketDialog ticketCount={tickets.length} />
+        <CreateTicketDialog />
       </div>
 
       {/* View Toggle & Filters */}

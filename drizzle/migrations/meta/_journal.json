@@ -57,6 +57,13 @@
       "when": 1798283058277,
       "tag": "0007_review_fixes_hr_privacy_and_stock",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798349022225,
+      "tag": "0008_customer_contacts_and_record_links",
+      "breakpoints": true
     }
   ]
 }

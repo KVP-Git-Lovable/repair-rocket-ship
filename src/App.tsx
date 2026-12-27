@@ -14,6 +14,7 @@ import EngineerDetail from "./pages/EngineerDetail";
 import Coordinators from "./pages/Coordinators";
 import Appointments from "./pages/Appointments";
 import Customers from "./pages/Customers";
+import CustomerDetail from "./pages/CustomerDetail";
 import CustomerAssets from "./pages/CustomerAssets";
 import SpareParts from "./pages/SpareParts";
 import BagInventory from "./pages/BagInventory";
@@ -114,6 +115,7 @@ function ProtectedRoutes() {
         <Route path="/skills-competency" element={<SkillsCompetency />} />
         <Route path="/appointments" element={<Appointments />} />
         <Route path="/customers" element={<Customers />} />
+        <Route path="/customers/:id" element={<CustomerDetail />} />
         <Route path="/assets" element={<CustomerAssets />} />
         <Route path="/products" element={<ProductMaster />} />
         <Route path="/brands" element={<Brands />} />

@@ -1,5 +1,6 @@
-import { useState, useRef } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useState, useRef, useEffect } from "react";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { safeReturnTo } from "@/lib/customerRecords";
 import { ArrowLeft, Edit, Save, Trash2, Upload, FileText, X, Paperclip, Timer, ExternalLink, MapPin, Brain, Users, Plus, Pencil, Sparkles, RefreshCw, Calendar, ClipboardCheck, Wrench, MessageSquare, LogIn, ChevronDown, ChevronUp, BookOpen, Milestone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -64,6 +65,16 @@ export default function TicketDetail() {
     enabled: !!id,
   });
 
+  // Opened from a customer record: ?edit=1 starts editing, returnTo goes back there afterwards
+  const [searchParams, setSearchParams] = useSearchParams();
+  const returnTo = safeReturnTo(searchParams.get("returnTo"));
+  useEffect(() => {
+    if (!ticket || searchParams.get("edit") !== "1") return;
+    setEditData({ ...ticket });
+    setEditing(true);
+    setSearchParams((prev) => { prev.delete("edit"); return prev; }, { replace: true });
+  }, [ticket, searchParams, setSearchParams]);
+
   const { data: dispatchers = [] } = useQuery({
     queryKey: ["dispatchers"],
     queryFn: async () => {
@@ -74,7 +85,7 @@ export default function TicketDetail() {
   });
 
   const { data: customers = [] } = useQuery({
-    queryKey: ["customers"],
+    queryKey: ["customers", "ticket-detail"],
     queryFn: async () => {
       const { data, error } = await supabase.from("customers").select("id, name, phone, contact_person").order("name");
       if (error) throw error;
@@ -155,7 +166,7 @@ export default function TicketDetail() {
   const getAssetLink = () => {
     if (!ticket?.asset_name) return undefined;
     const asset = customerAssets.find((a: any) => a.asset_name === ticket.asset_name);
-    return asset ? `/customer-assets?asset=${asset.id}` : undefined;
+    return asset ? `/assets?asset=${asset.id}` : undefined;
   };
 
   const { data: attachments = [], refetch: refetchAttachments } = useQuery({
@@ -227,7 +238,7 @@ export default function TicketDetail() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
       toast.success("Ticket deleted");
-      navigate("/tickets");
+      navigate(returnTo || "/tickets");
     },
     onError: (e) => toast.error(e.message),
   });
@@ -308,6 +319,7 @@ export default function TicketDetail() {
             }
           });
         }
+        if (returnTo) navigate(returnTo);
       }
     });
   };
@@ -319,8 +331,8 @@ export default function TicketDetail() {
   };
 
   const getCustomerLink = () => {
-    const c = customers.find((c: any) => c.name === ticket?.customer_name);
-    return c ? `/customers` : undefined;
+    const c = customers.find((c: any) => (ticket?.customer_id ? c.id === ticket.customer_id : c.name === ticket?.customer_name));
+    return c ? `/customers/${c.id}` : undefined;
   };
 
   const getDispatcherLink = (name: string | null) => {
@@ -353,7 +365,7 @@ export default function TicketDetail() {
       {/* === COMPACT HEADER BAR === */}
       <div className="bg-card rounded-lg border p-3">
         <div className="flex items-center gap-2 flex-wrap">
-          <button onClick={() => navigate("/tickets")} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors mr-1">
+          <button onClick={() => navigate(returnTo || "/tickets")} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors mr-1">
             <ArrowLeft size={14} /> Back
           </button>
 
@@ -386,7 +398,7 @@ export default function TicketDetail() {
             </>
           ) : (
             <>
-              <Button variant="outline" size="sm" onClick={() => setEditing(false)} className="h-7 text-xs">Cancel</Button>
+              <Button variant="outline" size="sm" onClick={() => { setEditing(false); if (returnTo) navigate(returnTo); }} className="h-7 text-xs">Cancel</Button>
               <Button size="sm" onClick={saveEdit} disabled={updateTicket.isPending} className="gap-1 h-7 text-xs">
                 <Save size={12} /> {updateTicket.isPending ? "Saving..." : "Save"}
               </Button>

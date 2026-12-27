@@ -13,10 +13,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
 interface Props {
-  ticketCount: number;
+  /** Fixes the new ticket to this customer (used from the customer record). */
+  customerId?: string;
 }
 
-export default function CreateTicketDialog({ ticketCount }: Props) {
+export default function CreateTicketDialog({ customerId }: Props) {
   const [open, setOpen] = useState(false);
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
@@ -42,7 +43,7 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
   });
 
   const { data: customers = [] } = useQuery({
-    queryKey: ["customers"],
+    queryKey: ["customers", "ticket-form"],
     queryFn: async () => {
       const { data, error } = await supabase.from("customers").select("id, name, phone").order("name");
       if (error) throw error;
@@ -106,6 +107,12 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
     }
   }, [activeContract, form.customer_id]);
 
+  useEffect(() => {
+    if (open && customerId && form.customer_id !== customerId && customers.some((c) => c.id === customerId)) {
+      handleCustomerChange(customerId);
+    }
+  }, [open, customerId, customers, form.customer_id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleAssetChange = (assetName: string) => {
     const asset = customerAssets.find((a: any) => a.asset_name === assetName);
     setForm({
@@ -121,9 +128,13 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
 
   const createTicket = useMutation({
     mutationFn: async () => {
-      const ticketNumber = `TKT-${String(ticketCount + 1001).padStart(4, "0")}`;
+      // Number after the highest existing ticket so numbers never repeat
+      const { data: last, error: lastError } = await supabase.from("tickets").select("ticket_number").order("ticket_number", { ascending: false }).limit(1).maybeSingle();
+      if (lastError) throw lastError;
+      const ticketNumber = `TKT-${String((Number(last?.ticket_number.replace(/\D/g, "")) || 1000) + 1).padStart(4, "0")}`;
       const { data: inserted, error } = await supabase.from("tickets").insert({
         ticket_number: ticketNumber,
+        customer_id: form.customer_id || null,
         customer_name: form.customer_name,
         issue: form.issue,
         description: form.description || null,
@@ -177,9 +188,13 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="gap-2" size={isMobile ? "sm" : "default"}>
-          <Plus size={16} /> {!isMobile && "New Ticket"}
-        </Button>
+        {customerId ? (
+          <Button size="sm" className="gap-1.5"><Plus size={14} /> Add Ticket</Button>
+        ) : (
+          <Button className="gap-2" size={isMobile ? "sm" : "default"}>
+            <Plus size={16} /> {!isMobile && "New Ticket"}
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader><DialogTitle>Create New Service Ticket</DialogTitle></DialogHeader>
@@ -188,7 +203,7 @@ export default function CreateTicketDialog({ ticketCount }: Props) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label>Customer *</Label>
-              <Select value={form.customer_id} onValueChange={handleCustomerChange}>
+              <Select value={form.customer_id} onValueChange={handleCustomerChange} disabled={!!customerId}>
                 <SelectTrigger><SelectValue placeholder="Select customer" /></SelectTrigger>
                 <SelectContent>
                   {customers.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
