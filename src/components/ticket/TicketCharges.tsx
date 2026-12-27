@@ -36,7 +36,8 @@ export default function TicketCharges({ ticket }: { ticket: Tables<"tickets"> })
   const queryClient = useQueryClient();
   const [form, setForm] = useState<Form | null>(null);
   const [invoice, setInvoice] = useState<{ tax: string; due: string } | null>(null);
-  const { data: contract, isLoading: contractLoading } = useTicketContract(ticket.contract_id);
+  const contractQuery = useTicketContract(ticket.contract_id);
+  const contract = contractQuery.data;
 
   const linesQuery = useQuery({
     queryKey: ["ticket-charges", ticket.id, ticket.contract_id],
@@ -82,8 +83,10 @@ export default function TicketCharges({ ticket }: { ticket: Tables<"tickets"> })
     enabled: addingPart && !!form.engineerId,
   });
 
-  const loading = linesQuery.isLoading || contractLoading || excluded.isLoading;
-  const loadError = linesQuery.error || excluded.error;
+  // A covered ticket must never be priced without its contract's terms: that would charge covered work in full
+  const ready = !!linesQuery.data && (!ticket.contract_id || (!!contract && !!excluded.data));
+  const loadError = linesQuery.error || excluded.error || (ready ? null : contractQuery.error);
+  const loading = !ready && !loadError;
   const prices = priceLines(linesQuery.data ?? [], contract ?? null, new Set(excluded.data ?? []));
   const lines = (linesQuery.data ?? []).filter((l) => l.ticket_id === ticket.id);
   const charge = (l: Line) => {
@@ -163,6 +166,7 @@ export default function TicketCharges({ ticket }: { ticket: Tables<"tickets"> })
 
   const createInvoice = useMutation({
     mutationFn: async ({ tax, due }: { tax: string; due: string }) => {
+      if (!ready) throw new Error("The contract terms could not be loaded. Refresh and try again.");
       const { error } = await supabase.rpc("create_ticket_invoice", {
         _ticket_id: ticket.id,
         _lines: unbilled.map((l) => ({ id: l.id, billable: prices[l.id].billable })),
@@ -192,8 +196,8 @@ export default function TicketCharges({ ticket }: { ticket: Tables<"tickets"> })
       <div className="flex items-center justify-between gap-2 border-b pb-2 mb-3 flex-wrap">
         <h2 className="font-semibold text-sm text-foreground flex items-center gap-2"><IndianRupee size={14} /> Charges ({lines.length})</h2>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" className="gap-1.5 h-7 text-xs" onClick={openNew} disabled={loading}><Plus size={12} /> Add charge</Button>
-          <Button size="sm" className="gap-1.5 h-7 text-xs" onClick={openInvoice} disabled={loading || !!loadError || toBill <= 0}><FileText size={12} /> Create invoice</Button>
+          <Button variant="outline" size="sm" className="gap-1.5 h-7 text-xs" onClick={openNew} disabled={!ready}><Plus size={12} /> Add charge</Button>
+          <Button size="sm" className="gap-1.5 h-7 text-xs" onClick={openInvoice} disabled={!ready || !!loadError || toBill <= 0}><FileText size={12} /> Create invoice</Button>
         </div>
       </div>
 

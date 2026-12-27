@@ -28,6 +28,21 @@ describe("ticket charges follow the contract", () => {
     expect(priceLines([part], null)["1"].billable).toBe(1000);
   });
 
+  it("renews included hours and spares value on each contract anniversary", () => {
+    const yearly = { ...terms, start_date: "2025-06-01", spares_max_value: 800, spares_coverage_percent: 100 };
+    const lines = [
+      line("1", "labour", 3, 600, { created_at: "2025-07-10T10:00:00+00:00" }),
+      line("2", "part", 1, 800, { created_at: "2025-07-10T10:00:00+00:00" }),
+      line("3", "labour", 1, 600, { created_at: "2026-05-30T10:00:00+00:00" }),
+      line("4", "labour", 3, 600, { created_at: "2026-06-02T10:00:00+00:00" }),
+      line("5", "part", 1, 800, { created_at: "2026-06-02T10:00:00+00:00" }),
+    ];
+    const result = priceLines(lines, yearly);
+    expect(result["3"].billable).toBe(600); // first year's 3 hours already used
+    expect(result["4"].billable).toBe(0);
+    expect(result["5"].billable).toBe(0);
+  });
+
   it("lets a person override coverage", () => {
     expect(priceLines([line("1", "labour", 1, 600, { coverage_override: "billable" })], terms)["1"].billable).toBe(600);
   });

@@ -21,6 +21,8 @@ export type ChargeLine = {
 };
 
 export type CoverageTerms = {
+  /** Allowances renew on each anniversary of this date. */
+  start_date?: string | null;
   labour_included?: boolean | null;
   labour_hours_included?: number | null;
   travel_included?: boolean | null;
@@ -35,9 +37,17 @@ export type Charge = { gross: number; covered: number; billable: number; note: s
 
 const money = (n: number) => Math.round(n * 100) / 100;
 
+/** Which year of the contract a charge falls in (0 is the first), by the date in India. */
+function contractYear(startDate: string | null | undefined, createdAt: string): number {
+  if (!startDate) return 0;
+  const day = new Date(Date.parse(createdAt) + 330 * 60_000).toISOString().slice(0, 10);
+  const years = Number(day.slice(0, 4)) - Number(startDate.slice(0, 4));
+  return day.slice(5) < startDate.slice(5, 10) ? years - 1 : years;
+}
+
 /**
  * Prices every line under one contract. Pass all the contract's lines, not only one ticket's:
- * included labour hours and the yearly spares value are used up oldest first.
+ * each contract year's included labour hours and spares value are used up oldest first.
  */
 export function priceLines(
   lines: ChargeLine[],
@@ -45,14 +55,25 @@ export function priceLines(
   excludedPartIds: ReadonlySet<string> = new Set(),
 ): Record<string, Charge> {
   const result: Record<string, Charge> = {};
-  let hoursLeft = terms?.labour_hours_included ?? Infinity;
-  let sparesLeft = Number(terms?.spares_max_value) > 0 ? Number(terms!.spares_max_value) : Infinity;
+  const yearly = new Map<number, { hours: number; spares: number }>();
+  const allowanceFor = (year: number) => {
+    let left = yearly.get(year);
+    if (!left) {
+      left = {
+        hours: terms?.labour_hours_included ?? Infinity,
+        spares: Number(terms?.spares_max_value) > 0 ? Number(terms!.spares_max_value) : Infinity,
+      };
+      yearly.set(year, left);
+    }
+    return left;
+  };
   const ordered = [...lines].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
 
   for (const line of ordered) {
     const quantity = Number(line.quantity);
     const price = Number(line.unit_price);
     const gross = money(quantity * price);
+    const left = allowanceFor(contractYear(terms?.start_date, line.created_at));
     const done = (covered: number, note: string) => {
       const c = money(Math.min(covered, gross));
       result[line.id] = { gross, covered: c, billable: money(gross - c), note };
@@ -67,15 +88,15 @@ export function priceLines(
       else {
         const percent = terms.spares_coverage_percent ?? 100;
         const wanted = (gross * percent) / 100;
-        const covered = Math.min(wanted, sparesLeft);
-        sparesLeft -= covered;
+        const covered = Math.min(wanted, left.spares);
+        left.spares -= covered;
         done(covered, covered < wanted ? "Yearly spares limit reached" : `${percent}% of spares covered`);
       }
     } else if (line.line_type === "labour") {
       if (terms.labour_included === false) done(0, "Labour not included");
       else {
-        const hours = Math.min(quantity, hoursLeft);
-        hoursLeft -= hours;
+        const hours = Math.min(quantity, left.hours);
+        left.hours -= hours;
         done(hours * price, hours < quantity ? "Included labour hours used up" : "Labour covered");
       }
     } else if (line.line_type === "travel") {
