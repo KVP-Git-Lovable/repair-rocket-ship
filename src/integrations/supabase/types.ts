@@ -585,6 +585,7 @@ export type Database = {
         Row: {
           closed_at: string
           closed_by: string | null
+          closed_remotely: boolean
           closure_type: string
           created_at: string
           customer_name: string
@@ -596,6 +597,9 @@ export type Database = {
           parts_used: string | null
           resolution_summary: string | null
           root_cause: string | null
+          signature_data: string | null
+          signed_at: string | null
+          signed_by_name: string | null
           ticket_id: string
           ticket_number: string | null
         }
@@ -603,6 +607,7 @@ export type Database = {
         Insert: {
           closed_at?: string
           closed_by?: string | null
+          closed_remotely?: boolean
           closure_type?: string
           created_at?: string
           customer_name: string
@@ -614,12 +619,16 @@ export type Database = {
           parts_used?: string | null
           resolution_summary?: string | null
           root_cause?: string | null
+          signature_data?: string | null
+          signed_at?: string | null
+          signed_by_name?: string | null
           ticket_id: string
           ticket_number?: string | null
         }
         Update: {
           closed_at?: string
           closed_by?: string | null
+          closed_remotely?: boolean
           closure_type?: string
           created_at?: string
           customer_name?: string
@@ -631,6 +640,9 @@ export type Database = {
           parts_used?: string | null
           resolution_summary?: string | null
           root_cause?: string | null
+          signature_data?: string | null
+          signed_at?: string | null
+          signed_by_name?: string | null
           ticket_id?: string
           ticket_number?: string | null
         }
@@ -2494,10 +2506,13 @@ export type Database = {
           escalation_level: string
           id: string
           reason: string
+          recommended_parts: NonNullable<Json>
           resolution_notes: string | null
           status: string
           ticket_id: string
           ticket_number: string | null
+          triage_notes: string | null
+          triage_outcome: string | null
           updated_at: string
           video_call_completed: boolean | null
           video_call_scheduled_at: string | null
@@ -2513,10 +2528,13 @@ export type Database = {
           escalation_level?: string
           id?: string
           reason: string
+          recommended_parts?: NonNullable<Json>
           resolution_notes?: string | null
           status?: string
           ticket_id: string
           ticket_number?: string | null
+          triage_notes?: string | null
+          triage_outcome?: string | null
           updated_at?: string
           video_call_completed?: boolean | null
           video_call_scheduled_at?: string | null
@@ -2531,10 +2549,13 @@ export type Database = {
           escalation_level?: string
           id?: string
           reason?: string
+          recommended_parts?: NonNullable<Json>
           resolution_notes?: string | null
           status?: string
           ticket_id?: string
           ticket_number?: string | null
+          triage_notes?: string | null
+          triage_outcome?: string | null
           updated_at?: string
           video_call_completed?: boolean | null
           video_call_scheduled_at?: string | null
@@ -4816,6 +4837,45 @@ export type Database = {
           },
         ]
       }
+      service_photos: {
+        Row: {
+          created_at: string
+          file_url: string
+          id: string
+          stage: string
+          storage_path: string
+          ticket_id: string
+          uploaded_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          file_url: string
+          id?: string
+          stage: string
+          storage_path: string
+          ticket_id: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          file_url?: string
+          id?: string
+          stage?: string
+          storage_path?: string
+          ticket_id?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_photos_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       service_territories: {
         Row: {
           cities: string[]
@@ -6651,6 +6711,15 @@ export type Database = {
         }
         Returns: string
       }
+      finish_remote_fix: {
+        Args: {
+          _call_id: string
+          _notes: string
+          _outcome: string
+          _parts?: Json
+        }
+        Returns: undefined
+      }
       has_module_permission: {
         Args: { _action: string; _module_key: string; _user_id: string }
         Returns: boolean
@@ -6662,6 +6731,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_app_admin: { Args: { _user_id: string }; Returns: boolean }
       my_employee_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       record_ticket_part_usage: {
         Args: {
@@ -6671,6 +6741,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      remote_fix_pending: { Args: { _ticket_id: string }; Returns: boolean }
       service_dashboard: { Args: { _days: number }; Returns: Json }
       sla_window: {
         Args: { _days: string; _hours: string }

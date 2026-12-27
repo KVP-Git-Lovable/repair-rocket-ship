@@ -27,6 +27,8 @@ import TicketEntitlement from "@/components/ticket/TicketEntitlement";
 import TicketCharges from "@/components/ticket/TicketCharges";
 import SlaBadge from "@/components/ticket/SlaBadge";
 import TicketWorkType from "@/components/ticket/TicketWorkType";
+import TicketFieldSteps from "@/components/field/TicketFieldSteps";
+import ServicePhotos from "@/components/field/ServicePhotos";
 import { useDispatchSetup } from "@/hooks/useDispatch";
 import { durationLabel } from "@/lib/dispatch";
 
@@ -334,7 +336,8 @@ export default function TicketDetail() {
             ticket_id: id!,
             ticket_number: ticket.ticket_number,
           }).then(({ error }) => {
-            if (!error) {
+            if (error) toast.error(`Ticket saved, but no visit was booked: ${error.message}`);
+            else {
               queryClient.invalidateQueries({ queryKey: ["ticket-appointments", id] });
               queryClient.invalidateQueries({ queryKey: ["ticket-appointments-count", id] });
               queryClient.invalidateQueries({ queryKey: ["appointments"] });
@@ -452,6 +455,8 @@ export default function TicketDetail() {
             ticket.description && <p className="text-xs text-muted-foreground mt-0.5">{ticket.description}</p>
           )}
         </div>
+
+        <TicketFieldSteps ticket={ticket} />
       </div>
 
       {/* === HORIZONTAL CUSTOMER SUMMARY BAR === */}
@@ -635,6 +640,7 @@ export default function TicketDetail() {
                       <EngineerRecommendation
                         assetCategory={customerAssets.find((a: any) => a.asset_name === editData.asset_name)?.category}
                         workTypeId={editData.work_type_id}
+                        ticketId={ticket.id}
                         location={editData.location_address}
                         customerCity={customerMatch?.city}
                         date={editData.scheduled_date}
@@ -750,7 +756,13 @@ export default function TicketDetail() {
           )}
 
           {activeTab === "checkin" && (
-            <TicketCheckInOut ticketId={id!} ticketNumber={ticket.ticket_number} customerName={ticket.customer_name} siteAddress={ticket.location_address} />
+            <>
+              <TicketCheckInOut ticketId={id!} ticketNumber={ticket.ticket_number} customerName={ticket.customer_name} siteAddress={ticket.location_address} />
+              <div className="bg-card rounded-lg border p-5 mb-4">
+                <h2 className="font-semibold text-sm text-foreground border-b pb-2 mb-3">Before &amp; After Photos</h2>
+                <ServicePhotos ticketId={id!} />
+              </div>
+            </>
           )}
 
           {activeTab === "appointments" && (

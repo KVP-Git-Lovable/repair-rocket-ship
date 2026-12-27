@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { AlertTriangle, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -6,7 +7,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { partNeeds, useBookVisit, useDispatchDay, useDispatchSetup } from "@/hooks/useDispatch";
+import { jobParts, useBookVisit, useDispatchDay, useDispatchSetup } from "@/hooks/useDispatch";
+import { useRemoteFixPending } from "@/hooks/useFieldRules";
 import {
   DURATION_OPTIONS, bookingWarnings, durationLabel, findTerritory, hoursWarning, rankCandidates, toMinutes, toTime,
   type Coverage,
@@ -50,7 +52,9 @@ export default function CandidatesDialog({ job, onClose }: { job: DispatchJob; o
 
   const workType = setup?.workTypes.find((w) => w.id === job.workTypeId);
   const territory = setup ? findTerritory(setup.territories, job.location, job.customerCity) : null;
-  const parts = partNeeds(workType);
+  const parts = jobParts(setup, workType, job.ticketId);
+  // Moving an existing visit is always allowed; only a new booking can be held back
+  const blocked = useRemoteFixPending(job.appointmentId ? null : job.ticketId);
   const crewSize = workType?.crew_size ?? 1;
   const startMin = toMinutes(time);
 
@@ -129,6 +133,13 @@ export default function CandidatesDialog({ job, onClose }: { job: DispatchJob; o
           </div>
         </div>
 
+        {blocked && (
+          <div role="alert" className="rounded-md border border-[hsl(var(--warning))]/40 bg-[hsl(var(--warning))]/10 p-3 text-xs">
+            Your company requires a remote fix attempt before a site visit is booked.{" "}
+            <Link to={`/tickets/${job.ticketId}?remote=1`} className="font-medium text-primary hover:underline">Attempt Remote Fix</Link>
+          </div>
+        )}
+
         {(setupError || dayError) && <p className="text-sm text-destructive">Couldn't load engineers. {(setupError || dayError)?.message}</p>}
         {!(setupError || dayError) && (!setup || !day) && <p className="text-sm text-muted-foreground">Finding engineers...</p>}
 
@@ -183,7 +194,7 @@ export default function CandidatesDialog({ job, onClose }: { job: DispatchJob; o
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button
-            disabled={!team.length || book.isPending}
+            disabled={!team.length || blocked || book.isPending}
             onClick={() => book.mutate({ ticketId: job.ticketId, appointmentId: job.appointmentId, engineerIds: team, date, time, duration: durationLabel(duration) })}
           >
             {book.isPending ? "Booking..." : warnings.length && team.length ? "Book anyway" : job.appointmentId ? "Save visit" : "Book visit"}

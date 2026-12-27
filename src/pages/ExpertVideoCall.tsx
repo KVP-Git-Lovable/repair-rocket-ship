@@ -12,6 +12,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { Link } from "react-router-dom";
+import { isWebLink, openRemoteCall } from "@/lib/remoteFix";
 
 const callStatuses = ["Scheduled", "In Progress", "Completed", "Cancelled"];
 const statusColor: Record<string, string> = {
@@ -88,6 +90,7 @@ export default function ExpertVideoCall() {
         escalated_to: form.expert_name || null,
         escalated_by: user?.id,
         video_call_scheduled_at: form.scheduled_at || null,
+        video_call_url: form.meeting_link.trim() || null,
         status: "Open",
       });
       if (error) throw error;
@@ -97,21 +100,6 @@ export default function ExpertVideoCall() {
       setAddOpen(false);
       setForm({ ticket_id: "", engineer_id: "", expert_name: "", scheduled_at: "", meeting_link: "", topic: "", notes: "" });
       toast.success("Video call scheduled");
-    },
-    onError: (e) => toast.error(e.message),
-  });
-
-  const markCompleted = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("escalations")
-        .update({ video_call_completed: true, status: "Resolved", updated_at: new Date().toISOString() })
-        .eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["video-calls"] });
-      toast.success("Marked completed");
     },
     onError: (e) => toast.error(e.message),
   });
@@ -195,6 +183,7 @@ export default function ExpertVideoCall() {
                 <div className="space-y-1.5">
                   <Label>Meeting Link</Label>
                   <Input value={form.meeting_link} onChange={(e) => setForm({ ...form, meeting_link: e.target.value })} placeholder="https://..." />
+                  {!!form.meeting_link.trim() && !isWebLink(form.meeting_link) && <p className="text-xs text-destructive">Start the link with https://</p>}
                 </div>
               </div>
               <div className="space-y-1.5">
@@ -204,7 +193,7 @@ export default function ExpertVideoCall() {
               <Button
                 onClick={() => scheduleCall.mutate()}
                 className="w-full"
-                disabled={scheduleCall.isPending || !form.ticket_id || !form.expert_name || !form.topic || !form.scheduled_at}
+                disabled={scheduleCall.isPending || (!!form.meeting_link.trim() && !isWebLink(form.meeting_link)) || !form.ticket_id || !form.expert_name || !form.topic || !form.scheduled_at}
               >
                 {scheduleCall.isPending ? "Scheduling..." : "Schedule Call"}
               </Button>
@@ -242,6 +231,7 @@ export default function ExpertVideoCall() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className={`px-2 py-0.5 rounded text-xs font-bold ${statusColor[status]}`}>{status}</span>
                     <span className="font-medium text-foreground">{c.reason}</span>
+                    {c.triage_outcome && <span className="status-badge status-open text-[10px]">{c.triage_outcome}</span>}
                   </div>
                   <div className="text-xs text-muted-foreground mt-1 flex items-center gap-2 flex-wrap">
                     <a href={`/tickets/${c.ticket_id}`} target="_blank" rel="noopener noreferrer" className="font-mono text-primary hover:underline inline-flex items-center gap-1">
@@ -255,12 +245,18 @@ export default function ExpertVideoCall() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <Button size="sm" variant="outline" className="gap-1.5 h-7">
-                    <Video size={12} /> Join
-                  </Button>
-                  {!c.video_call_completed && (
-                    <Button size="sm" variant="outline" className="gap-1.5 h-7" onClick={() => markCompleted.mutate(c.id)}>
-                      <CheckCircle size={12} /> Complete
+                  {isWebLink(c.video_call_url) ? (
+                    <Button asChild size="sm" variant="outline" className="gap-1.5 h-7">
+                      <a href={c.video_call_url!} target="_blank" rel="noopener noreferrer"><Video size={12} /> Join</a>
+                    </Button>
+                  ) : (
+                    <Button size="sm" variant="outline" className="gap-1.5 h-7" disabled title="No meeting link saved">
+                      <Video size={12} /> Join
+                    </Button>
+                  )}
+                  {openRemoteCall(c) && (
+                    <Button asChild size="sm" variant="outline" className="h-7">
+                      <Link to={`/tickets/${c.ticket_id}?remote=1`}><CheckCircle size={12} className="mr-1.5" /> Log outcome</Link>
                     </Button>
                   )}
                 </div>

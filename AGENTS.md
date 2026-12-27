@@ -9,3 +9,4 @@
 - Contract coverage of ticket charges is priced in `src/lib/billing.ts` (it has tests) and saved on the invoice through `create_ticket_invoice`, so issued amounts never change with later contract edits.
 - Who can take a visit is decided in `src/lib/dispatch.ts` (it has tests), shared by the Dispatch Console and ticket recommendations, so both rank engineers the same way.
 - A visit keeps its lead engineer in `appointments.dispatcher_name` and helpers in `appointment_crew`; booking goes through `dispatch_job` so visit, crew and ticket save together.
+- Remote fix outcomes are saved through `finish_remote_fix`, and the company's closure and visit rules are enforced by database triggers, so no screen can skip them.

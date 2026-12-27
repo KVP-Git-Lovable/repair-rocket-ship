@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { mergeParts } from "@/lib/dispatch";
+import { recommendedParts } from "@/lib/remoteFix";
 
 /** Engineers, skills, territories, work types and bag stock: what dispatching decides from. */
 export function useDispatchSetup(enabled = true) {
@@ -8,15 +10,16 @@ export function useDispatchSetup(enabled = true) {
     queryKey: ["dispatch", "setup"],
     enabled,
     queryFn: async () => {
-      const [engineers, skills, territories, members, workTypes, bag] = await Promise.all([
+      const [engineers, skills, territories, members, workTypes, bag, triage] = await Promise.all([
         supabase.from("dispatchers").select("id, name, role, skills, competency_score, competency_level").order("name"),
         supabase.from("engineer_skills").select("dispatcher_id, skill_name"),
         supabase.from("service_territories").select("*").order("name"),
         supabase.from("territory_members").select("*"),
         supabase.from("work_types").select("*, work_type_parts(quantity, spare_part_id, spare_parts(name, sku))").order("name"),
         supabase.from("bag_inventory").select("dispatcher_id, part_name, sku, quantity"),
+        supabase.from("escalations").select("ticket_id, recommended_parts, tickets!inner(status)").eq("triage_outcome", "Needs site visit").neq("tickets.status", "Resolved").order("updated_at", { ascending: false }),
       ]);
-      const failed = [engineers, skills, territories, members, workTypes, bag].find((r) => r.error);
+      const failed = [engineers, skills, territories, members, workTypes, bag, triage].find((r) => r.error);
       if (failed?.error) throw failed.error;
       return {
         engineers: engineers.data!,
@@ -25,6 +28,7 @@ export function useDispatchSetup(enabled = true) {
         members: members.data!,
         workTypes: workTypes.data!,
         bag: bag.data!,
+        triage: triage.data!,
       };
     },
   });
@@ -39,6 +43,10 @@ export const partNeeds = (workType?: WorkType | null) =>
     sku: p.spare_parts?.sku ?? null,
     quantity: p.quantity,
   }));
+
+/** What a ticket's visit should carry, including the latest remote fix's recommendation. */
+export const jobParts = (setup: DispatchSetup | undefined, workType: WorkType | null | undefined, ticketId: string | null | undefined) =>
+  mergeParts(partNeeds(workType), recommendedParts(setup?.triage.find((t) => t.ticket_id === ticketId)?.recommended_parts));
 
 /** Visits and availability for one day. */
 export function useDispatchDay(date: string, enabled = true) {

@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import CandidatesDialog, { type DispatchJob } from "@/components/dispatch/CandidatesDialog";
 import Timeline, { type Row } from "@/components/dispatch/Timeline";
 import SlaBadge from "@/components/ticket/SlaBadge";
-import { partNeeds, useBookVisit, useDispatchDay, useDispatchSetup, type Booking, type BoardVisit } from "@/hooks/useDispatch";
+import { jobParts, useBookVisit, useDispatchDay, useDispatchSetup, type Booking, type BoardVisit } from "@/hooks/useDispatch";
 import {
   bookingWarnings, coverageOn, durationLabel, durationMinutes, findTerritory, hoursWarning, isActiveVisit,
   isFieldEngineer, rankCandidates, toTime, visitEngineerIds,
@@ -147,7 +147,7 @@ export default function DispatchConsole() {
       durationMin: job.duration,
       requiredSkills: workType?.required_skills ?? [],
       assetCategory: job.assetCategory,
-      parts: partNeeds(workType),
+      parts: jobParts(setup, workType, job.ticketId),
       bag: setup.bag,
       ignoreVisitId: job.appointmentId,
     });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  bookingWarnings, coverageOn, findTerritory, hoursWarning, rankCandidates, visitEngineerIds,
+  bookingWarnings, coverageOn, findTerritory, hoursWarning, mergeParts, rankCandidates, visitEngineerIds,
   type CandidateInput, type Membership, type Territory, type Visit,
 } from "@/lib/dispatch";
 
@@ -80,4 +80,15 @@ describe("crews", () => {
     expect(bookingWarnings({ picked: ["a"], candidates, crewSize: 2, hours: null })).toEqual(["This work needs 2 engineers; 1 picked"]);
     expect(bookingWarnings({ picked: ["a", "c"], candidates, crewSize: 2, hours: null })).toEqual([]);
   });
+});
+
+it("adds a remote fix's recommended parts to the work type's list without doubling a part", () => {
+  const merged = mergeParts(
+    [{ name: "Capacitor", sku: "CAP-1", quantity: 1 }],
+    [{ name: "Capacitor 25uF", sku: "CAP-1", quantity: 2 }, { name: "Fan motor", sku: null, quantity: 1 }],
+  );
+  expect(merged).toEqual([
+    { name: "Capacitor", sku: "CAP-1", quantity: 2 },
+    { name: "Fan motor", sku: null, quantity: 1 },
+  ]);
 });

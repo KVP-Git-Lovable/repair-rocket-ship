@@ -12,8 +12,16 @@
 - [x] Dispatch Console: timeline, drag to book, "Get Candidates" ranking
 - [x] Fix: scheduling from a ticket books the engineer, not the coordinator
 
+## Phase 3: Technician field execution (done)
+- [x] Customer signature on case closure
+- [x] Admin Yes/No setting: may a case close without a signature (user's answer)
+- [x] Before/after photos and shareable service report PDF (work done, checklists, parts)
+- [x] "Attempt Remote Fix" on the ticket header with outcome and recommended parts
+- [x] Admin Yes/No setting: block visit booking until a remote fix is tried (user's answer); planned maintenance is exempt
+- [x] Fix: video call meeting link is saved and "Join" opens it
+- Offline working: user deferred it; do not add until asked
+
 ## Later phases (proposed, not requested yet)
-- Phase 3: offline field jobs, signatures, service report
 - Phase 4: customer self-scheduling, proactive tickets
 
 ## Done earlier

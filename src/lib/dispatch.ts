@@ -70,6 +70,17 @@ export type Coverage = "primary" | "secondary" | "unknown" | "outside";
 export type PartNeed = { name: string; sku: string | null; quantity: number };
 export type BagItem = { dispatcher_id: string; part_name: string; sku: string | null; quantity: number };
 
+/** Parts for a job: the work type's list plus what a remote fix recommended, without doubling up. */
+export function mergeParts(base: PartNeed[], extra: PartNeed[]): PartNeed[] {
+  const key = (p: PartNeed) => p.sku || p.name.trim().toLowerCase();
+  const merged = new Map(base.map((p) => [key(p), p]));
+  for (const p of extra) {
+    const held = merged.get(key(p));
+    merged.set(key(p), held ? { ...held, quantity: Math.max(held.quantity, p.quantity) } : p);
+  }
+  return [...merged.values()];
+}
+
 export const isActiveVisit = (status: string) => status !== "Cancelled" && status !== "No Show";
 
 /** Everyone on a visit, lead first. */

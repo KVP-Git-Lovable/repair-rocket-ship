@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Users, Shield, GitBranch, KeyRound, Settings as SettingsIcon } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import FieldServiceRules from "@/components/field/FieldServiceRules";
 
 const sections = [
   {
@@ -25,6 +26,8 @@ export default function SettingsHome() {
           <p className="text-muted-foreground">Configure platform-wide preferences and access control</p>
         </div>
       </div>
+
+      <FieldServiceRules />
 
       {sections.map((s) => (
         <div key={s.title} className="space-y-3">

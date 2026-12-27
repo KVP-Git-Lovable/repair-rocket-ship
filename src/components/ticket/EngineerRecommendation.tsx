@@ -3,12 +3,13 @@ import { Users, Award, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { coverageLabel } from "@/components/dispatch/CandidatesDialog";
-import { partNeeds, useDispatchDay, useDispatchSetup } from "@/hooks/useDispatch";
+import { jobParts, useDispatchDay, useDispatchSetup } from "@/hooks/useDispatch";
 import { findTerritory, rankCandidates } from "@/lib/dispatch";
 
 interface Props {
   assetCategory?: string | null;
   workTypeId?: string | null;
+  ticketId?: string;
   location?: string | null;
   customerCity?: string | null;
   /** Visit day; today when the ticket has none. */
@@ -16,7 +17,7 @@ interface Props {
   onSelect: (engineerName: string) => void;
 }
 
-export default function EngineerRecommendation({ assetCategory, workTypeId, location, customerCity, date, onSelect }: Props) {
+export default function EngineerRecommendation({ assetCategory, workTypeId, ticketId, location, customerCity, date, onSelect }: Props) {
   const [expanded, setExpanded] = useState(false);
   const on = date || format(new Date(), "yyyy-MM-dd");
   const { data: setup } = useDispatchSetup(expanded);
@@ -45,7 +46,7 @@ export default function EngineerRecommendation({ assetCategory, workTypeId, loca
           durationMin: workType?.duration_mins ?? 60,
           requiredSkills: workType?.required_skills ?? [],
           assetCategory,
-          parts: partNeeds(workType),
+          parts: jobParts(setup, workType, ticketId),
           bag: setup.bag,
         })
       : [];

@@ -165,7 +165,7 @@ export default function CreateTicketDialog({ customerId }: Props) {
       const engineerSet = form.engineer_name && form.engineer_name !== "Unassigned";
       const dateSet = !!form.scheduled_date;
       if (engineerSet && dateSet && inserted) {
-        await supabase.from("appointments").insert({
+        const { error: visitError } = await supabase.from("appointments").insert({
           title: `Service Visit - ${inserted.ticket_number}`,
           customer_name: form.customer_name,
           dispatcher_name: form.engineer_name,
@@ -179,6 +179,7 @@ export default function CreateTicketDialog({ customerId }: Props) {
           ticket_number: inserted.ticket_number,
           created_by: user?.id,
         });
+        if (visitError) toast.error(`Ticket created, but no visit was booked: ${visitError.message}`);
       }
     },
     onSuccess: () => {
