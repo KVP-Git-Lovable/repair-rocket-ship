@@ -10,7 +10,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format, isWithinInterval, startOfDay, endOfDay, subDays } from "date-fns";
 import { cn } from "@/lib/utils";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import SlaBadge from "@/components/ticket/SlaBadge";
+import { resolutionState } from "@/lib/sla";
 import TicketMap from "@/components/TicketMap";
 import CreateTicketDialog from "@/components/CreateTicketDialog";
 
@@ -40,7 +42,17 @@ export default function Tickets() {
   const [filterCustomer, setFilterCustomer] = useState<string>("all");
   const [filterAsset, setFilterAsset] = useState<string>("all");
   const [filterTime, setFilterTime] = useState<string>("all");
-  const [filterStatus, setFilterStatus] = useState<string>("all");
+  // Status, priority and SLA filters live in the address so the Dashboard can link to them
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filterStatus = searchParams.get("status") || "all";
+  const filterPriority = searchParams.get("priority") || "all";
+  const filterSla = searchParams.get("sla") || "all";
+  const setParam = (key: string, value: string) =>
+    setSearchParams((prev) => {
+      if (value === "all") prev.delete(key);
+      else prev.set(key, value);
+      return prev;
+    }, { replace: true });
   const [filterRegion, setFilterRegion] = useState<string>("all");
   const [customDateRange, setCustomDateRange] = useState<{ from: Date | undefined; to: Date | undefined }>({ from: undefined, to: undefined });
   const isMobile = useIsMobile();
@@ -84,7 +96,10 @@ export default function Tickets() {
       const matchDispatcher = filterDispatcher === "all" || t.dispatcher_name === filterDispatcher;
       const matchCustomer = filterCustomer === "all" || t.customer_name === filterCustomer;
       const matchAsset = filterAsset === "all" || t.asset_name === filterAsset;
-      const matchStatus = filterStatus === "all" || t.status === filterStatus;
+      const matchStatus = filterStatus === "all" || (filterStatus === "open" ? t.status !== "Resolved" : t.status === filterStatus);
+      const matchPriority = filterPriority === "all" || t.priority === filterPriority;
+      const sla = filterSla === "all" ? "" : resolutionState(t).kind;
+      const matchSla = filterSla === "all" || (filterSla === "breached" ? sla === "breached" : sla === "due-soon");
       const matchRegion = filterRegion === "all" || (t.location_address && t.location_address.toLowerCase().includes(filterRegion.toLowerCase()));
 
       let matchTime = true;
@@ -102,9 +117,9 @@ export default function Tickets() {
         }
       }
 
-      return matchSearch && matchDispatcher && matchCustomer && matchAsset && matchTime && matchStatus && matchRegion;
+      return matchSearch && matchDispatcher && matchCustomer && matchAsset && matchTime && matchStatus && matchPriority && matchSla && matchRegion;
     });
-  }, [tickets, search, filterDispatcher, filterCustomer, filterAsset, filterTime, filterStatus, filterRegion, customDateRange]);
+  }, [tickets, search, filterDispatcher, filterCustomer, filterAsset, filterTime, filterStatus, filterPriority, filterSla, filterRegion, customDateRange]);
 
   const ticketsByStatus = useMemo(() => {
     const grouped: Record<string, any[]> = {};
@@ -180,11 +195,29 @@ export default function Tickets() {
             </SelectContent>
           </Select>
 
-          <Select value={filterStatus} onValueChange={setFilterStatus}>
+          <Select value={filterStatus} onValueChange={(v) => setParam("status", v)}>
             <SelectTrigger className="w-[130px] h-8 text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
               <SelectContent className="z-[41]">
               <SelectItem value="all">All Statuses</SelectItem>
+              <SelectItem value="open">All Open</SelectItem>
               {kanbanStatuses.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+            </SelectContent>
+          </Select>
+
+          <Select value={filterPriority} onValueChange={(v) => setParam("priority", v)}>
+            <SelectTrigger className="w-[130px] h-8 text-xs" aria-label="Priority"><SelectValue placeholder="Priority" /></SelectTrigger>
+            <SelectContent className="z-[41]">
+              <SelectItem value="all">All Priorities</SelectItem>
+              {["Critical", "High", "Medium", "Low"].map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+            </SelectContent>
+          </Select>
+
+          <Select value={filterSla} onValueChange={(v) => setParam("sla", v)}>
+            <SelectTrigger className="w-[130px] h-8 text-xs" aria-label="SLA"><SelectValue placeholder="SLA" /></SelectTrigger>
+            <SelectContent className="z-[41]">
+              <SelectItem value="all">Any SLA</SelectItem>
+              <SelectItem value="breached">Overdue</SelectItem>
+              <SelectItem value="due-soon">Due soon</SelectItem>
             </SelectContent>
           </Select>
 
@@ -241,7 +274,7 @@ export default function Tickets() {
               <div key={t.id} onClick={() => openTicket(t.id)} className="bg-card rounded-lg border p-4 space-y-3 cursor-pointer hover:shadow-md transition-shadow">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-primary font-medium text-sm">{t.ticket_number}</span>
-                  <span className={t.sla === "Breached" ? "text-destructive text-xs font-medium" : "text-muted-foreground text-xs"}>{t.sla}</span>
+                  <SlaBadge ticket={t} />
                 </div>
                 <div>
                   <div className="font-medium text-foreground text-sm">{t.issue}</div>
@@ -288,7 +321,7 @@ export default function Tickets() {
                     <td className="py-3 px-5"><span className={`status-badge ${statusClass[t.status] || ""}`}>{t.status}</span></td>
                     <td className="py-3 px-5 text-muted-foreground">{t.dispatcher_name}</td>
                     <td className="py-3 px-5 text-muted-foreground">{new Date(t.created_at).toLocaleDateString()}</td>
-                    <td className="py-3 px-5"><span className={t.sla === "Breached" ? "text-destructive font-medium" : "text-muted-foreground"}>{t.sla}</span></td>
+                    <td className="py-3 px-5"><SlaBadge ticket={t} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -332,7 +365,7 @@ export default function Tickets() {
                     {t.asset_name && <div className="text-xs text-muted-foreground mb-2">🔧 {t.asset_name}</div>}
                     <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t">
                       <span>{t.dispatcher_name}</span>
-                      <span className={t.sla === "Breached" ? "text-destructive font-medium" : ""}>{t.sla}</span>
+                      <SlaBadge ticket={t} />
                     </div>
                   </div>
                 ))}

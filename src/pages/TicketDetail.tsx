@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { safeReturnTo } from "@/lib/customerRecords";
-import { ArrowLeft, Edit, Save, Trash2, Upload, FileText, X, Paperclip, Timer, ExternalLink, MapPin, Brain, Users, Plus, Pencil, Sparkles, RefreshCw, Calendar, ClipboardCheck, Wrench, MessageSquare, LogIn, ChevronDown, ChevronUp, BookOpen, Milestone } from "lucide-react";
+import { ArrowLeft, Edit, Save, Trash2, Upload, FileText, X, Paperclip, Timer, ExternalLink, MapPin, Brain, Users, Plus, Pencil, Sparkles, RefreshCw, Calendar, ClipboardCheck, Wrench, MessageSquare, LogIn, ChevronDown, ChevronUp, BookOpen, Milestone, IndianRupee } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,6 +23,9 @@ import TicketCustomerSummary from "@/components/ticket/TicketCustomerSummary";
 import TicketMilestones from "@/components/ticket/TicketMilestones";
 import TicketCheckInOut from "@/components/ticket/TicketCheckInOut";
 import EngineerRecommendation from "@/components/ticket/EngineerRecommendation";
+import TicketEntitlement from "@/components/ticket/TicketEntitlement";
+import TicketCharges from "@/components/ticket/TicketCharges";
+import SlaBadge from "@/components/ticket/SlaBadge";
 
 const priorityClass: Record<string, string> = { Critical: "status-critical", High: "status-critical", Medium: "status-progress", Low: "status-open" };
 const statusClass: Record<string, string> = { Open: "status-open", "In Progress": "status-progress", Escalated: "status-critical", Resolved: "status-resolved" };
@@ -119,6 +122,16 @@ export default function TicketDetail() {
     queryKey: ["ticket-spares-count", id],
     queryFn: async () => {
       const { count, error } = await supabase.from("bag_usage_log").select("*", { count: "exact", head: true }).eq("ticket_id", id!);
+      if (error) throw error;
+      return count || 0;
+    },
+    enabled: !!id,
+  });
+
+  const { data: chargeCount = 0 } = useQuery({
+    queryKey: ["ticket-charges-count", id],
+    queryFn: async () => {
+      const { count, error } = await supabase.from("ticket_line_items").select("*", { count: "exact", head: true }).eq("ticket_id", id!);
       if (error) throw error;
       return count || 0;
     },
@@ -224,6 +237,7 @@ export default function TicketDetail() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ticket", id] });
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
+      queryClient.invalidateQueries({ queryKey: ["ticket-charges"] });
       setEditing(false);
       toast.success("Ticket updated");
     },
@@ -388,7 +402,7 @@ export default function TicketDetail() {
           {/* Lifecycle summary */}
           <div className="hidden sm:flex items-center gap-3 text-[11px] text-muted-foreground mr-2">
             <span><Timer size={11} className="inline mr-0.5" /> {(ticket as any).closed_at ? `Closed in ${computeAge(ticket.created_at, (ticket as any).closed_at)}` : `Age: ${computeAge(ticket.created_at)}`}</span>
-            {ticket.sla && <span className={ticket.sla === "Breached" ? "text-destructive font-medium" : ""}>SLA: {ticket.sla}</span>}
+            {ticket.resolution_due_at && <span className="flex items-center gap-1">SLA: <SlaBadge ticket={ticket} /></span>}
           </div>
 
           {!editing ? (
@@ -549,10 +563,12 @@ export default function TicketDetail() {
                         <SelectContent>{["Phone", "Email", "Walk-in", "Portal", "WhatsApp", "Referral"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
+                    {!ticket.contract_id && ticket.ticket_type !== "Preventive Maintenance" && (
                     <div className="space-y-1">
-                      <Label className="text-xs text-muted-foreground">SLA</Label>
+                      <Label className="text-xs text-muted-foreground">SLA hours (no contract)</Label>
                       <Input value={editData.sla || ""} onChange={(e) => setEditData({ ...editData, sla: e.target.value })} className="h-8 text-xs" placeholder="e.g. 4h, 8h" />
                     </div>
+                    )}
                   </div>
                   <div className="col-span-2 md:col-span-4 grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div className="space-y-1">
@@ -614,6 +630,8 @@ export default function TicketDetail() {
         </Collapsible>
       </div>
 
+      <TicketEntitlement ticket={ticket} />
+
       {/* === QUICK ACCESS BUTTONS === */}
       <div className="flex gap-2 flex-wrap">
         <Button variant={activeTab === "activity" ? "default" : "outline"} size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setActiveTab("activity")}>
@@ -627,6 +645,9 @@ export default function TicketDetail() {
         </Button>
         <Button variant={activeTab === "spares" ? "default" : "outline"} size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setActiveTab("spares")}>
           <Wrench size={13} /> Spare Parts ({spareCount})
+        </Button>
+        <Button variant={activeTab === "charges" ? "default" : "outline"} size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setActiveTab("charges")}>
+          <IndianRupee size={13} /> Charges ({chargeCount})
         </Button>
         <Button variant={activeTab === "checklist" ? "default" : "outline"} size="sm" className="gap-1.5 h-8 text-xs" onClick={() => setActiveTab("checklist")}>
           <ClipboardCheck size={13} /> Checklists ({checklistCount})
@@ -712,6 +733,8 @@ export default function TicketDetail() {
           {activeTab === "spares" && (
             <TicketSpareRequest ticketId={id!} ticketNumber={ticket.ticket_number} />
           )}
+
+          {activeTab === "charges" && <TicketCharges ticket={ticket} />}
 
           {activeTab === "checklist" && (
             <TicketChecklist ticketId={id!} assetName={ticket.asset_name} />

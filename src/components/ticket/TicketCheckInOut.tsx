@@ -86,6 +86,8 @@ export default function TicketCheckInOut({ ticketId, ticketNumber, customerName,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ticket-checkin", ticketId] });
       queryClient.invalidateQueries({ queryKey: ["checkin_log"] });
+      // A first check-in counts as the response to the customer
+      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
       setNotes("");
       toast.success("Checked in successfully");
     },

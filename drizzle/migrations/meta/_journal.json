@@ -64,6 +64,20 @@
       "when": 1798349022225,
       "tag": "0008_customer_contacts_and_record_links",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798350734241,
+      "tag": "0009_phase1_sla_charges_dashboard",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798350809144,
+      "tag": "0010_sla_counts_working_hours",
+      "breakpoints": true
     }
   ]
 }

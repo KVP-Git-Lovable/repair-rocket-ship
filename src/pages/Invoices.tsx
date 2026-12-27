@@ -10,6 +10,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { Link, useSearchParams } from "react-router-dom";
+import { formatRupees, LINE_TYPES } from "@/lib/billing";
 
 const invoiceStatusBadge: Record<string, string> = { Draft: "status-open", Sent: "status-progress", Paid: "status-resolved", Overdue: "status-critical" };
 
@@ -20,6 +22,13 @@ export default function Invoices() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const openInvoice = (id: string | null) =>
+    setSearchParams((prev) => {
+      if (id) prev.set("invoice", id);
+      else prev.delete("invoice");
+      return prev;
+    }, { replace: true });
   const [newInv, setNewInv] = useState({ customer_name: "", ticket_number: "", amount: 0, tax: 0, notes: "", due_date: "" });
 
   const { data: invoices = [], isLoading } = useQuery({
@@ -66,6 +75,15 @@ export default function Invoices() {
     const matchSearch = !search || i.customer_name?.toLowerCase().includes(search.toLowerCase()) || i.invoice_number?.toLowerCase().includes(search.toLowerCase());
     return matchStatus && matchSearch;
   });
+
+  const viewing = invoices.find((i) => i.id === searchParams.get("invoice"));
+  const viewingItems = (Array.isArray(viewing?.items) ? viewing.items : []) as { type: string; description: string; quantity: number; unit_price: number; amount: number }[];
+  const ticketLink = (inv: { ticket_id: string | null; ticket_number: string | null }) =>
+    inv.ticket_id ? (
+      <Link to={`/tickets/${inv.ticket_id}`} target="_blank" className="text-primary hover:underline">{inv.ticket_number}</Link>
+    ) : (
+      inv.ticket_number || "—"
+    );
 
   const totalOutstanding = invoices.filter((i: any) => i.status !== "Paid").reduce((s: number, i: any) => s + Number(i.total || 0), 0);
   const totalPaid = invoices.filter((i: any) => i.status === "Paid").reduce((s: number, i: any) => s + Number(i.total || 0), 0);
@@ -118,7 +136,7 @@ export default function Invoices() {
           {filtered.map((inv: any) => (
             <div key={inv.id} className="bg-card rounded-lg border p-4">
               <div className="flex items-center justify-between mb-2">
-                <span className="font-mono text-primary text-sm font-medium">{inv.invoice_number}</span>
+                <button onClick={() => openInvoice(inv.id)} className="font-mono text-primary text-sm font-medium hover:underline">{inv.invoice_number}</button>
                 <span className={`status-badge text-[10px] ${invoiceStatusBadge[inv.status]}`}>{inv.status}</span>
               </div>
               <div className="text-sm font-medium text-foreground">{inv.customer_name}</div>
@@ -147,9 +165,9 @@ export default function Invoices() {
             <tbody>
               {filtered.map((inv: any) => (
                 <tr key={inv.id} className="border-b last:border-0 hover:bg-muted/30">
-                  <td className="py-3 px-5 font-mono text-primary font-medium">{inv.invoice_number}</td>
+                  <td className="py-3 px-5"><button onClick={() => openInvoice(inv.id)} className="font-mono text-primary font-medium hover:underline">{inv.invoice_number}</button></td>
                   <td className="py-3 px-5">{inv.customer_name}</td>
-                  <td className="py-3 px-5 font-mono text-xs text-muted-foreground">{inv.ticket_number || "—"}</td>
+                  <td className="py-3 px-5 font-mono text-xs text-muted-foreground">{ticketLink(inv)}</td>
                   <td className="py-3 px-5 font-semibold">₹{Number(inv.total).toLocaleString()}</td>
                   <td className="py-3 px-5"><span className={`status-badge ${invoiceStatusBadge[inv.status]}`}>{inv.status}</span></td>
                   <td className="py-3 px-5 text-muted-foreground">{inv.due_date || "—"}</td>
@@ -163,6 +181,47 @@ export default function Invoices() {
           </table>
         </div>
       )}
+
+      <Dialog open={!!viewing} onOpenChange={(open) => !open && openInvoice(null)}>
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+          {viewing && (
+            <>
+              <DialogHeader><DialogTitle>{viewing.invoice_number} · {viewing.customer_name}</DialogTitle></DialogHeader>
+              <div className="text-sm space-y-3">
+                <div className="flex gap-4 flex-wrap text-xs text-muted-foreground">
+                  <span>{viewing.status}</span>
+                  {viewing.ticket_number && <span>Ticket {ticketLink(viewing)}</span>}
+                  {viewing.due_date && <span>Due {viewing.due_date}</span>}
+                </div>
+                {viewingItems.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No itemised lines on this invoice.</p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {viewingItems.map((item, i) => (
+                      <li key={i} className="flex justify-between gap-3 rounded bg-muted/50 p-2 text-xs">
+                        <span>
+                          <span className="font-medium text-foreground">{item.description}</span>
+                          <span className="block text-muted-foreground">
+                            {LINE_TYPES.find((t) => t.value === item.type)?.label} · {item.quantity} × {formatRupees(item.unit_price)}
+                            {item.amount === 0 ? " · covered by contract" : item.amount < item.quantity * item.unit_price && " · partly covered by contract"}
+                          </span>
+                        </span>
+                        <span className="font-semibold">{formatRupees(item.amount)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="border-t pt-2 space-y-1">
+                  <div className="flex justify-between"><span className="text-muted-foreground">Amount</span><span>{formatRupees(Number(viewing.amount))}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Tax</span><span>{formatRupees(Number(viewing.tax))}</span></div>
+                  <div className="flex justify-between font-semibold"><span>Total</span><span>{formatRupees(Number(viewing.total))}</span></div>
+                </div>
+                {viewing.notes && <p className="text-xs text-muted-foreground">{viewing.notes}</p>}
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -3,6 +3,8 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { ExternalLink } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import SlaBadge from "@/components/ticket/SlaBadge";
+import type { SlaTicket } from "@/lib/sla";
 
 // Fix default marker icons
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -29,13 +31,12 @@ const createColoredIcon = (color: string) => {
   });
 };
 
-interface Ticket {
+interface Ticket extends SlaTicket {
   id: string;
   ticket_number: string;
   customer_name: string;
   issue: string;
   priority: string;
-  status: string;
   dispatcher_name: string;
   location_address?: string;
   latitude?: number;
@@ -113,9 +114,9 @@ export default function TicketMap({ tickets }: TicketMapProps) {
                   <span className="text-gray-600">{ticket.dispatcher_name}</span>
                   <span className={`font-medium ${ticket.status === "Resolved" ? "text-green-600" : ticket.status === "Escalated" ? "text-red-600" : "text-blue-600"}`}>{ticket.status}</span>
                 </div>
-                {ticket.sla && (
-                  <div className={`text-xs mt-1 ${ticket.sla === "Breached" ? "text-red-600 font-medium" : "text-gray-500"}`}>
-                    SLA: {ticket.sla}
+                {ticket.resolution_due_at && (
+                  <div className="text-xs mt-1 text-gray-500">
+                    SLA: <SlaBadge ticket={ticket} />
                   </div>
                 )}
               </div>

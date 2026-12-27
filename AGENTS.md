@@ -5,3 +5,5 @@
 - HR data access is decided in the database by `can_manage_hr()`; `useAuth().isHr` only mirrors it, so screens never become the permission check.
 - File buckets are private; saved file links come from `signedUrl()` because public URLs do not work.
 - Records relate to customers by `customer_id`; database triggers fill it from `customer_name` and carry renames through, so related lists query by id.
+- Ticket deadlines are set by database triggers (`ticket_entitlement`, `add_working_minutes`) so every way of creating a ticket gets them; `src/lib/sla.ts` only mirrors the clock for countdowns.
+- Contract coverage of ticket charges is priced in `src/lib/billing.ts` (it has tests) and saved on the invoice through `create_ticket_invoice`, so issued amounts never change with later contract edits.

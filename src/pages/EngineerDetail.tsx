@@ -17,6 +17,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { resolutionState } from "@/lib/sla";
+import SlaBadge from "@/components/ticket/SlaBadge";
 
 const statusColors: Record<string, string> = {
   "On Site": "text-[hsl(var(--warning))]", Available: "text-[hsl(var(--success))]",
@@ -326,15 +328,7 @@ export default function EngineerDetail() {
     }));
 
   // SLA performance from tickets
-  const slaBreaches = tickets.filter((t: any) => {
-    if (!t.sla || !t.created_at) return false;
-    const slaHours = parseInt(t.sla);
-    if (isNaN(slaHours)) return false;
-    const created = new Date(t.created_at);
-    const now = t.status === "Resolved" ? new Date(t.updated_at) : new Date();
-    const elapsed = (now.getTime() - created.getTime()) / (1000 * 60 * 60);
-    return elapsed > slaHours && t.status !== "Resolved";
-  }).length;
+  const slaBreaches = tickets.filter((t: any) => resolutionState(t).kind === "breached").length;
 
   const competencyColor = `text-foreground`;
   const competencyBg = `bg-muted-foreground`;
@@ -551,7 +545,7 @@ export default function EngineerDetail() {
                     <td className="py-3 px-4 text-muted-foreground max-w-[200px] truncate">{t.issue}</td>
                     <td className="py-3 px-4"><span className={`status-badge ${priorityBadge[t.priority] || "status-open"}`}>{t.priority}</span></td>
                     <td className="py-3 px-4"><span className={`status-badge ${ticketStatusBadge[t.status] || "status-open"}`}>{t.status}</span></td>
-                    <td className="py-3 px-4 text-muted-foreground">{t.sla || "—"}</td>
+                    <td className="py-3 px-4 text-muted-foreground"><SlaBadge ticket={t} /></td>
                     <td className="py-3 px-4 text-muted-foreground text-xs">{format(new Date(t.created_at), "MMM d, yyyy")}</td>
                   </tr>
                 ))}

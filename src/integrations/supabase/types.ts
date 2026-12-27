@@ -5471,6 +5471,94 @@ export type Database = {
           },
         ]
       }
+      ticket_line_items: {
+        Row: {
+          bag_usage_id: string | null
+          billed_amount: number | null
+          coverage_override: string | null
+          created_at: string
+          created_by: string | null
+          description: string
+          id: string
+          invoice_id: string | null
+          line_type: string
+          quantity: number
+          spare_part_id: string | null
+          ticket_id: string
+          unit_price: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          bag_usage_id?: string | null
+          billed_amount?: number | null
+          coverage_override?: string | null
+          created_at?: string
+          created_by?: string | null
+          description: string
+          id?: string
+          invoice_id?: string | null
+          line_type: string
+          quantity: number
+          spare_part_id?: string | null
+          ticket_id: string
+          unit_price?: number
+          updated_at?: string
+        }
+        Update: {
+          bag_usage_id?: string | null
+          billed_amount?: number | null
+          coverage_override?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          id?: string
+          invoice_id?: string | null
+          line_type?: string
+          quantity?: number
+          spare_part_id?: string | null
+          ticket_id?: string
+          unit_price?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_line_items_bag_usage_id_fkey"
+            columns: ["bag_usage_id"]
+            isOneToOne: true
+            referencedRelation: "bag_usage_log"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ticket_line_items_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ticket_line_items_spare_part_id_fkey"
+            columns: ["spare_part_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ticket_line_items_spare_part_id_fkey"
+            columns: ["spare_part_id"]
+            isOneToOne: false
+            referencedRelation: "spare_parts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ticket_line_items_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ticket_milestones: {
         Row: {
           completed_date: string | null
@@ -5560,6 +5648,7 @@ export type Database = {
           asset_name: string | null
           closed_at: string | null
           contact_phone: string | null
+          contract_id: string | null
           created_at: string
           created_by: string | null
           customer_id: string | null
@@ -5575,9 +5664,15 @@ export type Database = {
           location_address: string | null
           longitude: number | null
           priority: string
+          resolution_due_at: string | null
           resolution_notes: string | null
+          responded_at: string | null
+          response_due_at: string | null
           scheduled_date: string | null
           sla: string | null
+          sla_source: string | null
+          sla_working_days: string | null
+          sla_working_hours: string | null
           source: string | null
           status: string
           support_mode: string | null
@@ -5591,6 +5686,7 @@ export type Database = {
           asset_name?: string | null
           closed_at?: string | null
           contact_phone?: string | null
+          contract_id?: string | null
           created_at?: string
           created_by?: string | null
           customer_id?: string | null
@@ -5606,9 +5702,15 @@ export type Database = {
           location_address?: string | null
           longitude?: number | null
           priority?: string
+          resolution_due_at?: string | null
           resolution_notes?: string | null
+          responded_at?: string | null
+          response_due_at?: string | null
           scheduled_date?: string | null
           sla?: string | null
+          sla_source?: string | null
+          sla_working_days?: string | null
+          sla_working_hours?: string | null
           source?: string | null
           status?: string
           support_mode?: string | null
@@ -5621,6 +5723,7 @@ export type Database = {
           asset_name?: string | null
           closed_at?: string | null
           contact_phone?: string | null
+          contract_id?: string | null
           created_at?: string
           created_by?: string | null
           customer_id?: string | null
@@ -5636,9 +5739,15 @@ export type Database = {
           location_address?: string | null
           longitude?: number | null
           priority?: string
+          resolution_due_at?: string | null
           resolution_notes?: string | null
+          responded_at?: string | null
+          response_due_at?: string | null
           scheduled_date?: string | null
           sla?: string | null
+          sla_source?: string | null
+          sla_working_days?: string | null
+          sla_working_hours?: string | null
           source?: string | null
           status?: string
           support_mode?: string | null
@@ -5648,6 +5757,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "tickets_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "tickets_customer_id_fkey"
             columns: ["customer_id"]
@@ -6282,7 +6398,20 @@ export type Database = {
       }
     }
     Functions: {
+      add_working_minutes: {
+        Args: { _days: string; _from: string; _hours: string; _mins: number }
+        Returns: string
+      }
       can_manage_hr: { Args: { _user_id: string }; Returns: boolean }
+      create_ticket_invoice: {
+        Args: {
+          _due_date: string
+          _lines: Json
+          _tax_percent: number
+          _ticket_id: string
+        }
+        Returns: string
+      }
       has_module_permission: {
         Args: { _action: string; _module_key: string; _user_id: string }
         Returns: boolean
@@ -6295,7 +6424,35 @@ export type Database = {
         Returns: boolean
       }
       my_employee_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
+      record_ticket_part_usage: {
+        Args: {
+          _bag_inventory_id: string
+          _quantity: number
+          _ticket_id: string
+        }
+        Returns: undefined
+      }
+      service_dashboard: { Args: { _days: number }; Returns: Json }
+      sla_window: {
+        Args: { _days: string; _hours: string }
+        Returns: Record<string, unknown>
+      }
       sync_grn_line_stock: { Args: { _line_id: string }; Returns: undefined }
+      ticket_entitlement: {
+        Args: {
+          _asset_name: string
+          _at: string
+          _customer_id: string
+          _priority: string
+        }
+        Returns: {
+          contract_id: string
+          contract_number: string
+          resolution_mins: number
+          response_mins: number
+          source: string
+        }[]
+      }
     }
     Enums: {
       app_role: "admin" | "manager" | "technician"

@@ -11,6 +11,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { formatHours } from "@/lib/sla";
 
 interface Props {
   /** Fixes the new ticket to this customer (used from the customer record). */
@@ -70,15 +71,21 @@ export default function CreateTicketDialog({ customerId }: Props) {
     enabled: !!form.customer_id,
   });
 
-  // Fetch active contract for selected customer to auto-populate SLA
-  const { data: activeContract } = useQuery({
-    queryKey: ["customer-active-contract", form.customer_id],
+  // The contract and targets the ticket will get, decided by the same rule that sets them on save
+  const { data: entitlement } = useQuery({
+    queryKey: ["ticket-entitlement", form.customer_id, form.asset_name, form.priority],
     queryFn: async () => {
-      const { data, error } = await supabase.from("contracts").select("sla_response_hours, sla_resolution_hours, contract_number").eq("customer_id", form.customer_id).eq("status", "Active").order("end_date", { ascending: false }).limit(1).maybeSingle();
+      const { data, error } = await supabase.rpc("ticket_entitlement", {
+        _customer_id: form.customer_id, _asset_name: form.asset_name, _priority: form.priority, _at: new Date().toISOString(),
+      });
       if (error) throw error;
-      return data;
+      const match = data[0];
+      if (!match) return null;
+      const { data: hours, error: hoursError } = await supabase.from("contracts").select("working_hours, working_days").eq("id", match.contract_id).single();
+      if (hoursError) throw hoursError;
+      return { ...match, ...hours };
     },
-    enabled: !!form.customer_id,
+    enabled: open && !!form.customer_id,
   });
 
   // Unique site addresses from selected customer's assets
@@ -95,17 +102,9 @@ export default function CreateTicketDialog({ customerId }: Props) {
       contact_phone: customer?.phone || "",
       asset_name: "",
       location_address: "",
-      sla: "8h", // will be overwritten once contract loads
+      sla: "8h",
     });
   };
-
-  // Auto-populate SLA when active contract loads
-  useEffect(() => {
-    if (activeContract && form.customer_id) {
-      const slaValue = `${activeContract.sla_response_hours}h`;
-      setForm((prev) => ({ ...prev, sla: slaValue }));
-    }
-  }, [activeContract, form.customer_id]);
 
   useEffect(() => {
     if (open && customerId && form.customer_id !== customerId && customers.some((c) => c.id === customerId)) {
@@ -255,8 +254,6 @@ export default function CreateTicketDialog({ customerId }: Props) {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-muted-foreground">
                 <div><span className="font-medium text-foreground">Type:</span> {linkedContract.contract_type}</div>
                 <div><span className="font-medium text-foreground">Coverage:</span> {linkedContract.coverage_type}</div>
-                <div><span className="font-medium text-foreground">Response SLA:</span> {linkedContract.sla_response_hours}h</div>
-                <div><span className="font-medium text-foreground">Resolution SLA:</span> {linkedContract.sla_resolution_hours}h</div>
                 {linkedContract.pm_frequency && <div><span className="font-medium text-foreground">PM:</span> {linkedContract.pm_frequency} ({linkedContract.pm_visits_per_year}x/yr)</div>}
                 {linkedContract.spares_included && <div className="text-[hsl(var(--success))]">✓ Spares included</div>}
               </div>
@@ -294,16 +291,23 @@ export default function CreateTicketDialog({ customerId }: Props) {
             </div>
             <div className="space-y-2">
               <Label>SLA</Label>
-              <Select value={form.sla} onValueChange={(v) => setForm({ ...form, sla: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {["2h", "4h", "8h", "12h", "24h", "48h", "72h"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                </SelectContent>
-              </Select>
-              {activeContract && (
-                <p className="text-[11px] text-[hsl(var(--success))]">
-                  Auto-set from contract {activeContract.contract_number} (Response: {activeContract.sla_response_hours}h, Resolution: {activeContract.sla_resolution_hours}h)
+              {entitlement ? (
+                <p className="text-xs rounded-md border bg-muted/40 px-3 py-2">
+                  Respond in {formatHours(entitlement.response_mins)}, fix in {formatHours(entitlement.resolution_mins)}
+                  <span className="block text-[11px] text-muted-foreground">
+                    {entitlement.contract_number} · {entitlement.working_days || "Mon-Sat"}, {entitlement.working_hours || "9 AM - 6 PM"}
+                  </span>
                 </p>
+              ) : (
+                <>
+                  <Select value={form.sla} onValueChange={(v) => setForm({ ...form, sla: v })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {["2h", "4h", "8h", "12h", "24h", "48h", "72h"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  {form.customer_id && entitlement === null && <p className="text-[11px] text-muted-foreground">No contract covers this; hours count around the clock.</p>}
+                </>
               )}
             </div>
           </div>

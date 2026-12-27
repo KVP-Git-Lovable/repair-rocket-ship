@@ -32,7 +32,7 @@ serve(async (req) => {
       { data: assets },
     ] = await Promise.all([
       supabase.from("appointments").select("id, title, customer_name, appointment_date, appointment_time, status, location, dispatcher_name, ticket_number").eq("appointment_date", today).order("appointment_time"),
-      supabase.from("tickets").select("id, ticket_number, issue, customer_name, asset_name, priority, status, sla, dispatcher_name, engineer_name, created_at, description").neq("status", "Resolved").order("created_at", { ascending: false }).limit(50),
+      supabase.from("tickets").select("id, ticket_number, issue, customer_name, asset_name, priority, status, sla, response_due_at, resolution_due_at, dispatcher_name, engineer_name, created_at, description").neq("status", "Resolved").order("created_at", { ascending: false }).limit(50),
       supabase.from("tickets").select("id, ticket_number, issue, customer_name, asset_name, priority, status, resolution_notes, created_at, closed_at").order("created_at", { ascending: false }).limit(100),
       supabase.from("customers").select("id, name, contact_person, phone, email, city, address").limit(200),
       supabase.from("dispatchers").select("id, name, role, status, specialization, competency_level, region, phone").limit(100),
@@ -203,7 +203,7 @@ AVAILABLE DISPATCHERS: ${(dispatchers || []).filter((d: any) => d.role === "Disp
 
         switch (tc.function.name) {
           case "search_tickets": {
-            let query = supabase.from("tickets").select("id, ticket_number, issue, description, customer_name, asset_name, priority, status, sla, dispatcher_name, engineer_name, resolution_notes, created_at, closed_at");
+            let query = supabase.from("tickets").select("id, ticket_number, issue, description, customer_name, asset_name, priority, status, sla, response_due_at, resolution_due_at, dispatcher_name, engineer_name, resolution_notes, created_at, closed_at");
             if (args.customer_name) query = query.ilike("customer_name", `%${args.customer_name}%`);
             if (args.asset_name) query = query.ilike("asset_name", `%${args.asset_name}%`);
             if (args.ticket_number) query = query.ilike("ticket_number", `%${args.ticket_number}%`);

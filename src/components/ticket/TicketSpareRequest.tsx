@@ -131,7 +131,7 @@ export default function TicketSpareRequest({ ticketId, ticketNumber }: Props) {
           <Package size={14} /> Parts Used ({usageLogs.length})
         </h3>
         {usageLogs.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-3">No parts recorded as used for this ticket yet. Log usage from Bag Inventory.</p>
+          <p className="text-sm text-muted-foreground text-center py-3">No parts recorded as used for this ticket yet. Add a part from the Charges tab or from Bag Inventory.</p>
         ) : (
           <div className="space-y-2">
             {usageLogs.map((u: any) => (
