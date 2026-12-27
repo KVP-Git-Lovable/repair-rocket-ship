@@ -26,6 +26,9 @@ import EngineerRecommendation from "@/components/ticket/EngineerRecommendation";
 import TicketEntitlement from "@/components/ticket/TicketEntitlement";
 import TicketCharges from "@/components/ticket/TicketCharges";
 import SlaBadge from "@/components/ticket/SlaBadge";
+import TicketWorkType from "@/components/ticket/TicketWorkType";
+import { useDispatchSetup } from "@/hooks/useDispatch";
+import { durationLabel } from "@/lib/dispatch";
 
 const priorityClass: Record<string, string> = { Critical: "status-critical", High: "status-critical", Medium: "status-progress", Low: "status-open" };
 const statusClass: Record<string, string> = { Open: "status-open", "In Progress": "status-progress", Escalated: "status-critical", Resolved: "status-resolved" };
@@ -57,6 +60,7 @@ export default function TicketDetail() {
   const [enrichingField, setEnrichingField] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("activity");
+  const { data: setup } = useDispatchSetup();
 
   const { data: ticket, isLoading } = useQuery({
     queryKey: ["ticket", id],
@@ -90,7 +94,7 @@ export default function TicketDetail() {
   const { data: customers = [] } = useQuery({
     queryKey: ["customers", "ticket-detail"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("customers").select("id, name, phone, contact_person").order("name");
+      const { data, error } = await supabase.from("customers").select("id, name, phone, contact_person, city").order("name");
       if (error) throw error;
       return data;
     },
@@ -238,6 +242,10 @@ export default function TicketDetail() {
       queryClient.invalidateQueries({ queryKey: ["ticket", id] });
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
       queryClient.invalidateQueries({ queryKey: ["ticket-charges"] });
+      // Picking a work type can attach its checklist
+      queryClient.invalidateQueries({ queryKey: ["ticket-checklists", id] });
+      queryClient.invalidateQueries({ queryKey: ["ticket-checklists-count", id] });
+      queryClient.invalidateQueries({ queryKey: ["dispatch"] });
       setEditing(false);
       toast.success("Ticket updated");
     },
@@ -302,6 +310,7 @@ export default function TicketDetail() {
       contact_phone: editData.contact_phone, resolution_notes: editData.resolution_notes,
       scheduled_date: editData.scheduled_date, support_mode: editData.support_mode,
       ticket_category: editData.ticket_category,
+      work_type_id: editData.work_type_id,
     };
     updateTicket.mutate(updates, {
       onSuccess: () => {
@@ -318,7 +327,7 @@ export default function TicketDetail() {
             dispatcher_name: editData.engineer_name,
             appointment_date: editData.scheduled_date,
             appointment_time: "09:00",
-            duration: "1h",
+            duration: durationLabel(setup?.workTypes.find((w) => w.id === editData.work_type_id)?.duration_mins ?? 60),
             location: editData.location_address || ticket.location_address || null,
             type: editData.ticket_category || "Service Ticket",
             status: "Scheduled",
@@ -352,7 +361,7 @@ export default function TicketDetail() {
   const getDispatcherLink = (name: string | null) => {
     if (!name || name === "Unassigned") return undefined;
     const d = dispatchers.find((d: any) => d.name === name);
-    return d ? `/engineers/${d.id}` : `/coordinators`;
+    return d ? `/dispatchers/${d.id}` : `/coordinators`;
   };
 
   const getGoogleMapsLink = (address: string | null) => {
@@ -600,7 +609,20 @@ export default function TicketDetail() {
                       <Input type="date" value={editData.scheduled_date || ""} onChange={(e) => setEditData({ ...editData, scheduled_date: e.target.value })} className="h-8 text-xs" />
                     </div>
                   </div>
-                  <div className="col-span-2 md:col-span-4">
+                  <div className="col-span-2 md:col-span-4 space-y-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">Work Type</Label>
+                      <Select
+                        value={editData.work_type_id || "none"}
+                        onValueChange={(v) => setEditData({ ...editData, work_type_id: v === "none" ? null : v })}
+                      >
+                        <SelectTrigger className="h-8 text-xs" aria-label="Work Type"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">None</SelectItem>
+                          {setup?.workTypes.filter((w) => w.is_active || w.id === editData.work_type_id).map((w) => <SelectItem key={w.id} value={w.id}>{w.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
                     <div className="space-y-1">
                       <Label className="text-xs text-muted-foreground">Service Engineer</Label>
                       <Select value={editData.engineer_name || "Unassigned"} onValueChange={(v) => setEditData({ ...editData, engineer_name: v })}>
@@ -611,8 +633,11 @@ export default function TicketDetail() {
                         </SelectContent>
                       </Select>
                       <EngineerRecommendation
-                        assetName={editData.asset_name}
                         assetCategory={customerAssets.find((a: any) => a.asset_name === editData.asset_name)?.category}
+                        workTypeId={editData.work_type_id}
+                        location={editData.location_address}
+                        customerCity={customerMatch?.city}
+                        date={editData.scheduled_date}
                         onSelect={(name) => setEditData({ ...editData, engineer_name: name })}
                       />
                     </div>
@@ -631,6 +656,8 @@ export default function TicketDetail() {
       </div>
 
       <TicketEntitlement ticket={ticket} />
+
+      <TicketWorkType ticket={ticket} />
 
       {/* === QUICK ACCESS BUTTONS === */}
       <div className="flex gap-2 flex-wrap">
@@ -727,7 +754,7 @@ export default function TicketDetail() {
           )}
 
           {activeTab === "appointments" && (
-            <TicketAppointments ticketId={id!} ticketNumber={ticket.ticket_number} customerName={ticket.customer_name} locationAddress={ticket.location_address} dispatcherName={ticket.dispatcher_name} />
+            <TicketAppointments ticketId={id!} ticketNumber={ticket.ticket_number} customerName={ticket.customer_name} locationAddress={ticket.location_address} engineerName={ticket.engineer_name} defaultDuration={durationLabel(setup?.workTypes.find((w) => w.id === ticket.work_type_id)?.duration_mins ?? 60)} />
           )}
 
           {activeTab === "spares" && (

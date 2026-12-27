@@ -5,7 +5,7 @@ import {
   CheckCircle, AlertTriangle, Video, Layers, Settings, ChevronLeft,
   ChevronRight, ChevronDown, Briefcase, Shield, Box, LogOut, CalendarClock, Bot,
   Building2, Gauge, Warehouse, ShoppingCart, PackageCheck, ScanLine, Flame, Undo2, ArrowLeftRight,
-  Bell, Image, Camera, ClipboardCheck, UserPlus, TrendingUp, GraduationCap, UserMinus, Clock, CalendarDays
+  Bell, Image, Camera, ClipboardCheck, UserPlus, TrendingUp, GraduationCap, UserMinus, Clock, CalendarDays, CalendarRange, Map as MapIcon, Hammer
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -24,6 +24,7 @@ const navGroups = [
       { to: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
       { to: "/tickets", icon: Ticket, label: "Service Tickets" },
       { to: "/appointments", icon: Calendar, label: "Appointments" },
+      { to: "/dispatch", icon: CalendarRange, label: "Dispatch Console" },
       { to: "/preventive-maintenance", icon: CalendarClock, label: "PM Calendar" },
     ],
   },
@@ -43,6 +44,8 @@ const navGroups = [
       { to: "/products", icon: Package, label: "Product Master" },
       { to: "/assets", icon: Package, label: "Asset Master" },
       { to: "/checklist-templates", icon: ClipboardList, label: "Checklists" },
+      { to: "/work-types", icon: Hammer, label: "Work Types" },
+      { to: "/territories", icon: MapIcon, label: "Territories" },
       { to: "/spare-parts", icon: Wrench, label: "Spare Parts" },
       { to: "/locations", icon: MapPin, label: "Locations" },
       { to: "/vendors", icon: Building2, label: "Vendors" },

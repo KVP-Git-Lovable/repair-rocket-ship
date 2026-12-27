@@ -33,6 +33,43 @@ export type Database = {
         }
         Relationships: []
       }
+      appointment_crew: {
+        Row: {
+          appointment_id: string
+          created_at: string
+          engineer_id: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          appointment_id: string
+          created_at?: string
+          engineer_id: string
+          id?: string
+        }
+        Update: {
+          appointment_id?: string
+          created_at?: string
+          engineer_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointment_crew_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointment_crew_engineer_id_fkey"
+            columns: ["engineer_id"]
+            isOneToOne: false
+            referencedRelation: "dispatchers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       appointments: {
         Row: {
           appointment_date: string
@@ -4779,6 +4816,43 @@ export type Database = {
           },
         ]
       }
+      service_territories: {
+        Row: {
+          cities: string[]
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          name: string
+          updated_at: string
+          working_days: string
+          working_hours: string
+        }
+        ComputedFields: never
+        Insert: {
+          cities?: string[]
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          updated_at?: string
+          working_days?: string
+          working_hours?: string
+        }
+        Update: {
+          cities?: string[]
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          updated_at?: string
+          working_days?: string
+          working_hours?: string
+        }
+        Relationships: []
+      }
       skill_master: {
         Row: {
           brand_id: string | null
@@ -5275,6 +5349,52 @@ export type Database = {
           },
         ]
       }
+      territory_members: {
+        Row: {
+          created_at: string
+          end_date: string | null
+          engineer_id: string
+          id: string
+          membership_type: string
+          start_date: string | null
+          territory_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          end_date?: string | null
+          engineer_id: string
+          id?: string
+          membership_type?: string
+          start_date?: string | null
+          territory_id: string
+        }
+        Update: {
+          created_at?: string
+          end_date?: string | null
+          engineer_id?: string
+          id?: string
+          membership_type?: string
+          start_date?: string | null
+          territory_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "territory_members_engineer_id_fkey"
+            columns: ["engineer_id"]
+            isOneToOne: false
+            referencedRelation: "dispatchers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "territory_members_territory_id_fkey"
+            columns: ["territory_id"]
+            isOneToOne: false
+            referencedRelation: "service_territories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ticket_attachments: {
         Row: {
           created_at: string
@@ -5680,6 +5800,7 @@ export type Database = {
           ticket_number: string
           ticket_type: string
           updated_at: string
+          work_type_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -5718,6 +5839,7 @@ export type Database = {
           ticket_number: string
           ticket_type?: string
           updated_at?: string
+          work_type_id?: string | null
         }
         Update: {
           asset_name?: string | null
@@ -5755,6 +5877,7 @@ export type Database = {
           ticket_number?: string
           ticket_type?: string
           updated_at?: string
+          work_type_id?: string | null
         }
         Relationships: [
           {
@@ -5783,6 +5906,13 @@ export type Database = {
             columns: ["engineer_id"]
             isOneToOne: false
             referencedRelation: "dispatchers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_work_type_id_fkey"
+            columns: ["work_type_id"]
+            isOneToOne: false
+            referencedRelation: "work_types"
             referencedColumns: ["id"]
           },
         ]
@@ -6267,6 +6397,104 @@ export type Database = {
           },
         ]
       }
+      work_type_parts: {
+        Row: {
+          id: string
+          quantity: number
+          spare_part_id: string
+          work_type_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          quantity?: number
+          spare_part_id: string
+          work_type_id: string
+        }
+        Update: {
+          id?: string
+          quantity?: number
+          spare_part_id?: string
+          work_type_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_type_parts_spare_part_id_fkey"
+            columns: ["spare_part_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "work_type_parts_spare_part_id_fkey"
+            columns: ["spare_part_id"]
+            isOneToOne: false
+            referencedRelation: "spare_parts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "work_type_parts_work_type_id_fkey"
+            columns: ["work_type_id"]
+            isOneToOne: false
+            referencedRelation: "work_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      work_types: {
+        Row: {
+          asset_category: string | null
+          checklist_template_id: string | null
+          created_at: string
+          crew_size: number
+          description: string | null
+          duration_mins: number
+          id: string
+          is_active: boolean
+          name: string
+          required_skills: string[]
+          ticket_category: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          asset_category?: string | null
+          checklist_template_id?: string | null
+          created_at?: string
+          crew_size?: number
+          description?: string | null
+          duration_mins?: number
+          id?: string
+          is_active?: boolean
+          name: string
+          required_skills?: string[]
+          ticket_category?: string
+          updated_at?: string
+        }
+        Update: {
+          asset_category?: string | null
+          checklist_template_id?: string | null
+          created_at?: string
+          crew_size?: number
+          description?: string | null
+          duration_mins?: number
+          id?: string
+          is_active?: boolean
+          name?: string
+          required_skills?: string[]
+          ticket_category?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_types_checklist_template_id_fkey"
+            columns: ["checklist_template_id"]
+            isOneToOne: false
+            referencedRelation: "checklist_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       assets: {
@@ -6409,6 +6637,17 @@ export type Database = {
           _lines: Json
           _tax_percent: number
           _ticket_id: string
+        }
+        Returns: string
+      }
+      dispatch_job: {
+        Args: {
+          _appointment_id: string
+          _date: string
+          _duration: string
+          _engineer_ids: string[]
+          _ticket_id: string
+          _time: string
         }
         Returns: string
       }

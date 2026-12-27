@@ -7,3 +7,5 @@
 - Records relate to customers by `customer_id`; database triggers fill it from `customer_name` and carry renames through, so related lists query by id.
 - Ticket deadlines are set by database triggers (`ticket_entitlement`, `add_working_minutes`) so every way of creating a ticket gets them; `src/lib/sla.ts` only mirrors the clock for countdowns.
 - Contract coverage of ticket charges is priced in `src/lib/billing.ts` (it has tests) and saved on the invoice through `create_ticket_invoice`, so issued amounts never change with later contract edits.
+- Who can take a visit is decided in `src/lib/dispatch.ts` (it has tests), shared by the Dispatch Console and ticket recommendations, so both rank engineers the same way.
+- A visit keeps its lead engineer in `appointments.dispatcher_name` and helpers in `appointment_crew`; booking goes through `dispatch_job` so visit, crew and ticket save together.

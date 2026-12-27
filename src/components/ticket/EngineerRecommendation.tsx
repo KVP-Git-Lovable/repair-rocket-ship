@@ -1,89 +1,26 @@
 import { useState } from "react";
-import { Users, Star, Wrench, MapPin, Ticket, Award, ChevronDown, ChevronUp } from "lucide-react";
+import { Users, Award, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
+import { coverageLabel } from "@/components/dispatch/CandidatesDialog";
+import { partNeeds, useDispatchDay, useDispatchSetup } from "@/hooks/useDispatch";
+import { findTerritory, rankCandidates } from "@/lib/dispatch";
 
 interface Props {
-  assetName?: string;
-  assetCategory?: string;
+  assetCategory?: string | null;
+  workTypeId?: string | null;
+  location?: string | null;
+  customerCity?: string | null;
+  /** Visit day; today when the ticket has none. */
+  date?: string | null;
   onSelect: (engineerName: string) => void;
 }
 
-export default function EngineerRecommendation({ assetName, assetCategory, onSelect }: Props) {
+export default function EngineerRecommendation({ assetCategory, workTypeId, location, customerCity, date, onSelect }: Props) {
   const [expanded, setExpanded] = useState(false);
-
-  const { data: engineers = [] } = useQuery({
-    queryKey: ["dispatchers-recommendation"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("dispatchers").select("id, name, status, role, location, competency_score, competency_level, skills").order("name");
-      if (error) throw error;
-      return data;
-    },
-  });
-
-  const { data: availability = [] } = useQuery({
-    queryKey: ["engineer-availability-today"],
-    queryFn: async () => {
-      const today = format(new Date(), "yyyy-MM-dd");
-      const { data, error } = await supabase.from("engineer_availability").select("*").eq("date", today);
-      if (error) throw error;
-      return data;
-    },
-  });
-
-  const { data: openTickets = [] } = useQuery({
-    queryKey: ["open-tickets-for-rec"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("tickets").select("engineer_name").in("status", ["Open", "In Progress"]);
-      if (error) throw error;
-      return data;
-    },
-  });
-
-  const { data: engineerSkills = [] } = useQuery({
-    queryKey: ["all-engineer-skills"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("engineer_skills").select("dispatcher_id, skill_name, proficiency_level");
-      if (error) throw error;
-      return data;
-    },
-  });
-
-  // Calculate recommendation scores
-  const scored = engineers.map((eng: any) => {
-    const av = availability.find((a: any) => a.dispatcher_id === eng.id);
-    const isAvailable = !av || (av as any).status === "Available";
-    const ticketCount = openTickets.filter((t: any) => t.engineer_name === eng.name).length;
-    const skills = engineerSkills.filter((s: any) => s.dispatcher_id === eng.id);
-
-    // Skill match score
-    let skillMatch = 0;
-    if (assetCategory || assetName) {
-      const searchTerms = [assetCategory, assetName].filter(Boolean).map(s => s!.toLowerCase());
-      skills.forEach((s: any) => {
-        if (searchTerms.some(term => s.skill_name.toLowerCase().includes(term))) {
-          skillMatch += s.proficiency_level * 20;
-        }
-      });
-      // Also check dispatcher skills array
-      (eng.skills || []).forEach((s: string) => {
-        if (searchTerms.some(term => s.toLowerCase().includes(term))) {
-          skillMatch += 20;
-        }
-      });
-    }
-    skillMatch = Math.min(100, skillMatch);
-
-    // Combined score
-    const availabilityScore = isAvailable ? 30 : 0;
-    const workloadScore = Math.max(0, 20 - ticketCount * 5);
-    const competencyScore = (Number(eng.competency_score) || 0) * 0.3;
-    const totalScore = Math.round(availabilityScore + workloadScore + competencyScore + skillMatch * 0.2);
-
-    return { ...eng, isAvailable, ticketCount, skillMatch, totalScore };
-  }).sort((a, b) => b.totalScore - a.totalScore);
+  const on = date || format(new Date(), "yyyy-MM-dd");
+  const { data: setup } = useDispatchSetup(expanded);
+  const { data: day } = useDispatchDay(on, expanded);
 
   if (!expanded) {
     return (
@@ -93,30 +30,50 @@ export default function EngineerRecommendation({ assetName, assetCategory, onSel
     );
   }
 
+  const workType = setup?.workTypes.find((w) => w.id === workTypeId);
+  const ranked =
+    setup && day
+      ? rankCandidates({
+          engineers: setup.engineers,
+          skills: setup.skills,
+          visits: day.visits,
+          absences: day.absences,
+          members: setup.members,
+          territoryId: findTerritory(setup.territories, location, customerCity)?.id ?? null,
+          date: on,
+          startMin: null,
+          durationMin: workType?.duration_mins ?? 60,
+          requiredSkills: workType?.required_skills ?? [],
+          assetCategory,
+          parts: partNeeds(workType),
+          bag: setup.bag,
+        })
+      : [];
+
   return (
     <div className="mt-2 bg-muted/30 rounded-lg border p-3">
       <div className="flex items-center justify-between mb-2">
-        <span className="text-xs font-semibold text-foreground flex items-center gap-1"><Award size={12} /> Recommended Engineers</span>
-        <Button variant="ghost" size="sm" className="h-6 text-xs" onClick={() => setExpanded(false)}><ChevronUp size={14} /></Button>
+        <span className="text-xs font-semibold text-foreground flex items-center gap-1"><Award size={12} /> Recommended Engineers for {format(new Date(`${on}T00:00:00`), "d MMM")}</span>
+        <Button variant="ghost" size="sm" className="h-6 text-xs" aria-label="Hide recommendations" onClick={() => setExpanded(false)}><ChevronUp size={14} /></Button>
       </div>
       <div className="space-y-1.5 max-h-48 overflow-y-auto">
-        {scored.slice(0, 8).map((eng) => (
-          <div
-            key={eng.id}
-            className="flex items-center gap-2 p-2 rounded-md hover:bg-card cursor-pointer transition-colors border border-transparent hover:border-border"
-            onClick={() => { onSelect(eng.name); setExpanded(false); }}
+        {!ranked.length && <p className="text-xs text-muted-foreground">Finding engineers...</p>}
+        {ranked.map((c) => (
+          <button
+            type="button"
+            key={c.engineer.id}
+            disabled={!c.eligible}
+            className="w-full text-left flex items-center gap-2 p-2 rounded-md hover:bg-card transition-colors border border-transparent hover:border-border disabled:opacity-50"
+            onClick={() => { onSelect(c.engineer.name); setExpanded(false); }}
           >
-            <div className={`w-2 h-2 rounded-full shrink-0 ${eng.isAvailable ? "bg-[hsl(var(--success))]" : "bg-muted-foreground"}`} />
-            <div className="flex-1 min-w-0">
-              <div className="text-xs font-medium text-foreground">{eng.name}</div>
-              <div className="text-[10px] text-muted-foreground flex gap-2">
-                <span>{eng.competency_level || "—"} ({eng.competency_score || 0}%)</span>
-                <span>· {eng.ticketCount} open</span>
-                {eng.skillMatch > 0 && <span className="text-primary">· Skill match {eng.skillMatch}%</span>}
-              </div>
-            </div>
-            <span className="text-xs font-bold text-primary shrink-0">{eng.totalScore}pts</span>
-          </div>
+            <span className="flex-1 min-w-0">
+              <span className="block text-xs font-medium text-foreground">{c.engineer.name}</span>
+              <span className="block text-[10px] text-muted-foreground">
+                {[c.blockedBy, coverageLabel[c.coverage], `${c.jobsThatDay} visit${c.jobsThatDay === 1 ? "" : "s"}`, c.matchedSkills.join(", "), ...c.warnings.filter((w) => w !== "Outside this territory")].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+            <span className="text-xs font-bold text-primary shrink-0">{c.score}pts</span>
+          </button>
         ))}
       </div>
     </div>

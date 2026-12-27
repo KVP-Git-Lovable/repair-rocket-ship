@@ -189,7 +189,7 @@ export default function Appointments() {
   const { data: appointments = [], isLoading } = useQuery({
     queryKey: ["appointments"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("appointments").select("*").order("appointment_date", { ascending: true });
+      const { data, error } = await supabase.from("appointments").select("*, appointment_crew(engineer_id)").order("appointment_date", { ascending: true });
       if (error) throw error;
       return data;
     },
@@ -216,26 +216,35 @@ export default function Appointments() {
   const { data: tickets = [] } = useQuery({
     queryKey: ["tickets-open"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("tickets").select("id, ticket_number, issue, customer_name, location_address, dispatcher_name, asset_name").in("status", ["Open", "In Progress", "Escalated"]).order("created_at", { ascending: false });
+      const { data, error } = await supabase.from("tickets").select("id, ticket_number, issue, customer_name, location_address, engineer_name, asset_name").in("status", ["Open", "In Progress", "Escalated"]).order("created_at", { ascending: false });
       if (error) throw error;
       return data;
     },
   });
+
+  // Engineers on a visit besides the lead
+  const crewNames = useCallback(
+    (apt: any): string[] =>
+      (apt.appointment_crew ?? [])
+        .map((c: any) => dispatchers.find((d: any) => d.id === c.engineer_id)?.name)
+        .filter((n: string | undefined) => n && n !== apt.dispatcher_name),
+    [dispatchers],
+  );
 
   // Filtered appointments
   const filteredAppointments = useMemo(() => {
     return appointments.filter((a: any) => {
       if (filterStatus !== "all" && a.status !== filterStatus) return false;
       if (filterType !== "all" && a.type !== filterType) return false;
-      if (filterEngineer !== "all" && a.dispatcher_name !== filterEngineer) return false;
+      if (filterEngineer !== "all" && a.dispatcher_name !== filterEngineer && !crewNames(a).includes(filterEngineer)) return false;
       return true;
     });
-  }, [appointments, filterStatus, filterType, filterEngineer]);
+  }, [appointments, filterStatus, filterType, filterEngineer, crewNames]);
 
   const uniqueEngineers = useMemo(() => {
-    const names = new Set(appointments.map((a: any) => a.dispatcher_name).filter(Boolean));
+    const names = new Set<string>(appointments.flatMap((a: any) => [a.dispatcher_name, ...crewNames(a)]).filter(Boolean));
     return Array.from(names).sort();
-  }, [appointments]);
+  }, [appointments, crewNames]);
 
   // Mutations
   const createAppointment = useMutation({
@@ -270,7 +279,7 @@ export default function Appointments() {
   });
 
   const updateAppointment = useMutation({
-    mutationFn: async (data: any) => {
+    mutationFn: async ({ appointment_crew: _crew, ...data }: any) => {
       const { error } = await supabase.from("appointments").update({ ...data, updated_at: new Date().toISOString() }).eq("id", data.id);
       if (error) throw error;
     },
@@ -321,7 +330,7 @@ export default function Appointments() {
         ...prev, ticket_id: ticketId, ticket_number: ticket.ticket_number,
         customer_name: ticket.customer_name || prev.customer_name,
         location: ticket.location_address || prev.location,
-        dispatcher_name: ticket.dispatcher_name || prev.dispatcher_name,
+        dispatcher_name: ticket.engineer_name && ticket.engineer_name !== "Unassigned" ? ticket.engineer_name : prev.dispatcher_name,
       }));
     }
   };
@@ -593,7 +602,7 @@ export default function Appointments() {
                             <span className={`status-badge text-[10px] ${statusBadgeClass[apt.status] || "status-open"}`}>{apt.status}</span>
                           </div>
                           <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 mt-1 text-xs text-muted-foreground">
-                            <span className="flex items-center gap-1"><User size={11} /> {apt.dispatcher_name || "Unassigned"}</span>
+                            <span className="flex items-center gap-1"><User size={11} /> {apt.dispatcher_name || "Unassigned"}{crewNames(apt).length > 0 && ` +${crewNames(apt).length}`}</span>
                             <span className="flex items-center gap-1"><Clock size={11} /> {apt.appointment_time} · {apt.duration}</span>
                             {apt.location && <span className="flex items-center gap-1 truncate"><MapPin size={11} /> {apt.location}</span>}
                           </div>
@@ -662,7 +671,7 @@ export default function Appointments() {
                               )}
                             >
                               <div className="text-[11px] font-medium text-foreground truncate leading-tight">{apt.customer_name || apt.title}</div>
-                              <div className="text-[10px] text-muted-foreground truncate leading-tight">{apt.dispatcher_name || "Unassigned"}</div>
+                              <div className="text-[10px] text-muted-foreground truncate leading-tight">{apt.dispatcher_name || "Unassigned"}{crewNames(apt).length > 0 && ` +${crewNames(apt).length}`}</div>
                             </HoverableAppointment>
                           ))}
                         </div>
@@ -695,7 +704,7 @@ export default function Appointments() {
                                 <span className={`status-badge text-[10px] ${statusBadgeClass[apt.status] || "status-open"}`}>{apt.status}</span>
                               </div>
                               <div className="flex items-center gap-3 mt-1 text-[11px] text-muted-foreground">
-                                <span className="flex items-center gap-1"><User size={11} /> {apt.dispatcher_name || "Unassigned"}</span>
+                                <span className="flex items-center gap-1"><User size={11} /> {apt.dispatcher_name || "Unassigned"}{crewNames(apt).length > 0 && ` +${crewNames(apt).length}`}</span>
                                 <span className="flex items-center gap-1"><Clock size={11} /> {apt.appointment_time} · {apt.duration}</span>
                               </div>
                             </div>
@@ -751,7 +760,7 @@ export default function Appointments() {
                   return (
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <User size={14} />
-                      <span className="text-foreground">Engineer: </span>
+                      <span className="text-foreground">{crewNames(detailApt).length ? "Lead engineer: " : "Engineer: "}</span>
                       {disp ? (
                         <a href={`/dispatchers/${disp.id}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
                           {detailApt.dispatcher_name} <ExternalLink size={11} />
@@ -760,6 +769,9 @@ export default function Appointments() {
                     </div>
                   );
                 })()}
+                {crewNames(detailApt).length > 0 && (
+                  <div className="flex items-center gap-2 text-muted-foreground"><User size={14} /> <span className="text-foreground">Crew: {crewNames(detailApt).join(", ")}</span></div>
+                )}
                 {detailApt.location && (
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <MapPin size={14} />

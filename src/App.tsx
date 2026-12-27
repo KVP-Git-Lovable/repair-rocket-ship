@@ -48,6 +48,9 @@ import AdminUserRoles from "./pages/admin/UserRoles";
 import AdminUserHierarchy from "./pages/admin/UserHierarchy";
 import AdminPermissionSets from "./pages/admin/PermissionSets";
 import Locations from "./pages/Locations";
+import DispatchConsole from "./pages/DispatchConsole";
+import Territories from "./pages/Territories";
+import WorkTypes from "./pages/WorkTypes";
 import Vendors from "./pages/Vendors";
 import MeterReadings from "./pages/MeterReadings";
 import MeterMaster from "./pages/master/MeterMaster";
@@ -138,6 +141,9 @@ function ProtectedRoutes() {
         <Route path="/defects" element={<Defects />} />
         <Route path="/escalation" element={<Escalation />} />
         <Route path="/video-call" element={<ExpertVideoCall />} />
+        <Route path="/dispatch" element={<DispatchConsole />} />
+        <Route path="/territories" element={<Territories />} />
+        <Route path="/work-types" element={<WorkTypes />} />
         <Route path="/locations" element={<Locations />} />
         <Route path="/vendors" element={<Vendors />} />
         <Route path="/meter-readings" element={<MeterReadings />} />

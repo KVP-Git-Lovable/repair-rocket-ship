@@ -12,6 +12,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { formatHours } from "@/lib/sla";
+import { useDispatchSetup } from "@/hooks/useDispatch";
+import { durationLabel } from "@/lib/dispatch";
 
 interface Props {
   /** Fixes the new ticket to this customer (used from the customer record). */
@@ -41,7 +43,11 @@ export default function CreateTicketDialog({ customerId }: Props) {
     ticket_type: "Issue",
     support_mode: "Site Visit",
     ticket_category: "Service Ticket",
+    work_type_id: "none",
   });
+
+  const { data: setup } = useDispatchSetup(open);
+  const workType = setup?.workTypes.find((w) => w.id === form.work_type_id);
 
   const { data: customers = [] } = useQuery({
     queryKey: ["customers", "ticket-form"],
@@ -150,6 +156,7 @@ export default function CreateTicketDialog({ customerId }: Props) {
         ticket_type: "Issue",
         support_mode: form.support_mode,
         ticket_category: form.ticket_category,
+        work_type_id: workType?.id ?? null,
         created_by: user?.id,
       }).select("id, ticket_number").single();
       if (error) throw error;
@@ -164,7 +171,7 @@ export default function CreateTicketDialog({ customerId }: Props) {
           dispatcher_name: form.engineer_name,
           appointment_date: form.scheduled_date,
           appointment_time: "09:00",
-          duration: "1h",
+          duration: durationLabel(workType?.duration_mins ?? 60),
           location: form.location_address || null,
           type: form.ticket_category || "Service Ticket",
           status: "Scheduled",
@@ -178,7 +185,7 @@ export default function CreateTicketDialog({ customerId }: Props) {
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
       queryClient.invalidateQueries({ queryKey: ["appointments"] });
       setOpen(false);
-      setForm({ customer_id: "", customer_name: "", asset_name: "", location_address: "", issue: "", description: "", priority: "Medium", source: "Phone", sla: "8h", dispatcher_name: "Unassigned", engineer_name: "Unassigned", contact_phone: "", scheduled_date: "", ticket_type: "Issue", support_mode: "Site Visit", ticket_category: "Service Ticket" });
+      setForm({ customer_id: "", customer_name: "", asset_name: "", location_address: "", issue: "", description: "", priority: "Medium", source: "Phone", sla: "8h", dispatcher_name: "Unassigned", engineer_name: "Unassigned", contact_phone: "", scheduled_date: "", ticket_type: "Issue", support_mode: "Site Visit", ticket_category: "Service Ticket", work_type_id: "none" });
       toast.success("Ticket created");
     },
     onError: (e) => toast.error(e.message),
@@ -267,6 +274,30 @@ export default function CreateTicketDialog({ customerId }: Props) {
           <div className="space-y-2">
             <Label>Detailed Description</Label>
             <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Describe the issue in detail..." rows={3} />
+          </div>
+
+          {/* Work type */}
+          <div className="space-y-2">
+            <Label>Work Type</Label>
+            <Select
+              value={form.work_type_id}
+              onValueChange={(v) => {
+                const picked = setup?.workTypes.find((w) => w.id === v);
+                setForm({ ...form, work_type_id: v, ticket_category: picked?.ticket_category ?? form.ticket_category });
+              }}
+            >
+              <SelectTrigger aria-label="Work Type"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">None</SelectItem>
+                {setup?.workTypes.filter((w) => w.is_active).map((w) => <SelectItem key={w.id} value={w.id}>{w.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            {workType && (
+              <p className="text-[11px] text-muted-foreground">
+                {durationLabel(workType.duration_mins)} · {workType.crew_size} engineer{workType.crew_size > 1 ? "s" : ""}
+                {workType.checklist_template_id ? " · its checklist is added to the ticket" : ""}
+              </p>
+            )}
           </div>
 
           {/* Priority, Source, SLA */}

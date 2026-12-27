@@ -5,8 +5,14 @@
 - [x] Automatic contract SLA deadlines, counted in each contract's working hours (user choice)
 - [x] Ticket charges (parts, labour, travel, call-out) with contract coverage, rolling into invoices
 
+## Phase 2 (done)
+- [x] Service territories: operating hours, primary and temporary secondary coverage
+- [x] Work types: duration, skills, checklist, recommended parts, engineers needed
+- [x] Crews: one visit booked to several engineers (user's answer)
+- [x] Dispatch Console: timeline, drag to book, "Get Candidates" ranking
+- [x] Fix: scheduling from a ticket books the engineer, not the coordinator
+
 ## Later phases (proposed, not requested yet)
-- Phase 2: territories, work types, dispatcher timeline
 - Phase 3: offline field jobs, signatures, service report
 - Phase 4: customer self-scheduling, proactive tickets
 

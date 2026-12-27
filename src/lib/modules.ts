@@ -24,6 +24,7 @@ export const modules: ModuleDefinition[] = [
   { key: "overview.dashboard", name: "Dashboard", parent: "overview", route: "/dashboard" },
   { key: "overview.tickets", name: "Service Tickets", parent: "overview", route: "/tickets" },
   { key: "overview.appointments", name: "Appointments", parent: "overview", route: "/appointments" },
+  { key: "overview.dispatch", name: "Dispatch Console", parent: "overview", route: "/dispatch" },
   { key: "overview.pm", name: "PM Calendar", parent: "overview", route: "/preventive-maintenance" },
 
   // People
@@ -39,6 +40,8 @@ export const modules: ModuleDefinition[] = [
   { key: "operations.products", name: "Product Master", parent: "operations", route: "/products" },
   { key: "operations.assets", name: "Asset Master", parent: "operations", route: "/assets" },
   { key: "operations.checklists", name: "Checklists", parent: "operations", route: "/checklist-templates" },
+  { key: "operations.worktypes", name: "Work Types", parent: "operations", route: "/work-types" },
+  { key: "operations.territories", name: "Territories", parent: "operations", route: "/territories" },
   { key: "operations.spareparts", name: "Spare Parts", parent: "operations", route: "/spare-parts" },
   { key: "operations.baginventory", name: "Bag Inventory", parent: "operations", route: "/bag-inventory" },
   { key: "operations.checkin", name: "Check In/Out", parent: "operations", route: "/checkin-checkout" },

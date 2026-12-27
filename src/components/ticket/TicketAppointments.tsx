@@ -25,24 +25,36 @@ interface Props {
   ticketNumber: string;
   customerName: string;
   locationAddress?: string | null;
-  dispatcherName?: string | null;
+  engineerName?: string | null;
+  defaultDuration?: string;
 }
 
-export default function TicketAppointments({ ticketId, ticketNumber, customerName, locationAddress, dispatcherName }: Props) {
+export default function TicketAppointments({ ticketId, ticketNumber, customerName, locationAddress, engineerName, defaultDuration = "1h" }: Props) {
+  const engineer = engineerName && engineerName !== "Unassigned" ? engineerName : null;
   const queryClient = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
   const [newApt, setNewApt] = useState({
     title: "",
     appointment_date: "",
     appointment_time: "09:00",
-    duration: "1h",
+    duration: "",
     notes: "",
+  });
+  const duration = newApt.duration || defaultDuration;
+
+  const { data: crewNames = [] } = useQuery({
+    queryKey: ["ticket-appointments", "engineers"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("dispatchers").select("id, name");
+      if (error) throw error;
+      return data;
+    },
   });
 
   const { data: appointments = [] } = useQuery({
     queryKey: ["ticket-appointments", ticketId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("appointments").select("*").eq("ticket_id", ticketId).order("appointment_date", { ascending: false });
+      const { data, error } = await supabase.from("appointments").select("*, appointment_crew(engineer_id)").eq("ticket_id", ticketId).order("appointment_date", { ascending: false });
       if (error) throw error;
       return data;
     },
@@ -66,10 +78,10 @@ export default function TicketAppointments({ ticketId, ticketNumber, customerNam
       const { error } = await supabase.from("appointments").insert({
         title: newApt.title || `Service Visit - ${ticketNumber}`,
         customer_name: customerName,
-        dispatcher_name: dispatcherName || null,
+        dispatcher_name: engineer,
         appointment_date: newApt.appointment_date,
         appointment_time: newApt.appointment_time,
-        duration: newApt.duration,
+        duration,
         location: locationAddress || null,
         type: "Service Ticket",
         status: "Scheduled",
@@ -83,7 +95,7 @@ export default function TicketAppointments({ ticketId, ticketNumber, customerNam
       queryClient.invalidateQueries({ queryKey: ["ticket-appointments", ticketId] });
       queryClient.invalidateQueries({ queryKey: ["appointments"] });
       setCreateOpen(false);
-      setNewApt({ title: "", appointment_date: "", appointment_time: "09:00", duration: "1h", notes: "" });
+      setNewApt({ title: "", appointment_date: "", appointment_time: "09:00", duration: "", notes: "" });
       toast.success("Appointment created");
     },
     onError: (e) => toast.error(e.message),
@@ -113,7 +125,13 @@ export default function TicketAppointments({ ticketId, ticketNumber, customerNam
                 <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1"><Calendar size={11} /> {apt.appointment_date}</span>
                   <span className="flex items-center gap-1"><Clock size={11} /> {apt.appointment_time} · {apt.duration}</span>
-                  <span className="flex items-center gap-1"><User size={11} /> {apt.dispatcher_name || "Unassigned"}</span>
+                  <span className="flex items-center gap-1">
+                    <User size={11} />
+                    {[
+                      apt.dispatcher_name || "Unassigned",
+                      ...(apt.appointment_crew ?? []).map((c: any) => crewNames.find((d) => d.id === c.engineer_id)?.name).filter((n: any) => n && n !== apt.dispatcher_name),
+                    ].join(", ")}
+                  </span>
                 </div>
               </div>
               <DropdownMenu>
@@ -156,10 +174,10 @@ export default function TicketAppointments({ ticketId, ticketNumber, customerNam
             </div>
             <div>
               <Label className="text-xs">Duration</Label>
-              <Select value={newApt.duration} onValueChange={(v) => setNewApt({ ...newApt, duration: v })}>
+              <Select value={duration} onValueChange={(v) => setNewApt({ ...newApt, duration: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {["30m", "1h", "1.5h", "2h", "3h", "4h", "Full Day"].map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+                  {[...new Set(["30m", "1h", "1.5h", "2h", "3h", "4h", "Full day", duration])].map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -170,7 +188,7 @@ export default function TicketAppointments({ ticketId, ticketNumber, customerNam
             <div className="text-xs text-muted-foreground space-y-1">
               <p>Customer: <strong>{customerName}</strong></p>
               {locationAddress && <p>Location: <strong>{locationAddress}</strong></p>}
-              {dispatcherName && <p>Engineer: <strong>{dispatcherName}</strong></p>}
+              <p>Engineer: <strong>{engineer || "Unassigned"}</strong></p>
             </div>
           </div>
           <DialogFooter>
