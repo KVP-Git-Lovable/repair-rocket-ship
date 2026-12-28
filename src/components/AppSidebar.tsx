@@ -22,10 +22,38 @@ const navGroups = [
     label: "Overview",
     items: [
       { to: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
+      { to: "/customers", icon: Briefcase, label: "Customers" },
       { to: "/tickets", icon: Ticket, label: "Service Tickets" },
       { to: "/appointments", icon: Calendar, label: "Appointments" },
       { to: "/dispatch", icon: CalendarRange, label: "Dispatch Console" },
       { to: "/preventive-maintenance", icon: CalendarClock, label: "PM Calendar" },
+    ],
+  },
+  {
+    label: "Contracts",
+    items: [
+      { to: "/service-contracts", icon: Shield, label: "Service Contracts" },
+      { to: "/contract-templates", icon: FileText, label: "Contract Templates" },
+      { to: "/payment-schedules", icon: DollarSign, label: "Payment Schedules" },
+      { to: "/amc-warranty", icon: Shield, label: "AMC & Warranty" },
+      { to: "/invoices", icon: FileText, label: "Invoices" },
+      { to: "/expenses", icon: DollarSign, label: "Expenses" },
+    ],
+  },
+  {
+    label: "Quality",
+    items: [
+      { to: "/knowledge-base", icon: BookOpen, label: "Knowledge Base" },
+      { to: "/feedback", icon: Star, label: "Feedback & Rating" },
+      { to: "/case-closure", icon: CheckCircle, label: "Case Closure" },
+      { to: "/defects", icon: AlertTriangle, label: "Defects & R&D" },
+    ],
+  },
+  {
+    label: "Support",
+    items: [
+      { to: "/escalation", icon: Layers, label: "L1/L2 Escalation" },
+      { to: "/video-call", icon: Video, label: "Expert Video Call" },
     ],
   },
   {
@@ -34,7 +62,6 @@ const navGroups = [
       { to: "/coordinators", icon: Users, label: "Dispatchers" },
       { to: "/dispatchers", icon: Briefcase, label: "Service Engineers" },
       { to: "/skills-competency", icon: Layers, label: "Skills & Competency" },
-      { to: "/customers", icon: Briefcase, label: "Customers" },
     ],
   },
   {
@@ -101,33 +128,6 @@ const navGroups = [
       { to: "/staff/holidays", icon: CalendarDays, label: "Holidays" },
       { to: "/staff/working-days", icon: CalendarDays, label: "Working Days" },
       { to: "/staff/policy", icon: Shield, label: "Attendance Policy" },
-    ],
-  },
-  {
-    label: "Contracts",
-    items: [
-      { to: "/service-contracts", icon: Shield, label: "Service Contracts" },
-      { to: "/contract-templates", icon: FileText, label: "Contract Templates" },
-      { to: "/payment-schedules", icon: DollarSign, label: "Payment Schedules" },
-      { to: "/amc-warranty", icon: Shield, label: "AMC & Warranty" },
-      { to: "/invoices", icon: FileText, label: "Invoices" },
-      { to: "/expenses", icon: DollarSign, label: "Expenses" },
-    ],
-  },
-  {
-    label: "Quality",
-    items: [
-      { to: "/knowledge-base", icon: BookOpen, label: "Knowledge Base" },
-      { to: "/feedback", icon: Star, label: "Feedback & Rating" },
-      { to: "/case-closure", icon: CheckCircle, label: "Case Closure" },
-      { to: "/defects", icon: AlertTriangle, label: "Defects & R&D" },
-    ],
-  },
-  {
-    label: "Support",
-    items: [
-      { to: "/escalation", icon: Layers, label: "L1/L2 Escalation" },
-      { to: "/video-call", icon: Video, label: "Expert Video Call" },
     ],
   },
   {

@@ -236,9 +236,9 @@ export default function DispatchConsole() {
                         {workType ? ` · ${workType.name} · ${durationLabel(workType.duration_mins)}` : " · No work type"}
                         {workType && workType.crew_size > 1 ? ` · ${workType.crew_size} engineers` : ""}
                       </p>
-                      <div className="flex items-center justify-between gap-2 mt-auto">
-                        <SlaBadge ticket={ticket} />
-                        <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setOpen(job)}>
+                      <div className="flex flex-col items-start gap-2 mt-auto pt-1">
+                        <div className="max-w-full"><SlaBadge ticket={ticket} /></div>
+                        <Button size="sm" variant="outline" className="h-7 w-full text-xs gap-1" onClick={() => setOpen(job)}>
                           <Search size={12} /> Get Candidates
                         </Button>
                       </div>
